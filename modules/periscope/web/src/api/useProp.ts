@@ -21,12 +21,17 @@ export type PropSetter<T> = (value: T) => void
 const INDEX = /^\d+$/
 
 export function createPropStore(
-  write: (path: string, value: unknown) => void
+  writeToHost: (path: string, value: unknown) => void
 ): PropStore {
   const listeners = new Set<Listener>()
-  return {
+
+  const store: PropStore = {
     props: {},
-    write,
+    write(path, value) {
+      store.props = setIn(store.props, toPath(path), value) as UnknownObject
+      store.notify()
+      writeToHost(path, value)
+    },
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
@@ -35,6 +40,8 @@ export function createPropStore(
       listeners.forEach((listener) => listener())
     },
   }
+
+  return store
 }
 
 export const PropContext = createContext<PropStore | null>(null)

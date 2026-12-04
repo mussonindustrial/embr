@@ -59,6 +59,29 @@ describe('useProp', () => {
     ])
   })
 
+  it('holds its own write before the host delivers it', () => {
+    const { setValue, store } = renderWithStore(
+      { config: { count: 1 } },
+      'config.count'
+    )
+    const listener = vi.fn()
+    store.subscribe(listener)
+
+    setValue(2)
+
+    expect(store.props).toEqual({ config: { count: 2 } })
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes the props of the host over its own write', () => {
+    const { setValue, store } = renderWithStore({ count: 1 }, 'count')
+
+    setValue(2)
+    store.props = { count: 5 }
+
+    expect(store.props).toEqual({ count: 5 })
+  })
+
   it('notifies subscribers when the store is told its props changed', () => {
     const { store } = renderWithStore({ count: 1 }, 'count')
     const listener = vi.fn()
