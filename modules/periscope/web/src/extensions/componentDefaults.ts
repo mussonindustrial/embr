@@ -4,6 +4,8 @@ import { waitForClientResourceStore } from '@/util'
 
 type Payload = Parameters<ClientStore['connection']['send']>[1]
 
+type Message = [protocol: string, payload: Payload]
+
 type ComponentDefaults = Record<
   string,
   {
@@ -12,11 +14,16 @@ type ComponentDefaults = Record<
   }
 >
 
+type DefaultsState =
+  | { status: 'loading' }
+  | { status: 'unavailable' }
+  | { status: 'loaded'; defaults: ComponentDefaults }
+
 const PROTOCOL = {
   DEFAULTS: 'periscope-component-defaults',
 }
 
-const HELD_UNTIL_LOADED = new Set(['view-start', 'view-restart'])
+const VIEW_START_PROTOCOLS = new Set(['view-start', 'view-restart'])
 
 function readComponentDefaults(
   components: Map<string, ProjectComponent>
@@ -34,58 +41,69 @@ function readComponentDefaults(
   )
 }
 
-async function loadComponentDefaults(): Promise<ComponentDefaults | null> {
+async function loadComponentDefaults(): Promise<DefaultsState> {
   const store = await waitForClientResourceStore()
   const components = await store.getComponents()
 
   if (components.size === 0) {
-    return null
+    return { status: 'unavailable' }
   }
 
-  return readComponentDefaults(components)
+  return { status: 'loaded', defaults: readComponentDefaults(components) }
+}
+
+function warnDefaultsUnavailable(error: unknown): DefaultsState {
+  console.warn(
+    'Cannot send component defaults, components did not load.',
+    error
+  )
+  return { status: 'unavailable' }
 }
 
 export function installComponentDefaults(clientStore: ClientStore) {
   const connection = clientStore.connection
-  const send = connection.send.bind(connection)
-  const heldMessages: [string, Payload][] = []
-  let defaults: ComponentDefaults | null | undefined
-  let sentOn: WebSocket | null = null
+  const sendToGateway = connection.send.bind(connection)
+  const viewStartsAwaitingDefaults: Message[] = []
+  let state: DefaultsState = { status: 'loading' }
+  let socketHoldingDefaults: WebSocket | null = null
 
-  const forward = (protocol: string, payload: Payload) => {
-    if (defaults != null && connection.webSocket !== sentOn) {
-      sentOn = connection.webSocket
-      send(PROTOCOL.DEFAULTS, defaults)
+  const sendDefaultsOncePerSocket = (defaults: ComponentDefaults) => {
+    const isAlreadySent = connection.webSocket === socketHoldingDefaults
+
+    if (isAlreadySent) {
+      return
     }
 
-    send(protocol, payload)
+    socketHoldingDefaults = connection.webSocket
+    sendToGateway(PROTOCOL.DEFAULTS, defaults)
   }
 
-  const releaseHeldMessages = (loaded: ComponentDefaults | null) => {
-    defaults = loaded
+  const sendAfterDefaults = (protocol: string, payload: Payload) => {
+    if (state.status === 'loaded') {
+      sendDefaultsOncePerSocket(state.defaults)
+    }
 
-    heldMessages
+    sendToGateway(protocol, payload)
+  }
+
+  const finishLoading = (loaded: DefaultsState) => {
+    state = loaded
+
+    viewStartsAwaitingDefaults
       .splice(0)
-      .forEach(([protocol, payload]) => forward(protocol, payload))
+      .forEach(([protocol, payload]) => sendAfterDefaults(protocol, payload))
   }
 
   connection.send = (protocol: string, payload: Payload) => {
-    if (defaults !== undefined) {
-      forward(protocol, payload)
-    } else if (HELD_UNTIL_LOADED.has(protocol)) {
-      heldMessages.push([protocol, payload])
-    } else {
-      send(protocol, payload)
+    const isViewStart = VIEW_START_PROTOCOLS.has(protocol)
+
+    if (state.status === 'loading' && isViewStart) {
+      viewStartsAwaitingDefaults.push([protocol, payload])
+      return
     }
+
+    sendAfterDefaults(protocol, payload)
   }
 
-  loadComponentDefaults()
-    .catch((error: unknown) => {
-      console.warn(
-        'Cannot send component defaults, components did not load.',
-        error
-      )
-      return null
-    })
-    .then(releaseHeldMessages)
+  loadComponentDefaults().catch(warnDefaultsUnavailable).then(finishLoading)
 }

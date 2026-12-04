@@ -131,25 +131,31 @@ export function useElement(
     <HostedComponent
       component={component}
       host={{
-        values: mergedValues,
-        children,
-        ChildSlot: ElementSlot,
-        mode: outerContext?.mode ?? 'session',
-        delegate: detachedDelegate,
-        attributesKey: createAttributesKey(className, style),
-        write: (path, value) => {
-          const [name, written] = rootWrite(mergedValues, path, value)
+        props: {
+          values: mergedValues,
+          write: (path, value) => {
+            const [name, written] = rootWrite(mergedValues, path, value)
 
-          setWrittenProps((before) => ({
-            ...before,
-            [name]: { base: values[name], value: written },
-          }))
+            setWrittenProps((before) => ({
+              ...before,
+              [name]: { base: values[name], value: written },
+            }))
+          },
         },
-        attributes: (options) => ({
-          className: joinClasses(options.className, className),
-          style: { ...options.style, ...style },
-          ...(options.ref == null ? {} : { ref: options.ref }),
-        }),
+        root: {
+          attributesKey: createAttributesKey(className, style),
+          attributes: (options) => ({
+            className: joinClasses(options.className, className),
+            style: { ...options.style, ...style },
+            ...(options.ref == null ? {} : { ref: options.ref }),
+          }),
+        },
+        context: {
+          children,
+          ChildSlot: ElementSlot,
+          mode: outerContext?.mode ?? 'session',
+          delegate: detachedDelegate,
+        },
         perspective: () => {
           if (outerContext == null) {
             throw new Error(
