@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 class ClientResourceSnapshotManager(
     projectManager: ProjectManager,
-    private val getRuntimeHash: () -> String,
+    private val runtimeHash: ClientRuntimeHash,
 ) : ResourceCollectionLifecycleFactory<ResourceCollectionLifecycle>(projectManager) {
 
     private val logger = this.getLoggerEx()
@@ -99,7 +99,7 @@ class ClientResourceSnapshotManager(
 
             snapshotsByProject[collection.name] =
                 ClientResourceSnapshot(
-                    resources.getClientResourceHash(getRuntimeHash()),
+                    resources.getClientResourceHash(runtimeHash.value),
                     resources.associateBy { it.resourcePath.pathString },
                     compileDelegates(resources, previous?.delegateScriptsByComponent.orEmpty()),
                 )
