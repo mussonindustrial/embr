@@ -5,8 +5,11 @@ import com.inductiveautomation.ignition.common.project.resource.ResourcePath
 import com.inductiveautomation.ignition.designer.tabbedworkspace.TabbedResourceWorkspace
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
+import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Diagnostic
 import com.mussonindustrial.ignition.embr.periscope.resources.compiler.TypeScriptCompiler
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageEditorHost
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageFeatures
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.OtherFileEditor
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.applyEdits
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation.OutlinePanel
@@ -34,6 +37,25 @@ abstract class ScriptResourceEditor<T : ClientResource>(
 
     private lateinit var language: LanguageFeatures
 
+    private val languageHost =
+        object : LanguageEditorHost {
+            override fun showDiagnostics(diagnostics: List<Diagnostic>) {
+                showAnalysis(diagnostics)
+            }
+        }
+
+    private val otherFiles =
+        object : OtherFileEditor {
+            override fun open(location: Location) {
+                val path = location.path ?: return
+                openResource(path) { it.reveal(location) }
+            }
+
+            override fun applyEdits(changes: FileEdits) {
+                openResource(changes.path) { it.textArea.applyEdits(changes.edits) }
+            }
+        }
+
     override fun init(resource: T) {
         onClosed()
         super.init(resource)
@@ -44,9 +66,8 @@ abstract class ScriptResourceEditor<T : ClientResource>(
                     editor,
                     resourcePath.pathString,
                     scriptLanguage,
-                    navigate = ::open,
-                    edit = ::edit,
-                    showDiagnostics = ::showAnalysis,
+                    languageHost,
+                    otherFiles,
                 )
                 .apply { install() }
         addSidePanel(OutlinePanel(language.session, editor))
@@ -63,14 +84,5 @@ abstract class ScriptResourceEditor<T : ClientResource>(
         if (::language.isInitialized) {
             language.uninstall()
         }
-    }
-
-    private fun open(location: Location) {
-        val path = location.path ?: return
-        openResource(path) { it.reveal(location) }
-    }
-
-    private fun edit(changes: FileEdits) {
-        openResource(changes.path) { it.textArea.applyEdits(changes.edits) }
     }
 }

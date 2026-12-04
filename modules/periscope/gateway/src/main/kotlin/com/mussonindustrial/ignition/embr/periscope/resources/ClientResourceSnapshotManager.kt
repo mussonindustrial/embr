@@ -5,9 +5,9 @@ import com.inductiveautomation.ignition.common.project.RuntimeProject
 import com.inductiveautomation.ignition.common.project.resource.ProjectResource
 import com.inductiveautomation.ignition.common.project.resource.ProjectResourceId
 import com.inductiveautomation.ignition.common.project.resource.ResourcePath
+import com.inductiveautomation.ignition.common.script.ModuleLibrary
 import com.inductiveautomation.ignition.gateway.project.ProjectLifecycle
 import com.inductiveautomation.ignition.gateway.project.ProjectLifecycleFactory
-import com.inductiveautomation.ignition.common.script.ModuleLibrary
 import com.inductiveautomation.ignition.gateway.project.ProjectManager
 import com.inductiveautomation.ignition.gateway.project.ResourceFilter
 import com.mussonindustrial.embr.common.logging.getLoggerEx

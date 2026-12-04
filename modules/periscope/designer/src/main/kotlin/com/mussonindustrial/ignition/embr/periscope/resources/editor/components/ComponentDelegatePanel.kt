@@ -7,14 +7,14 @@ import com.inductiveautomation.perspective.designer.workspace.scriptseditor.Back
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource.Descriptor.DELEGATE_FACTORY
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.SimpleDocumentListener
+import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import java.awt.BorderLayout
 import java.awt.Container
 import javax.swing.JCheckBox
 import javax.swing.JPanel
 import net.miginfocom.swing.MigLayout
 
-class ComponentDelegatePanel(delegate: String, enabled: Boolean, onChanged: () -> Unit) :
-    JPanel(BorderLayout()) {
+class ComponentDelegatePanel(delegate: String, enabled: Boolean) : JPanel(BorderLayout()) {
 
     companion object {
         private const val PARAMETER = "component"
@@ -29,6 +29,8 @@ class ComponentDelegatePanel(delegate: String, enabled: Boolean, onChanged: () -
     private val editor = ExtensionFunctionPanel(ExtensionFunctionPanel.GATEWAY_HINTS)
     private val source = delegate.replace("\r\n", "\n")
     private val header = findSignatureHeader(source)
+
+    val changes = ChangeNotifier(this)
 
     val delegate: String
         get() {
@@ -47,10 +49,10 @@ class ComponentDelegatePanel(delegate: String, enabled: Boolean, onChanged: () -
     init {
         editor.descriptor = createDescriptor()
         editor.userScript = source.removePrefix(header).ifBlank { EMPTY_BODY }
-        editor.document.addDocumentListener(SimpleDocumentListener { onChanged() })
+        editor.document.addDocumentListener(SimpleDocumentListener { changes.notifyChanged() })
         enabledBox.addActionListener {
             showEnabled()
-            onChanged()
+            changes.notifyChanged()
         }
         showEnabled()
 

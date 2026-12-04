@@ -1,7 +1,5 @@
 package com.mussonindustrial.ignition.embr.periscope
 
-import com.inductiveautomation.ignition.common.project.resource.ResourcePath
-import com.inductiveautomation.ignition.designer.IgnitionDesigner
 import com.inductiveautomation.ignition.designer.model.DesignerContext
 import com.inductiveautomation.perspective.designer.DesignerHook
 import com.inductiveautomation.perspective.designer.PerspectiveNavNode
@@ -25,7 +23,6 @@ import com.mussonindustrial.ignition.embr.periscope.js.PeriscopeDesignerBridge
 import com.mussonindustrial.ignition.embr.periscope.navtree.model.ComponentResourceNode
 import com.mussonindustrial.ignition.embr.periscope.navtree.model.CssModuleResourceNode
 import com.mussonindustrial.ignition.embr.periscope.navtree.model.TypeScriptResourceNode
-import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceManager
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceWorkspace
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
@@ -89,9 +86,6 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
     private val projectComponentRegistry =
         ProjectComponentRegistry(context, perspectiveDesignerInterface, typeScriptWorkspace)
 
-    val reactComponentPalette =
-        ComponentPaletteFrame(context, projectComponentRegistry, ::openClientResource)
-
     private val components =
         listOf(
             EmbeddedView.asDesignerComponent(),
@@ -104,6 +98,9 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
 
     private val clientResourceWorkspace =
         ClientResourceWorkspace(context, perspectiveNavNode, clientResourceManager)
+
+    val reactComponentPalette =
+        ComponentPaletteFrame(context, projectComponentRegistry, clientResourceWorkspace)
 
     private val workspaces = listOf(clientResourceWorkspace)
 
@@ -178,10 +175,5 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
 
     fun removeAWTEventListeners() {
         Toolkit.getDefaultToolkit().removeAWTEventListener(PeriscopeComponentEvents)
-    }
-
-    private fun openClientResource(path: String) {
-        clientResourceWorkspace.open(ResourcePath(ClientResource.type, path))
-        (frame as IgnitionDesigner).workspace.setSelectedWorkspace(clientResourceWorkspace.key)
     }
 }
