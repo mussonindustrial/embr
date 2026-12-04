@@ -15,8 +15,8 @@ import type {
   Child,
   ElementProps,
   PlacedChild,
-  ProjectComponent,
-  ProjectComponentEvent,
+  DefinedComponent,
+  DefinedComponentEvent,
 } from './periscopeApi'
 import { joinClasses } from './Root'
 import type { UnknownObject } from './types'
@@ -24,7 +24,7 @@ import { replaceEqualDeep, rootWrite } from './useProp'
 
 type WrittenProps = Record<string, { base: unknown; value: unknown }>
 
-type Position = ProjectComponent['periscope']['position']
+type Position = DefinedComponent['periscope']['position']
 
 function createElementChild(
   node: ReactNode,
@@ -60,7 +60,7 @@ function withoutUndefined(values: UnknownObject): UnknownObject {
   )
 }
 
-function readSilentEvents(events: ProjectComponentEvent[]): UnknownObject {
+function readSilentEvents(events: DefinedComponentEvent[]): UnknownObject {
   return Object.fromEntries(events.map((event) => [event.name, () => {}]))
 }
 
@@ -92,7 +92,7 @@ function createChildren(
 }
 
 export function useElement(
-  component: ProjectComponent,
+  component: DefinedComponent,
   props: ElementProps
 ): ReactElement | null {
   const { className, style, children: content, placed, ...givenProps } = props

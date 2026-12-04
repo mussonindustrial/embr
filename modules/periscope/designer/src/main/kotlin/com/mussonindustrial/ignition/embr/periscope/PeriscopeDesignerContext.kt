@@ -13,7 +13,7 @@ import com.mussonindustrial.embr.perspective.designer.component.removeComponent
 import com.mussonindustrial.ignition.embr.periscope.action.JavaScriptActionDesignDelegate
 import com.mussonindustrial.ignition.embr.periscope.component.ComponentIdSuggestionSource
 import com.mussonindustrial.ignition.embr.periscope.component.ComponentPaletteFrame
-import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponentRegistry
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentRegistry
 import com.mussonindustrial.ignition.embr.periscope.component.TypeScriptResourceExportSuggestionSource
 import com.mussonindustrial.ignition.embr.periscope.component.TypeScriptResourceSuggestionSource
 import com.mussonindustrial.ignition.embr.periscope.component.embedding.*
@@ -83,8 +83,8 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
             TypeScriptLanguageService(bridge),
         )
 
-    private val projectComponentRegistry =
-        ProjectComponentRegistry(context, perspectiveDesignerInterface, typeScriptWorkspace)
+    private val reactComponentRegistry =
+        ReactComponentRegistry(context, perspectiveDesignerInterface, typeScriptWorkspace)
 
     private val components =
         listOf(
@@ -100,7 +100,7 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
         ClientResourceWorkspace(context, perspectiveNavNode, clientResourceManager)
 
     val reactComponentPalette =
-        ComponentPaletteFrame(context, projectComponentRegistry, clientResourceWorkspace)
+        ComponentPaletteFrame(context, reactComponentRegistry, clientResourceWorkspace)
 
     private val workspaces = listOf(clientResourceWorkspace)
 
@@ -153,11 +153,11 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
     }
 
     fun startupReactComponents() {
-        projectComponentRegistry.startup()
+        reactComponentRegistry.startup()
     }
 
     fun shutdownReactComponents() {
-        projectComponentRegistry.shutdown()
+        reactComponentRegistry.shutdown()
     }
 
     fun startupReactComponentPalette() {

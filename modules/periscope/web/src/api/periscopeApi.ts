@@ -14,7 +14,7 @@ import type {
 } from 'react'
 import { toast } from 'react-toastify'
 import { useComponent } from './context'
-import { defineProjectComponent } from './defineProjectComponent'
+import { defineReactComponent } from './defineReactComponent'
 import type { PropSetter } from './useProp'
 import {
   createEvent,
@@ -27,7 +27,7 @@ import {
 import type { Bounds, Size } from './types'
 
 export type { PropSetter } from './useProp'
-export { describeComponent } from './defineProjectComponent'
+export { describeComponent } from './defineReactComponent'
 export { readComponent } from './component'
 
 /**
@@ -412,7 +412,7 @@ export type ComponentDefinition<
 }
 
 /** An event of a component made with `defineComponent`. */
-export type ProjectComponentEvent = {
+export type DefinedComponentEvent = {
   /** The name of the event, and of the function that fires it. */
   name: string
   /** Shown beside the event in the Designer. */
@@ -454,7 +454,7 @@ type ElementFunction<P, C> = {
  * A component made with `defineComponent`. It is the default export of a
  * Component resource, and other components render it as a React element.
  */
-export type ProjectComponent<
+export type DefinedComponent<
   P = Record<string, unknown>,
   C = Record<string, unknown>,
 > = ElementFunction<P, C> & {
@@ -463,7 +463,7 @@ export type ProjectComponent<
   periscope: ComponentMetadata & {
     schema: JsonSchema & { properties: Record<string, JsonSchema> }
     defaults: Record<string, unknown>
-    events: ProjectComponentEvent[]
+    events: DefinedComponentEvent[]
     variants?: ComponentVariant[]
     /** The position props of a container. Absent when it has no children. */
     position?: {
@@ -483,7 +483,7 @@ type DefineComponent = <
   C extends PropSchema = Record<never, never>,
 >(
   definition: ComponentDefinition<S, E, C>
-) => ProjectComponent<InferProps<S> & InferEvents<E>, InferProps<C>>
+) => DefinedComponent<InferProps<S> & InferEvents<E>, InferProps<C>>
 
 /**
  * The Perspective props of the React (Deprecated) component.
@@ -531,7 +531,7 @@ export function createPeriscopeApi(resources: Resources) {
   const defineComponent: DefineComponent = ((
     definition: ComponentDefinition
   ) => {
-    const component = defineProjectComponent(definition)
+    const component = defineReactComponent(definition)
     component.periscope.source = resources.source?.()
 
     return component

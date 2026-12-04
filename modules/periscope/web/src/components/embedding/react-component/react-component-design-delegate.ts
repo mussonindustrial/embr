@@ -15,7 +15,7 @@ import {
   SelectionStore,
 } from '@inductiveautomation/perspective-designer'
 
-import type { Bounds, ProjectComponent, UnknownObject } from '@/api'
+import type { Bounds, DefinedComponent, UnknownObject } from '@/api'
 import { createHandles } from './handles'
 import {
   childPositionAt,
@@ -31,9 +31,9 @@ import {
   writePosition,
 } from './placement'
 import { findPreviewPosition, setPreviewPosition } from './position-previews'
-import { findProjectComponent } from './project-component-meta'
+import { findDefinedComponent } from './react-component-meta'
 
-type PositionProps = ProjectComponent['periscope']['position']
+type PositionProps = DefinedComponent['periscope']['position']
 
 type Gesture = {
   components: DesignerComponentStore[]
@@ -155,7 +155,7 @@ function newChildPosition(
   }
 }
 
-export class ProjectComponentDesignDelegate implements ContainerDesignDelegate {
+export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
   readonly type: string
   isContainer = true as const
 
@@ -221,7 +221,7 @@ export class ProjectComponentDesignDelegate implements ContainerDesignDelegate {
     container: DesignerComponentStore,
     location?: PreferredLocation
   ): ComponentInstanceDef[] {
-    const positionProps = findProjectComponent(this.type)?.periscope.position
+    const positionProps = findDefinedComponent(this.type)?.periscope.position
     const zone = location == null ? null : dropZoneAt(container, location)
     const siblings = [...getChildren(container)]
     const index = flowDropIndex(zone, siblings, location)
