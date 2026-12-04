@@ -1,13 +1,13 @@
 import { ClientStore } from '@inductiveautomation/perspective-client'
 
-import type { Values } from '@/api'
+import type { UnknownObject } from '@/api'
 
 type ComponentDrop = {
   type: string
   payload: {
     type: string
     name: string
-    props: Values
+    props: UnknownObject
     width?: number
     height?: number
   }

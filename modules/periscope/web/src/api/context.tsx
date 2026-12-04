@@ -12,7 +12,7 @@ import type {
   ComponentContext,
   PropSchema,
 } from './periscopeApi'
-import type { Values } from './types'
+import type { UnknownObject } from './types'
 
 const DESIGN_ONLY_PROPS = ['positionChild', 'resize', 'placeholder']
 
@@ -33,7 +33,7 @@ export function useComponent<
   return context as never
 }
 
-function matchesWhere(position: Values, where?: Values): boolean {
+function matchesWhere(position: UnknownObject, where?: UnknownObject): boolean {
   return Object.entries(where ?? {}).every(
     ([name, value]) => position[name] === value
   )
@@ -41,7 +41,7 @@ function matchesWhere(position: Values, where?: Values): boolean {
 
 export function slotChildren(
   children: Child[],
-  where?: Values,
+  where?: UnknownObject,
   renderChild?: (child: Child) => ReactNode
 ): ReactNode[] {
   const matching = children.filter((child) =>

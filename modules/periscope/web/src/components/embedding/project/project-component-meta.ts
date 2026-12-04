@@ -7,7 +7,7 @@ import {
 } from '@inductiveautomation/perspective-client'
 import type { SizeObject } from '@inductiveautomation/perspective-common'
 
-import { toComponentId, ProjectComponent, Values } from '@/api'
+import { toComponentId, ProjectComponent, UnknownObject } from '@/api'
 import {
   createProjectComponent,
   ProjectComponentDelegate,
@@ -42,7 +42,7 @@ export class ProjectComponentMeta implements ComponentMeta {
     return findProjectComponent(this.type)?.periscope.defaultSize
   }
 
-  getRootDefaultSize(): Values {
+  getRootDefaultSize(): UnknownObject {
     return this.defaultSize ?? { width: 800, height: 600 }
   }
 
@@ -54,7 +54,7 @@ export class ProjectComponentMeta implements ComponentMeta {
     return new ProjectComponentDelegate(component)
   }
 
-  getPropsReducer(tree: PropertyTree): Values {
+  getPropsReducer(tree: PropertyTree): UnknownObject {
     return { ...tree.read(), style: tree.readStyle('style') }
   }
 

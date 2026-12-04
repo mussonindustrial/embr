@@ -1,11 +1,11 @@
 import type { ComponentDelegate } from './periscopeApi'
-import type { Values } from './types'
+import type { UnknownObject } from './types'
 
-type Handler = (event: Values) => void
+type Handler = (event: UnknownObject) => void
 
 export type DelegateEvents = {
   on: ComponentDelegate['onEvent']
-  emit(name: string, event: Values): void
+  emit(name: string, event: UnknownObject): void
 }
 
 export function createDelegateEvents(): DelegateEvents {

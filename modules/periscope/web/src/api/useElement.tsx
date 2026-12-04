@@ -19,7 +19,7 @@ import type {
   ProjectComponentEvent,
 } from './periscopeApi'
 import { joinClasses } from './Root'
-import type { Values } from './types'
+import type { UnknownObject } from './types'
 import { replaceEqualDeep, rootWrite } from './useProp'
 
 type WrittenProps = Record<string, { base: unknown; value: unknown }>
@@ -29,7 +29,7 @@ type Position = ProjectComponent['periscope']['position']
 function createElementChild(
   node: ReactNode,
   index: number,
-  position: Values,
+  position: UnknownObject,
   key: string
 ): Child {
   return {
@@ -54,13 +54,13 @@ function createElementChild(
   }
 }
 
-function withoutUndefined(values: Values): Values {
+function withoutUndefined(values: UnknownObject): UnknownObject {
   return Object.fromEntries(
     Object.entries(values).filter(([, value]) => value !== undefined)
   )
 }
 
-function readSilentEvents(events: ProjectComponentEvent[]): Values {
+function readSilentEvents(events: ProjectComponentEvent[]): UnknownObject {
   return Object.fromEntries(events.map((event) => [event.name, () => {}]))
 }
 
@@ -100,14 +100,14 @@ export function useElement(
   const outerContext = useContext(ComponentReactContext)
   const [writtenProps, setWrittenProps] = useState<WrittenProps>({})
 
-  const previousProps = useRef<Values>(givenProps)
+  const previousProps = useRef<UnknownObject>(givenProps)
   previousProps.current = replaceEqualDeep(previousProps.current, givenProps)
   const values = previousProps.current
 
   const silentEvents = useMemo(() => readSilentEvents(events), [events])
 
   const mergedValues = useMemo(() => {
-    const next: Values = {
+    const next: UnknownObject = {
       ...defaults,
       ...silentEvents,
       ...withoutUndefined(values),

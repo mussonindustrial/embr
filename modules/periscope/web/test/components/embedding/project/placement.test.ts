@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { Bounds, Values } from '../../../../src/api/types'
+import type { Bounds, UnknownObject } from '../../../../src/api/types'
 import {
   childPositionAt,
   slotOptions,
 } from '../../../../src/components/embedding/project/placement'
 
-function zoneWith(positionChild: (bounds: Bounds) => Values) {
+function zoneWith(positionChild: (bounds: Bounds) => UnknownObject) {
   const zone = {
     offsetWidth: 400,
     clientWidth: 400,
