@@ -34,6 +34,12 @@ describe('invoke()', () => {
 })
 
 describe('dispatch()', () => {
+  it('refuses to dispatch before a reply function is connected', () => {
+    expect(() =>
+      dispatch('0', 'typescript.language', 'removeFile', '{"path":"missing"}')
+    ).toThrow('The Designer bridge is not connected.')
+  })
+
   it('delivers each reply to the connected function by id', async () => {
     const replies: [string, boolean, string][] = []
     const done = new Promise<void>((resolve) =>

@@ -7,8 +7,6 @@ import com.inductiveautomation.perspective.common.PerspectiveModule
 import com.inductiveautomation.perspective.gateway.GatewayHook
 import com.inductiveautomation.perspective.gateway.api.PerspectiveContext
 import com.inductiveautomation.perspective.gateway.model.PageModel
-import com.mussonindustrial.embr.common.crypto.sha256Delimited
-import com.mussonindustrial.embr.common.crypto.toHex
 import com.mussonindustrial.embr.gateway.EmbrGatewayContext
 import com.mussonindustrial.embr.gateway.EmbrGatewayContextImpl
 import com.mussonindustrial.embr.perspective.common.component.addResourcesTo
@@ -25,12 +23,11 @@ import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponentDe
 import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponentModelDelegate
 import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponentRegistry
 import com.mussonindustrial.ignition.embr.periscope.component.embedding.*
-import com.mussonindustrial.ignition.embr.periscope.js.modules.GlobalModule
-import com.mussonindustrial.ignition.embr.periscope.js.modules.SystemModule
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceChangeListener
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceManager
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceManifestBuilder
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceSnapshotManager
+import com.mussonindustrial.ignition.embr.periscope.resources.ClientRuntimeHash
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import com.mussonindustrial.ignition.embr.periscope.resources.CssModuleResource
 import com.mussonindustrial.ignition.embr.periscope.resources.TypeScriptResource
@@ -75,17 +72,10 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
     val componentDefaultsManager = ProjectComponentDefaultsManager(perspectiveContext)
     val assetHandler = AssetHandler(javaClass, PeriscopeComponents.REQUIRED_RESOURCES)
 
-    private val runtimeHash by lazy {
-        val version = moduleManager.getModule(Meta.MODULE_ID)?.info?.version?.toString()
-        val modules = (SystemModule.all + GlobalModule.all).map { it.emit() }
-        (listOfNotNull(version) + assetHandler.hashes + modules)
-            .map { it.toByteArray() }
-            .sha256Delimited()
-            .toHex()
-    }
+    private val clientRuntimeHash = ClientRuntimeHash(moduleManager, assetHandler)
 
     val clientResourceSnapshotManager =
-        ClientResourceSnapshotManager(context.projectManager) { runtimeHash }
+        ClientResourceSnapshotManager(context.projectManager, clientRuntimeHash)
     private val projectComponentRegistry =
         ProjectComponentRegistry(perspectiveContext, context.projectManager) {
             ProjectComponentModelDelegate(
