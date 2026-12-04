@@ -38,9 +38,8 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
     private lateinit var delegatePanel: ComponentDelegatePanel
     private lateinit var tabs: EditorTabs
 
-    private val otherComponents by lazy {
-        OtherComponents(PeriscopeDesignerContext.instance.context, resourcePath)
-    }
+    private val otherComponents: OtherComponents
+        get() = OtherComponents(PeriscopeDesignerContext.instance.context, resourcePath)
 
     override val descriptor
         get() = ComponentResource
