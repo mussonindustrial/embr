@@ -43,20 +43,29 @@ class ClientResourceImportRewriter(
             }
             return resolved
         }
+
+        fun findResourcePath(path: String, specifier: String): String? {
+            return when {
+                specifier.startsWith(PROJECT_PREFIX) -> specifier.removePrefix(PROJECT_PREFIX)
+                isRelative(specifier) -> resolveRelative(path, specifier)
+                else -> null
+            }
+        }
+    }
+
+    override fun findResourcePath(specifier: String): String? {
+        return findResourcePath(resourcePath, specifier)
     }
 
     override val rules = registry {
         preserve("http://")
         preserve("https://")
         preserve("/")
-        matching(::isRelative) { specifier ->
-            resolveRelative(resourcePath, specifier)?.let {
-                PeriscopeRoutes.clientResource(projectName, hash, it)
-            }
+        resolving({ findResourcePath(it) }) {
+            PeriscopeRoutes.clientResource(projectName, hash, it)
         }
         exact(GlobalModule.all.map { it.name }) { PeriscopeRoutes.globalModule(hash, it) }
         stripPrefix(SYSTEM_PREFIX) { PeriscopeRoutes.systemModule(hash, it) }
-        stripPrefix(PROJECT_PREFIX) { PeriscopeRoutes.clientResource(projectName, hash, it) }
         stripPrefix(WEBDEV_PREFIX) { "/main/system/webdev/${projectName}/$it" }
     }
 }

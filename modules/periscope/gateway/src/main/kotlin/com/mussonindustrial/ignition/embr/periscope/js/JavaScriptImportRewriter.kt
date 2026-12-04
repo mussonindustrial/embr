@@ -4,13 +4,17 @@ interface JavaScriptImportRewriter {
 
     val rules: List<ImportRewriteRule>
 
+    fun findResourcePath(specifier: String): String? {
+        return null
+    }
+
     fun rewrite(source: String): String {
         return rewriteModule(source).source
     }
 
     fun rewriteModule(source: String): RewrittenModule {
         val output = StringBuilder()
-        val imports = mutableListOf<IntRange>()
+        val imports = mutableListOf<RewrittenImport>()
         var position = 0
 
         JavaScriptImportScanner(source).scan().forEach { found ->
@@ -18,7 +22,7 @@ interface JavaScriptImportRewriter {
 
             val start = output.length
             output.append(rewriteSpecifier(found.specifier))
-            imports += start until output.length
+            imports += RewrittenImport(start until output.length, findResourcePath(found.specifier))
 
             position = found.range.last + 1
         }

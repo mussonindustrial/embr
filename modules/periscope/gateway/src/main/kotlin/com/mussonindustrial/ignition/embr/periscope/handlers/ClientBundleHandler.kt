@@ -66,7 +66,6 @@ class ClientBundleHandler(private val context: PeriscopeGatewayContext) :
         val manifest = context.clientResourceManifestBuilder.createManifest(snapshot)
         val json =
             JsonObject().apply {
-                addProperty("hash", hash)
                 add("manifest", manifest)
                 add("modules", createModules(projectName, snapshot))
             }
@@ -96,11 +95,12 @@ class ClientBundleHandler(private val context: PeriscopeGatewayContext) :
     private fun createModule(module: RewrittenModule): JsonObject {
         val imports =
             JsonArray().apply {
-                module.imports.forEach { range ->
+                module.imports.forEach { import ->
                     add(
                         JsonArray().apply {
-                            add(range.first)
-                            add(range.last + 1)
+                            add(import.range.first)
+                            add(import.range.last + 1)
+                            import.resourcePath?.let { add(it) }
                         },
                     )
                 }

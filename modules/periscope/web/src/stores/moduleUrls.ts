@@ -2,9 +2,11 @@ import type { ResourceManifest } from './clientBundle'
 
 export type ModuleUrls = Map<string, string>
 
+export type BundledImport = [start: number, end: number, resource?: string]
+
 export type BundledModule = {
   source: string
-  imports: [start: number, end: number][]
+  imports: BundledImport[]
 }
 
 type BundledModules = {
@@ -21,8 +23,8 @@ function readDependencies(manifest: ResourceManifest): Dependencies {
   )
 
   return (path: string) => {
-    const imports = resourcesByPath.get(path)?.imports ?? []
-    return imports.filter((specifier) => resourcesByPath.has(specifier))
+    const imports = resourcesByPath.get(path)?.imports?.resources ?? []
+    return imports.filter((resource) => resourcesByPath.has(resource))
   }
 }
 
@@ -70,14 +72,17 @@ function addDependencies(paths: Set<string>, dependencies: Dependencies) {
 
 export function replaceImports(
   source: string,
-  imports: BundledModule['imports'],
-  resolve: (specifier: string) => string
+  imports: BundledImport[],
+  resolve: (specifier: string, resource?: string) => string
 ): string {
   const parts: string[] = []
   let position = 0
 
-  imports.forEach(([start, end]) => {
-    parts.push(source.slice(position, start), resolve(source.slice(start, end)))
+  imports.forEach(([start, end, resource]) => {
+    parts.push(
+      source.slice(position, start),
+      resolve(source.slice(start, end), resource)
+    )
     position = end
   })
   parts.push(source.slice(position))
@@ -88,26 +93,14 @@ export function replaceImports(
 function blobUrl(
   { modules, toUrl }: BundledModules,
   path: string,
-  dependencies: Dependencies,
   urls: ModuleUrls
 ): string {
   const origin = window.location.origin
   const { source, imports } = modules[path]
-  const bundledUrls = new Map<string, string>()
 
-  dependencies(path).forEach((dependency) => {
-    const dependencyUrl = toUrl(dependency)
-    const bundledUrl = urls.get(dependency) ?? origin + dependencyUrl
-
-    bundledUrls.set(dependencyUrl, bundledUrl)
-    bundledUrls.set(decodeURI(dependencyUrl), bundledUrl)
-  })
-
-  const resolve = (specifier: string) => {
-    const bundledUrl = bundledUrls.get(specifier)
-
-    if (bundledUrl != null) {
-      return bundledUrl
+  const resolve = (specifier: string, resource?: string) => {
+    if (resource != null) {
+      return urls.get(resource) ?? origin + toUrl(resource)
     }
 
     return specifier.startsWith('/') ? origin + specifier : specifier
@@ -141,7 +134,7 @@ export function moduleUrls(bundled: BundledModules): ModuleUrls {
 
   order.forEach((path) => {
     if (!unbundled.has(path)) {
-      urls.set(path, blobUrl(bundled, path, dependencies, urls))
+      urls.set(path, blobUrl(bundled, path, urls))
     }
   })
 
