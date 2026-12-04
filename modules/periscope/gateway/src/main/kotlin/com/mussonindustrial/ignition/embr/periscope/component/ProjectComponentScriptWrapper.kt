@@ -22,7 +22,7 @@ import org.python.core.PyObject
 
 class ProjectComponentScriptWrapper(
     private val component: ComponentModel,
-    private val runHandler: (handler: PyObject, args: Array<PyObject>) -> Unit,
+    private val delegateInstance: ProjectComponentDelegateInstance,
 ) : ComponentModelScriptWrapper(component) {
 
     companion object {
@@ -126,7 +126,7 @@ class ProjectComponentScriptWrapper(
 
                     component.session.queue().submit {
                         if (active.get()) {
-                            runHandler(handler, args)
+                            delegateInstance.runPropertyChangeHandler(handler, args)
                         }
                     }
                 }

@@ -7,6 +7,7 @@ import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import javax.swing.Icon
+import javax.swing.SwingUtilities.invokeLater
 
 class ComponentIcon : Icon {
 
@@ -32,13 +33,18 @@ class ComponentIcon : Icon {
         if (iconName == null) {
             return
         }
-        ComponentIcons.loadImage(iconName) { loadedImage ->
-            if (name == iconName) {
-                image = loadedImage
-                loaded = true
-                ComponentIcons.onImageLoaded()
-            }
+        ComponentIcons.loadImage(iconName).thenAccept { loadedImage ->
+            invokeLater { showLoaded(iconName, loadedImage) }
         }
+    }
+
+    private fun showLoaded(iconName: String, loadedImage: BufferedImage?) {
+        if (name != iconName) {
+            return
+        }
+        image = loadedImage
+        loaded = true
+        ComponentIcons.notifyImageLoaded()
     }
 
     override fun getIconWidth(): Int {

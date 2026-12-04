@@ -2,16 +2,15 @@ package com.mussonindustrial.ignition.embr.periscope.component
 
 import com.inductiveautomation.ignition.client.icons.VectorIcons
 import com.inductiveautomation.ignition.client.util.gui.JideToolbarButton
-import com.inductiveautomation.ignition.common.BundleUtil
 import com.inductiveautomation.ignition.designer.IgnitionDesigner
 import com.inductiveautomation.ignition.designer.WorkspaceManager
 import com.inductiveautomation.ignition.designer.model.DesignerContext
 import com.inductiveautomation.perspective.designer.DesignerHook
 import com.jidesoft.docking.DockContext
 import com.jidesoft.docking.DockableFrame
-import com.jidesoft.grid.QuickFilterField
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
+import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceWorkspace
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor.Companion.menuItem
 import java.awt.BorderLayout
 import java.awt.CardLayout
@@ -33,7 +32,7 @@ import net.miginfocom.swing.MigLayout
 class ComponentPaletteFrame(
     private val designerContext: DesignerContext,
     private val registry: ProjectComponentRegistry,
-    private val openResource: (String) -> Unit,
+    private val clientResourceWorkspace: ClientResourceWorkspace,
 ) : DockableFrame(DOCKING_KEY, PeriscopeIcons.component) {
 
     companion object {
@@ -60,7 +59,7 @@ class ComponentPaletteFrame(
         }
 
     private val history = PaletteHistory(designerContext.project?.name.orEmpty())
-    private val tree = PaletteTree(registry, history) { text, query -> filter.matches(text, query) }
+    private val tree = PaletteTree(history)
     private val cards = CardLayout()
     private val content =
         JPanel(cards).apply {
@@ -72,19 +71,7 @@ class ComponentPaletteFrame(
                 MESSAGE_CARD,
             )
         }
-    private val filter =
-        object : QuickFilterField() {
-            init {
-                isWildcardEnabled = true
-                hintText = BundleUtil.i18n("words.search")
-            }
-
-            override fun applyFilter(text: String?) {
-                if (ready) {
-                    rebuild()
-                }
-            }
-        }
+    private val filter = PaletteFilterField()
     private val expandAll =
         object : AbstractAction(i18n("palette.expand-all"), VectorIcons.get("expand-all")) {
             override fun actionPerformed(e: ActionEvent) {
@@ -106,8 +93,6 @@ class ComponentPaletteFrame(
             add(JideToolbarButton(collapseAll))
         }
 
-    private var ready = false
-
     private val workspaceManager
         get() = (designerContext.frame as IgnitionDesigner).workspace
 
@@ -126,7 +111,7 @@ class ComponentPaletteFrame(
             },
         )
 
-        tree.transferHandler = PaletteTransferHandler(tree, ::recordUse)
+        tree.transferHandler = PaletteTransferHandler(tree, history)
         tree.addMouseListener(
             object : MouseAdapter() {
                 override fun mouseClicked(e: MouseEvent) {
@@ -146,7 +131,8 @@ class ComponentPaletteFrame(
         )
 
         registry.addListener(::rebuild)
-        ready = true
+        history.changes.addListener { rebuild() }
+        filter.changes.addListener { rebuild() }
         rebuild()
     }
 
@@ -182,7 +168,7 @@ class ComponentPaletteFrame(
 
     private fun openDefinition(info: ComponentInfo?) {
         if (info != null) {
-            openResource(info.path)
+            clientResourceWorkspace.openAndSelect(info.path)
         }
     }
 
@@ -210,14 +196,14 @@ class ComponentPaletteFrame(
                 add(menuItem(i18n("palette.open-definition"), null) { openDefinition(info) })
                 add(menuItem(i18n("palette.copy-type"), null) { copyType(info) })
                 addSeparator()
-                add(menuItem(i18n(pinKey), null) { togglePin(info) })
+                add(menuItem(i18n(pinKey), null) { history.togglePin(info.id) })
             }
             .show(tree, e.x, e.y)
     }
 
     private fun showRecentPopup(e: MouseEvent) {
         JPopupMenu()
-            .apply { add(menuItem(i18n("palette.clear-recent"), null, ::clearRecent)) }
+            .apply { add(menuItem(i18n("palette.clear-recent"), null, history::clearRecent)) }
             .show(tree, e.x, e.y)
     }
 
@@ -232,24 +218,9 @@ class ComponentPaletteFrame(
         Toolkit.getDefaultToolkit().systemClipboard.setContents(type, null)
     }
 
-    private fun togglePin(info: ComponentInfo) {
-        history.togglePin(info.id)
-        rebuild()
-    }
-
-    private fun clearRecent() {
-        history.clearRecent()
-        rebuild()
-    }
-
-    private fun recordUse(info: ComponentInfo) {
-        history.recordUse(info.id)
-        rebuild()
-    }
-
     private fun rebuild() {
-        val empty = registry.components.none { it.attributes.isInPalette }
-        cards.show(content, if (empty) MESSAGE_CARD else TREE_CARD)
-        tree.rebuild(filter.searchingText?.trim().orEmpty())
+        val paletteComponents = registry.components.filter { it.attributes.isInPalette }
+        cards.show(content, if (paletteComponents.isEmpty()) MESSAGE_CARD else TREE_CARD)
+        tree.show(paletteComponents.filter(filter::accepts), filter.query)
     }
 }

@@ -2,6 +2,7 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor.language.n
 
 import com.inductiveautomation.ignition.client.IgnitionLookAndFeel
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageNavigator
 import com.mussonindustrial.ignition.embr.periscope.resources.language.Location
 import java.awt.Dimension
 import java.awt.Point
@@ -10,37 +11,40 @@ import javax.swing.JScrollPane
 import javax.swing.SwingUtilities
 import org.fife.ui.rtextarea.RTextArea
 
-class ReferencesPopup(private val path: String, navigate: (Location) -> Unit) {
-
-    private val popup = ListPopup(::label, onChoose = navigate)
+class ReferencesPopup(private val path: String, private val navigator: LanguageNavigator) :
+    ListPopup<Location>() {
 
     init {
-        popup.list.addKeyListener(popup.keys)
+        list.addKeyListener(keys)
     }
 
     fun show(textArea: RTextArea, references: List<Location>) {
         val caret = textArea.modelToView2D(textArea.caretPosition)
         if (references.isEmpty() || caret == null) return
 
-        popup.show(references)
-        popup.list.visibleRowCount = references.size.coerceAtMost(MAX_ROWS)
+        show(references)
+        list.visibleRowCount = references.size.coerceAtMost(MAX_ROWS)
         val content =
-            JScrollPane(popup.list).apply {
+            JScrollPane(list).apply {
                 border = BorderFactory.createLineBorder(IgnitionLookAndFeel.Colors.Base500)
             }
         val belowCaret = Point(caret.x.toInt(), (caret.y + caret.height).toInt())
         SwingUtilities.convertPointToScreen(belowCaret, textArea)
-        popup.open(textArea, content, popup.list) {
+        open(textArea, content, list) {
             pack()
             size = Dimension(WIDTH, height)
             location = belowCaret
         }
     }
 
-    private fun label(reference: Location, detailColor: String): String {
-        val code = Html.escape(reference.lineText.trim())
-        val file = if (reference.path == path) "" else reference.path
-        val place = Html.escape("$file:${reference.line}")
+    override fun choose(item: Location) {
+        navigator.goTo(item)
+    }
+
+    override fun label(item: Location, detailColor: String): String {
+        val code = Html.escape(item.lineText.trim())
+        val file = if (item.path == path) "" else item.path
+        val place = Html.escape("$file:${item.line}")
         return "<html><span style='font-family: monospace;'>$code</span>" +
             "&nbsp;&nbsp;<font color='$detailColor'>$place</font>"
     }

@@ -5,7 +5,7 @@ import com.mussonindustrial.embr.common.reflect.getPrivateMethod
 import com.mussonindustrial.embr.common.reflect.getPrivateProperty
 import java.awt.image.BufferedImage
 import java.util.concurrent.CompletableFuture
-import javax.swing.SwingUtilities.invokeLater
+import java.util.concurrent.CopyOnWriteArrayList
 
 object ComponentIcons {
     private const val ICON_PICKER =
@@ -15,16 +15,26 @@ object ComponentIcons {
     private val iconsByComponent = mutableMapOf<String, ComponentIcon>()
     private val imagesByName = mutableMapOf<String, CompletableFuture<BufferedImage?>>()
 
-    var onImageLoaded: () -> Unit = {}
+    private val imageListeners = CopyOnWriteArrayList<Runnable>()
+
+    fun addImageListener(listener: Runnable) {
+        imageListeners += listener
+    }
+
+    fun removeImageListener(listener: Runnable) {
+        imageListeners -= listener
+    }
+
+    fun notifyImageLoaded() {
+        imageListeners.forEach { it.run() }
+    }
 
     fun get(componentId: String): ComponentIcon {
         return iconsByComponent.getOrPut(componentId) { ComponentIcon() }
     }
 
-    fun loadImage(iconName: String, onLoaded: (BufferedImage?) -> Unit) {
-        imagesByName
-            .getOrPut(iconName) { findImage(iconName) }
-            .thenAccept { image -> invokeLater { onLoaded(image) } }
+    fun loadImage(iconName: String): CompletableFuture<BufferedImage?> {
+        return imagesByName.getOrPut(iconName) { findImage(iconName) }
     }
 
     private fun findImage(iconName: String): CompletableFuture<BufferedImage?> {

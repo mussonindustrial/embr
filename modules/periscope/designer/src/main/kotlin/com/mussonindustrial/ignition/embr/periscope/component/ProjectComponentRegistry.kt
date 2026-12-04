@@ -84,6 +84,7 @@ class ProjectComponentRegistry(
         }
 
     private val workspaceListener: (String) -> Unit = { scheduleLoad(SETTLE_WAIT_MS) }
+    private val iconListener = Runnable { context.frame.repaint() }
 
     private val stopped = AtomicBoolean(false)
     private val scheduledLoad = AtomicReference<ScheduledFuture<*>?>()
@@ -99,7 +100,7 @@ class ProjectComponentRegistry(
         private set
 
     fun startup() {
-        invokeLater { ComponentIcons.onImageLoaded = { context.frame.repaint() } }
+        ComponentIcons.addImageListener(iconListener)
         context.project?.addResourceListener(resourceListener)
         scheduleUsedComponentIds()
 
@@ -114,7 +115,7 @@ class ProjectComponentRegistry(
         executionManager.shutdown()
 
         invokeLater {
-            ComponentIcons.onImageLoaded = {}
+            ComponentIcons.removeImageListener(iconListener)
             usedComponentIds = emptySet()
             updateComponents(emptyList())
         }

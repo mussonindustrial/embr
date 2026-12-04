@@ -25,10 +25,7 @@ class ProjectComponentDelegateInstance(
 
     private val logger = this.getLoggerEx()
     private val scriptManager = component.session.scriptManager
-    private val wrapper =
-        ProjectComponentScriptWrapper(component) { handler, args ->
-            run(ON_PROPERTY_CHANGE) { scriptManager.runFunction(handler, *args) }
-        }
+    private val wrapper = ProjectComponentScriptWrapper(component, this)
 
     private val delegate: PyObject? = create(script)
 
@@ -39,6 +36,10 @@ class ProjectComponentDelegateInstance(
     fun shutdown() {
         call(ON_SHUTDOWN)
         wrapper.shutdown()
+    }
+
+    fun runPropertyChangeHandler(handler: PyObject, args: Array<PyObject>) {
+        run(ON_PROPERTY_CHANGE) { scriptManager.runFunction(handler, *args) }
     }
 
     fun handleEvent(name: String, event: JsonObject) {

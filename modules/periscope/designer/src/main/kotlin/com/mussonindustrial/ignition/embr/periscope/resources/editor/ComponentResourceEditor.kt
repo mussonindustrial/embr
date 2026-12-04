@@ -2,13 +2,11 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor
 
 import com.inductiveautomation.ignition.client.util.gui.HeaderLabel
 import com.inductiveautomation.ignition.common.BundleUtil
-import com.inductiveautomation.ignition.common.resourcecollection.Resource
 import com.inductiveautomation.ignition.common.resourcecollection.ResourcePath
 import com.inductiveautomation.ignition.designer.tabbedworkspace.TabbedResourceWorkspace
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
-import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ComponentAttributesPanel
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ComponentDelegatePanel
@@ -16,7 +14,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.EditorTabs
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.WrappingLabel
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage
-import com.mussonindustrial.ignition.embr.periscope.resources.findComponentResources
 import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import java.util.concurrent.ConcurrentHashMap
 import javax.swing.BorderFactory
@@ -41,11 +38,9 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
     private lateinit var delegatePanel: ComponentDelegatePanel
     private lateinit var tabs: EditorTabs
 
-    private val otherComponents: List<Resource>
-        get() =
-            PeriscopeDesignerContext.instance.context.findComponentResources().filter {
-                it.resourcePath != resourcePath
-            }
+    private val otherComponents by lazy {
+        OtherComponents(PeriscopeDesignerContext.instance.context, resourcePath)
+    }
 
     override val descriptor
         get() = ComponentResource
@@ -61,10 +56,9 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
             ComponentAttributesPanel(
                 resource.attributes,
                 resourcePath.pathString.substringAfterLast('/'),
-                palettePaths(),
-                findDuplicate = ::pathOfOtherComponent,
-                onChanged = ::attributesChanged,
+                otherComponents,
             )
+        attributesPanel.changes.addListener { attributesChanged() }
         showTitleDetail(attributesPanel.attributes.id)
 
         return EditorSection(
@@ -76,8 +70,8 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
     }
 
     override fun createBodyPanel(resource: ComponentResource, editor: JComponent): JComponent {
-        delegatePanel =
-            ComponentDelegatePanel(resource.delegate, resource.delegateEnabled, ::delegateChanged)
+        delegatePanel = ComponentDelegatePanel(resource.delegate, resource.delegateEnabled)
+        delegatePanel.changes.addListener { delegateChanged() }
 
         tabs =
             EditorTabs().apply {
@@ -138,19 +132,5 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
                 delegatePanel.isDelegateEnabled && delegatePanel.delegate.isNotEmpty()
             },
         )
-    }
-
-    private fun pathOfOtherComponent(id: String): String? {
-        return otherComponents
-            .find { ComponentAttributes.fromResource(it).id == id }
-            ?.resourcePath
-            ?.pathString
-    }
-
-    private fun palettePaths(): List<List<String>> {
-        return otherComponents
-            .map { ComponentAttributes.fromResource(it).paletteFolders }
-            .filter { it.isNotEmpty() }
-            .distinct()
     }
 }
