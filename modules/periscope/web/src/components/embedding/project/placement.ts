@@ -1,10 +1,10 @@
 import type { Point } from '@inductiveautomation/perspective-client'
 import type { DesignerComponentStore } from '@inductiveautomation/perspective-designer'
 
-import type { Bounds, PositionChange, ResizeHandle, Values } from '@/api'
+import type { Bounds, PositionChange, ResizeHandle, UnknownObject } from '@/api'
 
 export type SlotOptions = {
-  positionChild?: (change: PositionChange) => Values
+  positionChild?: (change: PositionChange) => UnknownObject
   resize?: boolean | ResizeHandle[]
 }
 
@@ -85,7 +85,7 @@ export function findDropZone(
   return zone ?? null
 }
 
-function declaredPosition(zone: Element | null): Values {
+function declaredPosition(zone: Element | null): UnknownObject {
   try {
     return JSON.parse(zone?.getAttribute(DROP_ZONE) ?? '{}')
   } catch {
@@ -208,10 +208,10 @@ export function dropIndexAt(
 }
 
 function withoutUnchangedSize(
-  position: Values,
+  position: UnknownObject,
   bounds: Bounds,
   reason: PositionChange['reason']
-): Values {
+): UnknownObject {
   if (reason === 'resize') {
     return position
   }
@@ -231,7 +231,7 @@ export function childPositionAt(
   zone: Element | null,
   client: Bounds | null,
   reason: PositionChange['reason']
-): Values {
+): UnknownObject {
   const declared = declaredPosition(zone)
   const positionChild =
     zone == null ? undefined : slotOptions.get(zone)?.positionChild
@@ -259,7 +259,7 @@ export function childPositionAt(
 
 export function writePosition(
   component: DesignerComponentStore,
-  position: Values
+  position: UnknownObject
 ) {
   Object.entries(position).forEach(([name, value]) => {
     if (component.position.read(name) !== value) {

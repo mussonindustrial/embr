@@ -1,4 +1,4 @@
-export type Values = Record<string, unknown>
+export type UnknownObject = Record<string, unknown>
 
 export type Size = { width: number; height: number }
 
