@@ -19,7 +19,7 @@ import {
 import {
   installExtensions,
   installLifecycleEvents,
-  installProjectComponents,
+  installReactComponents,
   JavaScriptActionFactory,
 } from './extensions'
 import { waitForClientStore } from '@embr-js/perspective-client'
@@ -47,7 +47,7 @@ const components = [
 
 components.forEach((c) => ComponentRegistry.register(c))
 
-installProjectComponents()
+installReactComponents()
 
 const actions = [JavaScriptActionFactory]
 actions.forEach((a) => ActionRegistry.register(a))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findProxyTarget } from '../../../../src/components/embedding/project/proxy-target'
+import { findProxyTarget } from '../../../../src/components/embedding/react-component/proxy-target'
 
 describe('findProxyTarget', () => {
   const element = { tagName: 'DIV' } as unknown as Element

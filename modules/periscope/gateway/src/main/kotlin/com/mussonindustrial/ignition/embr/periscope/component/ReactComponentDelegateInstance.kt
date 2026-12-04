@@ -10,9 +10,9 @@ import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource.
 import org.python.core.Py
 import org.python.core.PyObject
 
-class ProjectComponentDelegateInstance(
+class ReactComponentDelegateInstance(
     private val component: ComponentModel,
-    script: ProjectComponentDelegateScript,
+    script: ReactComponentDelegateScript,
 ) {
 
     companion object {
@@ -25,7 +25,7 @@ class ProjectComponentDelegateInstance(
 
     private val logger = this.getLoggerEx()
     private val scriptManager = component.session.scriptManager
-    private val wrapper = ProjectComponentScriptWrapper(component, this)
+    private val wrapper = ReactComponentScriptWrapper(component, this)
 
     private val delegate: PyObject? = create(script)
 
@@ -65,7 +65,7 @@ class ProjectComponentDelegateInstance(
         run(name) { scriptManager.runFunction(method, *args) }
     }
 
-    private fun create(script: ProjectComponentDelegateScript): PyObject? {
+    private fun create(script: ReactComponentDelegateScript): PyObject? {
         return run(DELEGATE_FACTORY) { script.create(scriptManager, wrapper) }
     }
 

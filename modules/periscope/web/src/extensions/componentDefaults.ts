@@ -1,5 +1,5 @@
 import { ClientStore } from '@inductiveautomation/perspective-client'
-import { describeComponent, ProjectComponent, UnknownObject } from '@/api'
+import { describeComponent, DefinedComponent, UnknownObject } from '@/api'
 import { waitForClientResourceStore } from '@/util'
 
 type Payload = Parameters<ClientStore['connection']['send']>[1]
@@ -26,7 +26,7 @@ const PROTOCOL = {
 const VIEW_START_PROTOCOLS = new Set(['view-start', 'view-restart'])
 
 function readComponentDefaults(
-  components: Map<string, ProjectComponent>
+  components: Map<string, DefinedComponent>
 ): ComponentDefaults {
   return Object.fromEntries(
     [...components].map(([id, component]) => {

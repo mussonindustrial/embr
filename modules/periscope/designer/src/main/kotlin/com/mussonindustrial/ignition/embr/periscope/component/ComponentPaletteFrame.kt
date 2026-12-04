@@ -31,7 +31,7 @@ import net.miginfocom.swing.MigLayout
 
 class ComponentPaletteFrame(
     private val designerContext: DesignerContext,
-    private val registry: ProjectComponentRegistry,
+    private val registry: ReactComponentRegistry,
     private val clientResourceWorkspace: ClientResourceWorkspace,
 ) : DockableFrame(DOCKING_KEY, PeriscopeIcons.component) {
 
@@ -214,7 +214,7 @@ class ComponentPaletteFrame(
     }
 
     private fun copyType(info: ComponentInfo) {
-        val type = StringSelection(ProjectComponents.getType(info.id))
+        val type = StringSelection(ReactComponents.getType(info.id))
         Toolkit.getDefaultToolkit().systemClipboard.setContents(type, null)
     }
 

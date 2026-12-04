@@ -20,9 +20,9 @@ import com.mussonindustrial.embr.perspective.gateway.reflect.ViewLoader
 import com.mussonindustrial.embr.perspective.gateway.routes.AssetHandler
 import com.mussonindustrial.embr.perspective.gateway.session.PerspectiveSessionMonitor
 import com.mussonindustrial.embr.servlets.ModuleServletManager
-import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponentDefaultsManager
-import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponentModelDelegate
-import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponentRegistry
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentDefaultsManager
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentModelDelegate
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentRegistry
 import com.mussonindustrial.ignition.embr.periscope.component.embedding.*
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceChangeListener
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceManager
@@ -70,16 +70,16 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
         sessionMonitor = PerspectiveSessionMonitor(perspectiveContext)
     }
 
-    val componentDefaultsManager = ProjectComponentDefaultsManager(perspectiveContext)
+    val componentDefaultsManager = ReactComponentDefaultsManager(perspectiveContext)
     val assetHandler = AssetHandler(javaClass, PeriscopeComponents.REQUIRED_RESOURCES)
 
     private val clientRuntimeHash = ClientRuntimeHash(moduleManager, assetHandler)
 
     val clientResourceSnapshotManager =
         ClientResourceSnapshotManager(context.projectManager, clientRuntimeHash)
-    private val projectComponentRegistry =
-        ProjectComponentRegistry(perspectiveContext, context.projectManager) {
-            ProjectComponentModelDelegate(
+    private val reactComponentRegistry =
+        ReactComponentRegistry(perspectiveContext, context.projectManager) {
+            ReactComponentModelDelegate(
                 it,
                 componentDefaultsManager,
                 clientResourceSnapshotManager,
@@ -89,7 +89,7 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
         listOf(
             ClientResourceChangeListener(sessionMonitor, context.projectManager),
             clientResourceSnapshotManager,
-            projectComponentRegistry,
+            reactComponentRegistry,
         )
     private val viewLoaders = WeakHashMap<PageModel, ViewLoader>()
 
@@ -152,7 +152,7 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
     }
 
     fun removeReactComponents() {
-        projectComponentRegistry.clear()
+        reactComponentRegistry.clear()
     }
 
     fun removeServlets() {

@@ -7,23 +7,20 @@ import {
 } from '@inductiveautomation/perspective-client'
 import type { SizeObject } from '@inductiveautomation/perspective-common'
 
-import { toComponentId, ProjectComponent, UnknownObject } from '@/api'
-import {
-  createProjectComponent,
-  ProjectComponentDelegate,
-} from './project-component'
+import { toComponentId, DefinedComponent, UnknownObject } from '@/api'
+import { createReactComponent, ReactComponentDelegate } from './react-component'
 
-export function findProjectComponent(type: string): ProjectComponent | null {
+export function findDefinedComponent(type: string): DefinedComponent | null {
   return Embr?.clientResources?.components.get(toComponentId(type)) ?? null
 }
 
-export class ProjectComponentMeta implements ComponentMeta {
+export class ReactComponentMeta implements ComponentMeta {
   private readonly type: string
   private readonly component: PComponent
 
   constructor(type: string) {
     this.type = type
-    this.component = createProjectComponent(toComponentId(type)) as PComponent
+    this.component = createReactComponent(toComponentId(type)) as PComponent
   }
 
   getComponentType(): string {
@@ -31,7 +28,7 @@ export class ProjectComponentMeta implements ComponentMeta {
   }
 
   get isContainer(): boolean {
-    return findProjectComponent(this.type)?.periscope.position != null
+    return findDefinedComponent(this.type)?.periscope.position != null
   }
 
   get isDeepSelectable(): boolean {
@@ -39,7 +36,7 @@ export class ProjectComponentMeta implements ComponentMeta {
   }
 
   private get defaultSize() {
-    return findProjectComponent(this.type)?.periscope.defaultSize
+    return findDefinedComponent(this.type)?.periscope.defaultSize
   }
 
   getRootDefaultSize(): UnknownObject {
@@ -51,7 +48,7 @@ export class ProjectComponentMeta implements ComponentMeta {
   }
 
   createDelegate(component: AbstractUIElementStore): ComponentStoreDelegate {
-    return new ProjectComponentDelegate(component)
+    return new ReactComponentDelegate(component)
   }
 
   getPropsReducer(tree: PropertyTree): UnknownObject {

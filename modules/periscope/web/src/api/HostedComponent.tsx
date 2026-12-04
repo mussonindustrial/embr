@@ -11,7 +11,7 @@ import React, {
 import { useIsomorphicLayoutEffect } from '@embr-js/utils'
 
 import { ComponentReactContext } from './context'
-import type { ComponentContext, ProjectComponent } from './periscopeApi'
+import type { ComponentContext, DefinedComponent } from './periscopeApi'
 import { Root, RootContext, RootHost, RootOptions } from './Root'
 import type { UnknownObject } from './types'
 import { createPropStore, PropContext, useProp } from './useProp'
@@ -57,7 +57,7 @@ const RenderedComponent = memo(function RenderedComponent({
   context,
   mountedRootCount,
 }: {
-  component: ProjectComponent
+  component: DefinedComponent
   values: UnknownObject
   context: ComponentContext
   mountedRootCount: MutableRefObject<number>
@@ -80,7 +80,7 @@ export function HostedComponent({
   component,
   host,
 }: {
-  component: ProjectComponent
+  component: DefinedComponent
   host: ComponentHost
 }): ReactElement {
   const latest = useRef(host)

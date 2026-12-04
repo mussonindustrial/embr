@@ -6,36 +6,36 @@ import { InteractionRegistry } from '@inductiveautomation/perspective-designer'
 
 import { COMPONENT_TYPE_PREFIX, toComponentType } from '@/api'
 import {
-  ProjectComponentDesignDelegate,
-  ProjectComponentMeta,
-} from '@/components/embedding/project'
+  ReactComponentDesignDelegate,
+  ReactComponentMeta,
+} from '@/components/embedding/react-component'
 import { waitForClientResourceStore } from '@/util'
 
-function isProjectComponentType(type: string | undefined): boolean {
+function isReactComponentType(type: string | undefined): boolean {
   return type?.startsWith(COMPONENT_TYPE_PREFIX) === true
 }
 
-export function installProjectComponents() {
-  const projectComponentMetas = new Map<string, ComponentMeta>()
+export function installReactComponents() {
+  const reactComponentMetas = new Map<string, ComponentMeta>()
   const findRegisteredMeta = ComponentRegistry.getMeta.bind(ComponentRegistry)
 
-  const findProjectComponentMeta = (type: string) => {
-    const existing = projectComponentMetas.get(type)
+  const findReactComponentMeta = (type: string) => {
+    const existing = reactComponentMetas.get(type)
 
     if (existing != null) {
       return existing
     }
 
-    const created = new ProjectComponentMeta(type)
-    projectComponentMetas.set(type, created)
+    const created = new ReactComponentMeta(type)
+    reactComponentMetas.set(type, created)
     return created
   }
 
   const getMeta = (type: string) => {
     const registeredMeta = findRegisteredMeta(type)
 
-    if (registeredMeta == null && isProjectComponentType(type)) {
-      return findProjectComponentMeta(type)
+    if (registeredMeta == null && isReactComponentType(type)) {
+      return findReactComponentMeta(type)
     }
 
     return registeredMeta
@@ -48,14 +48,14 @@ export function installProjectComponents() {
   })
 }
 
-export async function installProjectComponentDesign() {
+export async function installReactComponentDesign() {
   const store = await waitForClientResourceStore()
   const components = await store.getComponents()
 
   components.forEach((component, id) => {
     if (component.periscope.position != null) {
       InteractionRegistry.registerInteractionDelegates(
-        new ProjectComponentDesignDelegate(toComponentType(id))
+        new ReactComponentDesignDelegate(toComponentType(id))
       )
     }
   })

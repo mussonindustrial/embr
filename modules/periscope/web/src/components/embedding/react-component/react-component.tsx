@@ -25,7 +25,7 @@ import {
   createDelegateEvents,
   detachedDelegate,
   HostedComponent,
-  ProjectComponent,
+  DefinedComponent,
   replaceEqualDeep,
   rootWrite,
   UnknownObject,
@@ -38,17 +38,17 @@ import { currentMode } from './designer-state'
 import { ErrorBoundary } from './error-boundary'
 import type { PerspectiveProps } from './types'
 import { findProxyTarget } from './proxy-target'
-import './project-component.css'
+import './react-component.css'
 
 type PerspectiveRef = MutableRefObject<PerspectiveProps>
 
-type ProjectComponentViewProps = {
+type ReactComponentViewProps = {
   perspective: PerspectiveProps
   values: UnknownObject
 }
 
-type ResolvedComponentProps = ProjectComponentViewProps & {
-  component: ProjectComponent
+type ResolvedComponentProps = ReactComponentViewProps & {
+  component: DefinedComponent
 }
 
 type FailedComponentProps = {
@@ -67,7 +67,7 @@ function FailedComponent({ perspective, message }: FailedComponentProps) {
 }
 
 function useEventFunctions(
-  component: ProjectComponent,
+  component: DefinedComponent,
   perspective: PerspectiveRef
 ): EventFunctions {
   return useMemo(
@@ -86,7 +86,7 @@ function useEventFunctions(
 }
 
 function usePerspectiveChildren(
-  component: ProjectComponent,
+  component: DefinedComponent,
   perspective: PerspectiveProps
 ) {
   const children = useChildren(
@@ -105,7 +105,7 @@ function usePerspectiveChildren(
 }
 
 function writeProp(
-  component: ProjectComponent,
+  component: DefinedComponent,
   perspective: PerspectiveProps,
   values: UnknownObject,
   path: string,
@@ -123,10 +123,10 @@ function writeProp(
 
 function findDelegate(
   perspective: PerspectiveProps
-): ProjectComponentDelegate | undefined {
+): ReactComponentDelegate | undefined {
   const delegate = perspective.store.delegate
 
-  if (delegate instanceof ProjectComponentDelegate) {
+  if (delegate instanceof ReactComponentDelegate) {
     return delegate
   }
 
@@ -189,16 +189,14 @@ function ResolvedComponent({
   )
 }
 
-function resolveComponent(
-  id: string
-): ComponentType<ProjectComponentViewProps> {
+function resolveComponent(id: string): ComponentType<ReactComponentViewProps> {
   return lazy(async () => {
     const store = await waitForClientResourceStore()
     const component = await store.getComponent(id)
 
     if (component == null) {
       return {
-        default: ({ perspective }: ProjectComponentViewProps) => (
+        default: ({ perspective }: ReactComponentViewProps) => (
           <FailedComponent
             perspective={perspective}
             message={`Component '${id}' not found.`}
@@ -208,14 +206,14 @@ function resolveComponent(
     }
 
     return {
-      default: (props: ProjectComponentViewProps) => (
+      default: (props: ReactComponentViewProps) => (
         <ResolvedComponent component={component} {...props} />
       ),
     }
-  }) as ComponentType<ProjectComponentViewProps>
+  }) as ComponentType<ReactComponentViewProps>
 }
 
-export function createProjectComponent(id: string) {
+export function createReactComponent(id: string) {
   const Resolved = resolveComponent(id)
 
   return function ProjectViewComponent(props: PerspectiveProps) {
@@ -248,7 +246,7 @@ export function createProjectComponent(id: string) {
   }
 }
 
-export class ProjectComponentDelegate extends ComponentStoreDelegate {
+export class ReactComponentDelegate extends ComponentStoreDelegate {
   private readonly events = createDelegateEvents()
   private readonly javaScriptProxy =
     new ComponentDelegateJavaScriptProxy<object>(this)

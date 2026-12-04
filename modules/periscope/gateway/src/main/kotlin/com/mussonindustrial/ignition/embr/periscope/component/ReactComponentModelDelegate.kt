@@ -13,9 +13,9 @@ import java.util.concurrent.atomic.AtomicReference
 import org.python.core.Py
 import org.python.core.PyObject
 
-class ProjectComponentModelDelegate(
+class ReactComponentModelDelegate(
     component: Component,
-    private val defaultsManager: ProjectComponentDefaultsManager,
+    private val defaultsManager: ReactComponentDefaultsManager,
     private val snapshotManager: ClientResourceSnapshotManager,
 ) : JavaScriptProxyableComponentModelDelegate(component) {
 
@@ -33,7 +33,7 @@ class ProjectComponentModelDelegate(
 
     private val session = component.session
     private val queue = session.queue()
-    private val instance = AtomicReference<ProjectComponentDelegateInstance?>()
+    private val instance = AtomicReference<ReactComponentDelegateInstance?>()
     private val started = AtomicBoolean(false)
     private val scriptsListener: () -> Unit = {
         if (instance.get() != null || findScript() != null) {
@@ -77,14 +77,14 @@ class ProjectComponentModelDelegate(
         return findScriptCallable(name) ?: throw Py.AttributeError(name)
     }
 
-    private fun findScript(): ProjectComponentDelegateScript? {
+    private fun findScript(): ReactComponentDelegateScript? {
         val snapshot = snapshotManager.find(session.projectName) ?: return null
-        return snapshot.delegateScriptsByComponent[ProjectComponents.getId(component.type)]
+        return snapshot.delegateScriptsByComponent[ReactComponents.getId(component.type)]
     }
 
     private fun startupDelegate() {
         val script = findScript() ?: return
-        val created = ProjectComponentDelegateInstance(component as ComponentModel, script)
+        val created = ReactComponentDelegateInstance(component as ComponentModel, script)
         instance.set(created)
         created.startup()
     }

@@ -13,7 +13,7 @@ class PaletteTransferHandler(
 ) : TransferHandler() {
 
     companion object {
-        private const val DROP_TYPE = "embr-periscope-project-component"
+        private const val DROP_TYPE = "embr-periscope-react-component"
     }
 
     override fun getSourceActions(c: JComponent): Int {
@@ -43,7 +43,7 @@ class PaletteTransferHandler(
         val size = variant?.defaultSize ?: info.definition.defaultSize
         val payload =
             JsonObject().apply {
-                addProperty("type", ProjectComponents.getType(info.id))
+                addProperty("type", ReactComponents.getType(info.id))
                 val name = info.name + variant?.name.orEmpty()
                 addProperty("name", name.filter(Char::isLetterOrDigit))
                 add("props", variant?.props ?: info.definition.defaults)
