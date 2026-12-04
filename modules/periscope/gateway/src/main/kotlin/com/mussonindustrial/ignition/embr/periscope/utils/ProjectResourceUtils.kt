@@ -5,10 +5,6 @@ import com.mussonindustrial.embr.common.crypto.sha256Delimited
 import com.mussonindustrial.embr.common.crypto.toHex
 import java.util.Arrays
 
-fun Resource.getHashKey(): String {
-    return resourceSignature.signature.bytes.toHex().take(20)
-}
-
 fun Collection<Resource>.getClientResourceHash(runtimeHash: String): String {
     val signatures = map {
         it.resourceSignature.signature.bytes
