@@ -37,24 +37,22 @@ abstract class ScriptResourceEditor<T : ClientResource>(
 
     private lateinit var language: LanguageFeatures
 
-    private val languageHost =
-        object : LanguageEditorHost {
-            override fun showDiagnostics(diagnostics: List<Diagnostic>) {
-                showAnalysis(diagnostics)
-            }
+    private inner class LanguageHost : LanguageEditorHost {
+        override fun showDiagnostics(diagnostics: List<Diagnostic>) {
+            showAnalysis(diagnostics)
+        }
+    }
+
+    private inner class OtherFiles : OtherFileEditor {
+        override fun open(location: Location) {
+            val path = location.path ?: return
+            openResource(path) { it.reveal(location) }
         }
 
-    private val otherFiles =
-        object : OtherFileEditor {
-            override fun open(location: Location) {
-                val path = location.path ?: return
-                openResource(path) { it.reveal(location) }
-            }
-
-            override fun applyEdits(changes: FileEdits) {
-                openResource(changes.path) { it.textArea.applyEdits(changes.edits) }
-            }
+        override fun applyEdits(changes: FileEdits) {
+            openResource(changes.path) { it.textArea.applyEdits(changes.edits) }
         }
+    }
 
     override fun init(resource: T) {
         onClosed()
@@ -66,8 +64,8 @@ abstract class ScriptResourceEditor<T : ClientResource>(
                     editor,
                     resourcePath.pathString,
                     scriptLanguage,
-                    languageHost,
-                    otherFiles,
+                    LanguageHost(),
+                    OtherFiles(),
                 )
                 .apply { install() }
         addSidePanel(OutlinePanel(language.session, editor))
