@@ -39,6 +39,7 @@ import { currentMode } from './designer-state'
 import { ErrorBoundary } from './error-boundary'
 import type { PerspectiveProps } from './types'
 import { findProxyTarget } from './proxy-target'
+import './project-component.css'
 
 type PerspectiveRef = MutableRefObject<PerspectiveProps>
 

@@ -58,9 +58,7 @@ object ProjectComponents {
                 .setEvents(events)
                 .setResources(PeriscopeComponents.BROWSER_RESOURCES)
 
-        if (childPositionSchema != null) {
-            builder.setChildPositionSchema(childPositionSchema)
-        }
+        childPositionSchema?.let(builder::setChildPositionSchema)
 
         return builder.build()
     }

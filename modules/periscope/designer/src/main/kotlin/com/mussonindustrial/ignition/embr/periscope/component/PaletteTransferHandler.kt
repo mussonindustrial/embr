@@ -47,9 +47,9 @@ class PaletteTransferHandler(
                 val name = info.name + variant?.name.orEmpty()
                 addProperty("name", name.filter(Char::isLetterOrDigit))
                 add("props", variant?.props ?: info.definition.defaults)
-                if (size != null) {
-                    addProperty("width", size.width)
-                    addProperty("height", size.height)
+                size?.let {
+                    addProperty("width", it.width)
+                    addProperty("height", it.height)
                 }
             }
         return DropObject.createTransferable(DROP_TYPE, payload)

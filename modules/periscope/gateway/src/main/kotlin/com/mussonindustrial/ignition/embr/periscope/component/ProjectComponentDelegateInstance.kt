@@ -10,7 +10,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource.
 import org.python.core.Py
 import org.python.core.PyObject
 
-/** One run of a component's delegate script, from its creation to its shutdown. */
 class ProjectComponentDelegateInstance(
     private val component: ComponentModel,
     script: ProjectComponentDelegateScript,
