@@ -4,14 +4,14 @@ import { installToasts } from './toast'
 import { installClientResources } from './client-resource'
 import { installComponentDefaults } from './componentDefaults'
 import { installComponentDrop } from './componentDrop'
-import { installProjectComponentDesign } from './projectComponents'
+import { installReactComponentDesign } from './reactComponents'
 
 export * from './componentDefaults'
 export * from './componentDrop'
 export * from './componentEvents'
 export * from './client-resource'
 export * from './JoinableView'
-export * from './projectComponents'
+export * from './reactComponents'
 export * from './toast'
 export * from './runJavaScript'
 
@@ -23,6 +23,6 @@ export async function installExtensions(clientStore: ClientStore) {
 
   if (clientStore.isDesigner) {
     installComponentDrop(clientStore)
-    await installProjectComponentDesign()
+    await installReactComponentDesign()
   }
 }

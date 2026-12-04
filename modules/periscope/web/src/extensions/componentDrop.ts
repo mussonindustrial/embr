@@ -20,7 +20,7 @@ type ComponentManager = {
   ): void
 }
 
-const DROP_TYPE = 'embr-periscope-project-component'
+const DROP_TYPE = 'embr-periscope-react-component'
 
 function parseComponentDrop(event: DragEvent): ComponentDrop | null {
   try {

@@ -16,8 +16,8 @@ import com.inductiveautomation.perspective.designer.DesignerComponentRegistry
 import com.inductiveautomation.perspective.designer.api.PerspectiveDesignerInterface
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.common.reflect.getSuperPrivateProperty
-import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponents.VIEWS
-import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponents.VIEW_FILE
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponents.VIEWS
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponents.VIEW_FILE
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicReference
 import javax.swing.Icon
 import javax.swing.SwingUtilities.invokeLater
 
-class ProjectComponentRegistry(
+class ReactComponentRegistry(
     private val context: DesignerContext,
     private val perspectiveDesignerInterface: PerspectiveDesignerInterface,
     private val workspace: TypeScriptWorkspace,
@@ -162,7 +162,7 @@ class ProjectComponentRegistry(
         return views
             .flatMap { view ->
                 val viewJson = view.getData(VIEW_FILE)?.decodeToString().orEmpty()
-                ProjectComponents.findUsedComponents(viewJson)
+                ReactComponents.findUsedComponents(viewJson)
             }
             .toSet()
     }
@@ -265,13 +265,13 @@ class ProjectComponentRegistry(
 
     private fun registerComponents() {
         val registry = perspectiveDesignerInterface.designerComponentRegistry
-        val projectComponents = components.reversed().associateBy { it.id }
-        val missingComponents = (usedComponentIds - projectComponents.keys).associateWith { null }
-        val wantedComponents: Map<String, ComponentInfo?> = missingComponents + projectComponents
+        val reactComponents = components.reversed().associateBy { it.id }
+        val missingComponents = (usedComponentIds - reactComponents.keys).associateWith { null }
+        val wantedComponents: Map<String, ComponentInfo?> = missingComponents + reactComponents
 
         val changes = mutableListOf<() -> Unit>()
         registeredComponentsById.changedFrom(wantedComponents).keys.forEach { id ->
-            changes += { registry.removeComponent(ProjectComponents.getType(id)) }
+            changes += { registry.removeComponent(ReactComponents.getType(id)) }
         }
         wantedComponents.changedFrom(registeredComponentsById).forEach { (id, info) ->
             changes += { registerComponent(registry, id, info) }
@@ -338,7 +338,7 @@ class ProjectComponentRegistry(
 
     private fun createDescriptor(id: String, info: ComponentInfo?): ComponentDescriptor {
         val descriptor =
-            if (info == null) ProjectComponents.createDescriptor(id)
+            if (info == null) ReactComponents.createDescriptor(id)
             else createDefinedDescriptor(info)
         return IconComponentDescriptor(descriptor, ComponentIcons.get(id))
     }
@@ -349,7 +349,7 @@ class ProjectComponentRegistry(
                 ComponentEventDescriptor(it.name, it.description.orEmpty(), parseSchema(it.schema))
             }
 
-        return ProjectComponents.createDescriptor(
+        return ReactComponents.createDescriptor(
             info.id,
             info.name,
             parseSchema(info.definition.schema),
@@ -360,7 +360,7 @@ class ProjectComponentRegistry(
     }
 
     private fun parseSchema(json: JsonObject): JsonSchema {
-        return ProjectComponents.createSchema(json.toString())
+        return ReactComponents.createSchema(json.toString())
     }
 
     private class IconComponentDescriptor(

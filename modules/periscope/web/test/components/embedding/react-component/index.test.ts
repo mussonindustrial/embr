@@ -21,10 +21,12 @@ const { perspectiveClientMock } = vi.hoisted(() => {
 vi.mock('@inductiveautomation/perspective-client', perspectiveClientMock)
 vi.mock('@inductiveautomation/perspective-designer', () => ({}))
 
-describe('project', () => {
+describe('react-component', () => {
   it('loads in a session, where the Designer library does not exist', async () => {
-    const project = import('../../../../src/components/embedding/project')
+    const reactComponent = import(
+      '../../../../src/components/embedding/react-component'
+    )
 
-    await expect(project).resolves.toBeDefined()
+    await expect(reactComponent).resolves.toBeDefined()
   })
 })

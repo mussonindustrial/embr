@@ -3,7 +3,7 @@ import type { Bounds, UnknownObject } from '../../../../src/api/types'
 import {
   childPositionAt,
   slotOptions,
-} from '../../../../src/components/embedding/project/placement'
+} from '../../../../src/components/embedding/react-component/placement'
 
 function zoneWith(positionChild: (bounds: Bounds) => UnknownObject) {
   const zone = {

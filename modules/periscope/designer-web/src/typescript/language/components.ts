@@ -5,7 +5,7 @@ import {
   readComponent,
   createPeriscopeApi,
   describeComponent,
-  ProjectComponent,
+  DefinedComponent,
 } from '@embr-modules/periscope-web/api'
 import { isResource, ProjectFile } from './files'
 import {
@@ -63,7 +63,7 @@ const compilerOptions: ts.CompilerOptions = {
 
 const loadedModules = new Map<string, LoadedModule>()
 const transpiledOutputs = new WeakMap<ProjectFile, string>()
-const descriptions = new WeakMap<ProjectComponent, Description>()
+const descriptions = new WeakMap<DefinedComponent, Description>()
 
 let executingPath: string | undefined
 let lastEvaluation: CachedEvaluation | undefined
@@ -197,7 +197,7 @@ function workspaceSignature() {
     .join('|')
 }
 
-function readDescription(component: ProjectComponent) {
+function readDescription(component: DefinedComponent) {
   const cached = descriptions.get(component)
   if (cached != null) return cached
 

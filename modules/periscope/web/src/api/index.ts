@@ -1,6 +1,6 @@
 export * from './component'
 export * from './context'
-export * from './defineProjectComponent'
+export * from './defineReactComponent'
 export * from './delegateEvents'
 export * from './HostedComponent'
 export * from './periscopeApi'

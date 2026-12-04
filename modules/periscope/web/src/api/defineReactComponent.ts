@@ -4,13 +4,13 @@ import type {
   ComponentRender,
   ElementProps,
   EventSchema,
-  ProjectComponent,
-  ProjectComponentEvent,
+  DefinedComponent,
+  DefinedComponentEvent,
   PropSchema,
 } from './periscopeApi'
 import { readDefaults, propsSchema, STYLE_SCHEMA } from './schema'
 
-function readEvents(events: EventSchema): ProjectComponentEvent[] {
+function readEvents(events: EventSchema): DefinedComponentEvent[] {
   return Object.entries(events).map(([name, event]) => ({
     name,
     description: event.description,
@@ -27,18 +27,18 @@ function readPosition(position: PropSchema | undefined) {
   return { position: { schema, defaults: readDefaults(schema.properties) } }
 }
 
-export function defineProjectComponent(
+export function defineReactComponent(
   definition: ComponentDefinition
-): ProjectComponent {
+): DefinedComponent {
   const { render, props = {}, events = {}, position, ...metadata } = definition
 
   const schema = propsSchema(props)
   const clashes = Object.keys(events).filter((name) => name in props)
 
-  const projectComponent = ((given: ElementProps) =>
-    useElement(projectComponent, given)) as ProjectComponent
+  const definedComponent = ((given: ElementProps) =>
+    useElement(definedComponent, given)) as DefinedComponent
 
-  return Object.assign(projectComponent, {
+  return Object.assign(definedComponent, {
     render: render as ComponentRender<never>,
     periscope: {
       ...metadata,
@@ -53,7 +53,7 @@ export function defineProjectComponent(
   })
 }
 
-export function describeComponent({ periscope }: ProjectComponent) {
+export function describeComponent({ periscope }: DefinedComponent) {
   const defaults = { ...periscope.defaults, style: STYLE_SCHEMA.default }
   return {
     description: periscope.description,

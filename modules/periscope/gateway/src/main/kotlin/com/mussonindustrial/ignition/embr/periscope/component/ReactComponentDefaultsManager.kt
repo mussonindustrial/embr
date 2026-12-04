@@ -18,7 +18,7 @@ import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttribute
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class ProjectComponentDefaultsManager(private val perspectiveContext: PerspectiveContext) {
+class ReactComponentDefaultsManager(private val perspectiveContext: PerspectiveContext) {
 
     companion object {
         const val PROTOCOL = "periscope-component-defaults"
@@ -114,7 +114,7 @@ class ProjectComponentDefaultsManager(private val perspectiveContext: Perspectiv
 
     private fun findDefinition(component: Component): Definition? {
         val key = PageKey(component.session.sessionId, component.page.id)
-        return definitionsByPage[key]?.get(ProjectComponents.getId(component.type))
+        return definitionsByPage[key]?.get(ReactComponents.getId(component.type))
     }
 
     private fun fillMissing(tree: PropertyTree, defaults: JsonObject) {

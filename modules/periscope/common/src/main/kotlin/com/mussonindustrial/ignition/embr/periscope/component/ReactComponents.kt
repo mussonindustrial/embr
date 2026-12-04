@@ -11,7 +11,7 @@ import com.mussonindustrial.embr.common.reflect.withContextClassLoaders
 import com.mussonindustrial.ignition.embr.periscope.Meta.MODULE_ID
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeComponents
 
-object ProjectComponents {
+object ReactComponents {
     private const val TYPE_PREFIX = "embr.periscope.component."
     private const val PALETTE_CATEGORY = "React"
     private val COMPONENT_TYPE = Regex(""""type"\s*:\s*"${Regex.escape(TYPE_PREFIX)}([^"\\]+)"""")
@@ -33,7 +33,7 @@ object ProjectComponents {
     }
 
     fun createSchema(json: String): JsonSchema {
-        return withContextClassLoaders(ProjectComponents::class.java.classLoader) {
+        return withContextClassLoaders(ReactComponents::class.java.classLoader) {
             JsonSchema.parse(json.byteInputStream())
         }
     }

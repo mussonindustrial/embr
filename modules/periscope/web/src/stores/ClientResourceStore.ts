@@ -4,7 +4,7 @@ import {
   ClientStore,
 } from '@inductiveautomation/perspective-client'
 
-import { readComponent, createPeriscopeApi, ProjectComponent } from '@/api'
+import { readComponent, createPeriscopeApi, DefinedComponent } from '@/api'
 import {
   ClientBundle,
   ClientResourceDefinition,
@@ -36,7 +36,7 @@ export class ClientResourceStore {
 
   readonly resources = new Map<string, ESModule>()
   readonly systemModules = new Map<string, object>()
-  readonly components = new Map<string, ProjectComponent>()
+  readonly components = new Map<string, DefinedComponent>()
 
   private readonly resourcePromises = new Map<
     string,
@@ -55,12 +55,12 @@ export class ClientResourceStore {
     await this.ready
   }
 
-  async getComponent(id: string): Promise<ProjectComponent | null> {
+  async getComponent(id: string): Promise<DefinedComponent | null> {
     await this.ready
     return this.components.get(id) ?? null
   }
 
-  async getComponents(): Promise<Map<string, ProjectComponent>> {
+  async getComponents(): Promise<Map<string, DefinedComponent>> {
     await this.ready
     return this.components
   }
@@ -185,9 +185,9 @@ export class ClientResourceStore {
     }
 
     try {
-      const projectComponent = readComponent(module)
-      projectComponent.displayName = component.name || component.id
-      this.components.set(component.id, projectComponent)
+      const definedComponent = readComponent(module)
+      definedComponent.displayName = component.name || component.id
+      this.components.set(component.id, definedComponent)
     } catch (error) {
       console.warn(`Cannot load component '${path}'.`, error)
     }

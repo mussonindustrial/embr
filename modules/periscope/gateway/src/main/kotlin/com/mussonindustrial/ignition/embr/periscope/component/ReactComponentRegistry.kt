@@ -17,7 +17,7 @@ import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttribute
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import java.util.concurrent.ConcurrentHashMap
 
-class ProjectComponentRegistry(
+class ReactComponentRegistry(
     private val perspectiveContext: PerspectiveContext,
     projectManager: ProjectManager,
     private val delegateFactory: ComponentModelDelegateFactory,
@@ -25,7 +25,7 @@ class ProjectComponentRegistry(
 
     private val logger = this.getLoggerEx()
     private val resourceFilter =
-        ResourceFilter(ApplicationScope.ALL, listOf(ProjectComponents.VIEWS, ClientResource.type))
+        ResourceFilter(ApplicationScope.ALL, listOf(ReactComponents.VIEWS, ClientResource.type))
     private val componentsByProject = ConcurrentHashMap<String, Set<String>>()
     private val registrationsById = ConcurrentHashMap<String, Boolean>()
 
@@ -66,7 +66,7 @@ class ProjectComponentRegistry(
     private fun registerComponent(id: String): Boolean {
         logger.debug("Registering React Component '$id'.")
 
-        val descriptor = ProjectComponents.createDescriptor(id)
+        val descriptor = ReactComponents.createDescriptor(id)
         return try {
             perspectiveContext.componentRegistry.registerComponent(descriptor)
             perspectiveContext.componentModelDelegateRegistry.register(
@@ -84,7 +84,7 @@ class ProjectComponentRegistry(
     private fun removeComponent(id: String) {
         logger.debug("Removing React Component '$id'.")
 
-        val type = ProjectComponents.getType(id)
+        val type = ReactComponents.getType(id)
         try {
             perspectiveContext.componentRegistry.removeComponent(type)
             perspectiveContext.componentModelDelegateRegistry.remove(type)
@@ -126,15 +126,15 @@ class ProjectComponentRegistry(
 
         private fun findComponents(resource: ProjectResource): Set<String> {
             return when (resource.resourceType) {
-                ProjectComponents.VIEWS -> findUsedComponents(resource)
+                ReactComponents.VIEWS -> findUsedComponents(resource)
                 else -> findDefinedComponent(resource)
             }
         }
 
         private fun findUsedComponents(view: ProjectResource): Set<String> {
             val viewJson =
-                view.getData(ProjectComponents.VIEW_FILE)?.decodeToString() ?: return emptySet()
-            return ProjectComponents.findUsedComponents(viewJson).toSet()
+                view.getData(ReactComponents.VIEW_FILE)?.decodeToString() ?: return emptySet()
+            return ReactComponents.findUsedComponents(viewJson).toSet()
         }
 
         private fun findDefinedComponent(resource: ProjectResource): Set<String> {

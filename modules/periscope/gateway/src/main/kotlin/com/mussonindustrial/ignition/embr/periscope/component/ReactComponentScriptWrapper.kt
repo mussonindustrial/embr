@@ -20,9 +20,9 @@ import org.python.core.Py
 import org.python.core.PyDictionary
 import org.python.core.PyObject
 
-class ProjectComponentScriptWrapper(
+class ReactComponentScriptWrapper(
     private val component: ComponentModel,
-    private val delegateInstance: ProjectComponentDelegateInstance,
+    private val delegateInstance: ReactComponentDelegateInstance,
 ) : ComponentModelScriptWrapper(component) {
 
     companion object {

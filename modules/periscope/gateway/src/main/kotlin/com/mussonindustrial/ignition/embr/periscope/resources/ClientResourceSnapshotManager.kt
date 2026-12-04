@@ -11,7 +11,7 @@ import com.inductiveautomation.ignition.gateway.project.ProjectLifecycleFactory
 import com.inductiveautomation.ignition.gateway.project.ProjectManager
 import com.inductiveautomation.ignition.gateway.project.ResourceFilter
 import com.mussonindustrial.embr.common.logging.getLoggerEx
-import com.mussonindustrial.ignition.embr.periscope.component.ProjectComponentDelegateScript
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentDelegateScript
 import com.mussonindustrial.ignition.embr.periscope.utils.getClientResourceHash
 import java.util.concurrent.ConcurrentHashMap
 
@@ -105,8 +105,8 @@ class ClientResourceSnapshotManager(
 
         private fun compileDelegates(
             resources: List<ProjectResource>,
-            previous: Map<String, ProjectComponentDelegateScript>,
-        ): Map<String, ProjectComponentDelegateScript> {
+            previous: Map<String, ReactComponentDelegateScript>,
+        ): Map<String, ReactComponentDelegateScript> {
             val firstComponentsById =
                 resources
                     .filter { ClientResource.getType(it) == ComponentResource.type }
@@ -122,8 +122,8 @@ class ClientResourceSnapshotManager(
 
         private fun compileDelegate(
             component: ProjectResource,
-            previous: ProjectComponentDelegateScript?,
-        ): ProjectComponentDelegateScript? {
+            previous: ReactComponentDelegateScript?,
+        ): ReactComponentDelegateScript? {
             val path = component.resourcePath.pathString
             val source = ComponentResource.getDelegate(component)
             if (!ComponentResource.isDelegateEnabled(component) || source.isBlank()) {
@@ -134,7 +134,7 @@ class ClientResourceSnapshotManager(
             }
 
             return try {
-                ProjectComponentDelegateScript(path, source)
+                ReactComponentDelegateScript(path, source)
             } catch (e: Exception) {
                 logger.warn("Failed to compile the delegate of '$path'.", e)
                 null
