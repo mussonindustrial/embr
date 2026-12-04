@@ -11,8 +11,8 @@ import {
   EmbeddedViewComponentMeta,
   JsonViewComponent,
   JsonViewComponentMeta,
-  PortalLegacyComponent,
-  PortalLegacyComponentMeta,
+  PortalComponent,
+  PortalComponentMeta,
   ReactLegacyComponent,
   ReactLegacyComponentMeta,
 } from './components'
@@ -30,7 +30,7 @@ export {
   SwiperComponent,
   EmbeddedViewComponent,
   JsonViewComponent,
-  PortalLegacyComponent,
+  PortalComponent,
   ReactLegacyComponent,
 }
 
@@ -41,7 +41,7 @@ const components = [
   new SwiperComponentMeta(),
   new EmbeddedViewComponentMeta(),
   new JsonViewComponentMeta(),
-  new PortalLegacyComponentMeta(),
+  new PortalComponentMeta(),
   new ReactLegacyComponentMeta(),
 ]
 

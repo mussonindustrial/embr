@@ -16,7 +16,7 @@ import {
 } from './protocol'
 
 const MAX_SYMBOLS = 100
-const REACT_COMPONENT = 'ReactComponent'
+const REACT_LEGACY_COMPONENT = 'ReactLegacyComponent'
 
 export async function definition({
   path,
@@ -84,14 +84,14 @@ export async function reactComponentNames({
   const module = sourceFile && checker?.getSymbolAtLocation(sourceFile)
   if (checker == null || module == null) return { names: [] }
 
-  const isReactComponent = (symbol: ts.Symbol) => {
+  const isReactLegacyComponent = (symbol: ts.Symbol) => {
     const isAlias = symbol.flags & ts.SymbolFlags.Alias
     const target = isAlias ? checker.getAliasedSymbol(symbol) : symbol
     if (!(target.flags & ts.SymbolFlags.Value)) return false
 
     const type = checker.getTypeOfSymbol(target).aliasSymbol
     return (
-      type?.name === REACT_COMPONENT &&
+      type?.name === REACT_LEGACY_COMPONENT &&
       type.declarations?.some(
         (declaration) => !isResource(declaration.getSourceFile().fileName)
       )
@@ -100,7 +100,7 @@ export async function reactComponentNames({
   return {
     names: checker
       .getExportsOfModule(module)
-      .filter(isReactComponent)
+      .filter(isReactLegacyComponent)
       .map((symbol) => symbol.name),
   }
 }

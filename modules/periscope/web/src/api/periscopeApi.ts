@@ -486,11 +486,11 @@ type DefineComponent = <
 ) => ProjectComponent<InferProps<S> & InferEvents<E>, InferProps<C>>
 
 /**
- * The Perspective props of the React (Legacy) component.
+ * The Perspective props of the React (Deprecated) component.
  *
  * @deprecated Make a Component resource with `defineComponent` instead.
  */
-export type ReactComponentContext<P = Record<string, unknown>> =
+export type ReactLegacyComponentContext<P = Record<string, unknown>> =
   ComponentProps<{
     resource: { path: string; export?: string }
     props: P
@@ -498,28 +498,28 @@ export type ReactComponentContext<P = Record<string, unknown>> =
   }>
 
 /**
- * The props the React (Legacy) component passes to the component it renders.
+ * The props the React (Deprecated) component passes to the component it renders.
  *
  * @deprecated Make a Component resource with `defineComponent` instead.
  */
-export type ReactComponentProps<P = Record<string, unknown>> = P & {
+export type ReactLegacyComponentProps<P = Record<string, unknown>> = P & {
   /** Writes a value to the React component's `props`, at a path inside them. */
   writeProps: (path: string, value: unknown) => void
   /** The Perspective props of the React component, also bound as `this`. */
-  renderContext: ReactComponentContext<P>
+  renderContext: ReactLegacyComponentContext<P>
 }
 
 /**
- * A component in a client resource, rendered by the React (Legacy) component.
+ * A component in a client resource, rendered by the React (Deprecated) component.
  *
  * `P` is the shape of the React component's `props`. Written as a `function`,
  * the component has the React component's Perspective props as `this`.
  *
  * @deprecated Make a Component resource with `defineComponent` instead.
  */
-export type ReactComponent<P = Record<string, unknown>> = (
-  this: ReactComponentContext<P>,
-  props: ReactComponentProps<P>
+export type ReactLegacyComponent<P = Record<string, unknown>> = (
+  this: ReactLegacyComponentContext<P>,
+  props: ReactLegacyComponentProps<P>
 ) => ReactNode
 
 type Resources = {

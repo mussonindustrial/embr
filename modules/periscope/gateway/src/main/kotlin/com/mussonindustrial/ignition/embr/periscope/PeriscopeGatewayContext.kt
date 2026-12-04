@@ -50,9 +50,9 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
             EmbeddedView.asGatewayComponent { EmbeddedViewModelDelegate(it) },
             FlexRepeater.asGatewayComponent { FlexRepeaterModelDelegate(it) },
             JsonView.asGatewayComponent { JsonViewModelDelegate(it) },
-            PortalLegacy.asGatewayComponent(),
+            Portal.asGatewayComponent(),
             Swiper.asGatewayComponent { JavaScriptProxyableComponentModelDelegate(it) },
-            ReactLegacy.asGatewayComponent { JavaScriptProxyableComponentModelDelegate(it) },
+            React.asGatewayComponent { JavaScriptProxyableComponentModelDelegate(it) },
         )
 
     private val clientResourceDefinitions =

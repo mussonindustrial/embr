@@ -15,4 +15,5 @@
 - A Component resource can have a delegate, written in Python, that runs on the Gateway for each instance. `create(component)` returns an object whose `onStartup`, `onShutdown` and `handleEvent` are called as a module's delegate would be, and whose other methods can be called from scripts. The component reaches it through `delegate`, with `fireEvent` and `onEvent`.
 - A component supports `getJavaScriptProxy()`, like other Embr components. JavaScript run through it has the component's Root element as `this`, or the target passed to `useJavaScriptProxy`, which can be a React ref. The event names `js-run`, `js-resolve` and `js-error` are reserved for it.
 - Client resources now load from a single cached bundle.
-- The existing React and Portal components are now labelled React (Legacy) and Portal (Legacy). They keep working in existing views and will be deprecated in favour of Component resources.
+- The existing React and Portal components are now labelled React (Deprecated) and Portal (Deprecated). They keep working in existing views and will be removed before v1.0.0 in favour of Component resources.
+- **Breaking:** the deprecated `ReactComponent`, `ReactComponentContext` and `ReactComponentProps` types are renamed `ReactLegacyComponent`, `ReactLegacyComponentContext` and `ReactLegacyComponentProps`. Client resources that import them need the new names.
