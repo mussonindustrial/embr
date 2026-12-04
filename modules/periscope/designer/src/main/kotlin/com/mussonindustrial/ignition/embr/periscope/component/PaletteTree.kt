@@ -9,11 +9,7 @@ import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
 import javax.swing.tree.TreeSelectionModel
 
-class PaletteTree(
-    private val registry: ProjectComponentRegistry,
-    private val history: PaletteHistory,
-    private val matchesText: (text: String, query: String) -> Boolean,
-) : JTree() {
+class PaletteTree(private val history: PaletteHistory) : JTree() {
 
     val recent = PaletteSection(i18n("palette.recent"), "history", i18n("palette.recent.hint"))
 
@@ -54,16 +50,13 @@ class PaletteTree(
         }
     }
 
-    fun rebuild(query: String) {
+    fun show(components: List<ComponentInfo>, query: String) {
         val expanded = if (query == lastQuery) expandedKeys() else null
         lastQuery = query
 
         root.removeAllChildren()
 
-        val matchingComponents =
-            registry.components
-                .filter { it.attributes.isInPalette && matches(it, query) }
-                .sortedBy { it.name.lowercase() }
+        val matchingComponents = components.sortedBy { it.name.lowercase() }
         val componentsById = matchingComponents.associateBy { it.id }
         val showHints = query.isEmpty()
 
@@ -86,14 +79,6 @@ class PaletteTree(
 
     fun collapseAll() {
         (rowCount - 1 downTo 0).forEach { collapseRow(it) }
-    }
-
-    private fun matches(info: ComponentInfo, query: String): Boolean {
-        if (query.isEmpty()) {
-            return true
-        }
-        val names = listOf(info.name, info.id) + info.attributes.paletteFolders
-        return names.any { matchesText(it, query) }
     }
 
     private fun addSection(

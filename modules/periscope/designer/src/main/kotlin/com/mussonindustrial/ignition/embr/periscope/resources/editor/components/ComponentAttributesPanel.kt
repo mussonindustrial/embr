@@ -4,7 +4,9 @@ import com.inductiveautomation.ignition.client.util.gui.HeaderLabel
 import com.inductiveautomation.ignition.client.util.gui.ValidatedTextField
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.OtherComponents
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.SimpleDocumentListener
+import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import javax.swing.JCheckBox
 import javax.swing.JPanel
 import javax.swing.JTextField
@@ -13,14 +15,12 @@ import net.miginfocom.swing.MigLayout
 class ComponentAttributesPanel(
     private val saved: ComponentAttributes,
     resourceName: String,
-    palettePaths: List<List<String>>,
-    private val findDuplicate: (id: String) -> String?,
-    private val onChanged: () -> Unit,
+    private val otherComponents: OtherComponents,
 ) : JPanel(MigLayout("ins 12, fillx", "[grow 50, fill]16[grow 50, fill]")) {
 
     private val idField = JTextField(saved.id)
     private val nameField = JTextField(saved.name)
-    private val palettePathField = PalettePathField(palettePaths, saved.palettePath, onChanged)
+    private val palettePathField = PalettePathField(otherComponents.palettePaths, saved.palettePath)
     private val hiddenBox = JCheckBox(i18n("component.hidden"), saved.hidden)
 
     private val validatedIdField =
@@ -29,6 +29,8 @@ class ComponentAttributesPanel(
                 return idError(text.orEmpty().trim())
             }
         }
+
+    val changes = ChangeNotifier(this)
 
     val attributes: ComponentAttributes
         get() {
@@ -61,9 +63,10 @@ class ComponentAttributesPanel(
         add(hiddenBox)
 
         listOf(idField, nameField).forEach {
-            it.document.addDocumentListener(SimpleDocumentListener { onChanged() })
+            it.document.addDocumentListener(SimpleDocumentListener { changes.notifyChanged() })
         }
-        hiddenBox.addActionListener { onChanged() }
+        palettePathField.changes.addListener { changes.notifyChanged() }
+        hiddenBox.addActionListener { changes.notifyChanged() }
     }
 
     private fun idError(id: String): String? {
@@ -74,7 +77,7 @@ class ComponentAttributesPanel(
             return i18n("component.error.invalidId", id)
         }
 
-        val duplicate = findDuplicate(id) ?: return null
+        val duplicate = otherComponents.findPathOfId(id) ?: return null
         return i18n("component.error.existingId", id, duplicate)
     }
 }

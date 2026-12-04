@@ -6,6 +6,7 @@ import com.jidesoft.converter.ObjectConverter
 import com.mussonindustrial.ignition.embr.periscope.component.addChild
 import com.mussonindustrial.ignition.embr.periscope.component.childNodes
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.SimpleDocumentListener
+import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import java.awt.Component
 import java.awt.Container
 import javax.swing.JTree
@@ -14,11 +15,8 @@ import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
 
-class PalettePathField(
-    palettePaths: List<List<String>>,
-    initialPath: String,
-    onChanged: () -> Unit,
-) : TreeComboBox(DefaultTreeModel(createRoot(palettePaths), true)) {
+class PalettePathField(palettePaths: List<List<String>>, initialPath: String) :
+    TreeComboBox(DefaultTreeModel(createRoot(palettePaths), true)) {
 
     companion object {
         private fun createRoot(palettePaths: List<List<String>>): DefaultMutableTreeNode {
@@ -60,6 +58,8 @@ class PalettePathField(
         }
     }
 
+    val changes = ChangeNotifier(this)
+
     val palettePath: String
         get() = getPath(editor.item).trim()
 
@@ -69,9 +69,9 @@ class PalettePathField(
         selectedItem = initialPath
 
         findTextComponents(editor.editorComponent).forEach {
-            it.document.addDocumentListener(SimpleDocumentListener { onChanged() })
+            it.document.addDocumentListener(SimpleDocumentListener { changes.notifyChanged() })
         }
-        addItemListener { onChanged() }
+        addItemListener { changes.notifyChanged() }
     }
 
     override fun setupTree(tree: JTree) {

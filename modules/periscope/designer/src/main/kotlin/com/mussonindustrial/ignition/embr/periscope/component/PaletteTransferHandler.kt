@@ -9,7 +9,7 @@ import javax.swing.TransferHandler
 
 class PaletteTransferHandler(
     private val tree: PaletteTree,
-    private val onDropped: (ComponentInfo) -> Unit,
+    private val history: PaletteHistory,
 ) : TransferHandler() {
 
     companion object {
@@ -33,7 +33,7 @@ class PaletteTransferHandler(
             return
         }
         val info = tree.selectedComponent ?: return
-        onDropped(info)
+        history.recordUse(info.id)
     }
 
     private fun createDropTransferable(

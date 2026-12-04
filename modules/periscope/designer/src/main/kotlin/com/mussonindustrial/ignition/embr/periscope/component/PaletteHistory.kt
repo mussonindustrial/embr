@@ -1,5 +1,6 @@
 package com.mussonindustrial.ignition.embr.periscope.component
 
+import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import java.util.prefs.Preferences
 
 class PaletteHistory(project: String) {
@@ -14,6 +15,8 @@ class PaletteHistory(project: String) {
     private val project = project.take(MAX_PROJECT_LENGTH)
     private val pinnedKey = "pinned.${this.project}"
     private val recentKey = "recent.${this.project}"
+
+    val changes = ChangeNotifier(this)
 
     val pinned: List<String>
         get() = read(pinnedKey)
@@ -44,5 +47,6 @@ class PaletteHistory(project: String) {
 
     private fun write(key: String, ids: List<String>) {
         PREFERENCES.put(key, ids.joinToString("\n"))
+        changes.notifyChanged()
     }
 }
