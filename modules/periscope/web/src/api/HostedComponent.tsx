@@ -13,12 +13,12 @@ import { useIsomorphicLayoutEffect } from '@embr-js/utils'
 import { ComponentReactContext } from './context'
 import type { ComponentContext, ProjectComponent } from './periscopeApi'
 import { Root, RootContext, RootHost, RootOptions } from './Root'
-import type { Values } from './types'
+import type { UnknownObject } from './types'
 import { createPropStore, PropContext, useProp } from './useProp'
 
 export type ComponentHost = {
   props: {
-    values: Values
+    values: UnknownObject
     write(path: string, value: unknown): void
   }
   root: {
@@ -58,7 +58,7 @@ const RenderedComponent = memo(function RenderedComponent({
   mountedRootCount,
 }: {
   component: ProjectComponent
-  values: Values
+  values: UnknownObject
   context: ComponentContext
   mountedRootCount: MutableRefObject<number>
 }) {

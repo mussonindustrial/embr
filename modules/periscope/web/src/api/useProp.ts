@@ -5,12 +5,12 @@ import {
   useSyncExternalStore,
 } from 'react'
 
-import type { Values } from './types'
+import type { UnknownObject } from './types'
 
 type Listener = () => void
 
 type PropStore = {
-  props: Values
+  props: UnknownObject
   write(path: string, value: unknown): void
   subscribe(listener: Listener): () => void
   notify(): void
@@ -45,21 +45,21 @@ function toPath(path: string) {
 
 export function getIn(source: unknown, path: string): unknown {
   return toPath(path).reduce<unknown>(
-    (value, key) => (value == null ? undefined : (value as Values)[key]),
+    (value, key) => (value == null ? undefined : (value as UnknownObject)[key]),
     source
   )
 }
 
-function containerFor(source: unknown, key: string): Values {
+function containerFor(source: unknown, key: string): UnknownObject {
   if (Array.isArray(source)) {
     return [...source] as never
   }
 
   if (source != null && typeof source === 'object') {
-    return { ...source } as Values
+    return { ...source } as UnknownObject
   }
 
-  return (INDEX.test(key) ? [] : {}) as Values
+  return (INDEX.test(key) ? [] : {}) as UnknownObject
 }
 
 export function setIn(
@@ -79,7 +79,7 @@ export function setIn(
 }
 
 export function rootWrite(
-  base: Values,
+  base: UnknownObject,
   path: string,
   value: unknown
 ): [name: string, value: unknown] {
@@ -113,10 +113,10 @@ export function replaceEqualDeep<T>(previous: unknown, next: T): T {
     return next
   }
 
-  const before = previous as Values
-  const after = next as Values
+  const before = previous as UnknownObject
+  const after = next as UnknownObject
   const keys = Object.keys(after)
-  const result = (Array.isArray(next) ? [] : {}) as Values
+  const result = (Array.isArray(next) ? [] : {}) as UnknownObject
   let isSame = Object.keys(before).length === keys.length
 
   keys.forEach((key) => {

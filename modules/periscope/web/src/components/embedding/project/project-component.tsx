@@ -28,7 +28,7 @@ import {
   ProjectComponent,
   replaceEqualDeep,
   rootWrite,
-  Values,
+  UnknownObject,
 } from '@/api'
 import { FailedToLoadComponent } from '@/extensions/client-resource'
 import { waitForClientResourceStore } from '@/util'
@@ -44,7 +44,7 @@ type PerspectiveRef = MutableRefObject<PerspectiveProps>
 
 type ProjectComponentViewProps = {
   perspective: PerspectiveProps
-  values: Values
+  values: UnknownObject
 }
 
 type ResolvedComponentProps = ProjectComponentViewProps & {
@@ -107,7 +107,7 @@ function usePerspectiveChildren(
 function writeProp(
   component: ProjectComponent,
   perspective: PerspectiveProps,
-  values: Values,
+  values: UnknownObject,
   path: string,
   value: unknown
 ) {
@@ -223,16 +223,16 @@ export function createProjectComponent(id: string) {
       () =>
         transformProps(props.props, [
           getScriptTransform(props, props.store),
-        ]) as Values & { events?: ComponentEvents },
+        ]) as UnknownObject & { events?: ComponentEvents },
       [props.props]
     )
 
     useComponentEvents(props.store, transformed.events ?? {}, undefined)
 
-    const previousValues = useRef<Values>({})
+    const previousValues = useRef<UnknownObject>({})
 
     const values = useMemo(() => {
-      const next: Values = { ...transformed }
+      const next: UnknownObject = { ...transformed }
       delete next.events
       delete next.style
 
@@ -268,7 +268,7 @@ export class ProjectComponentDelegate extends ComponentStoreDelegate {
     this.target = target
   }
 
-  handleEvent(eventName: string, eventObject: Values): void {
+  handleEvent(eventName: string, eventObject: UnknownObject): void {
     if (this.javaScriptProxy.handles(eventName)) {
       this.javaScriptProxy.setRef(findProxyTarget(this.target, this.element))
       this.javaScriptProxy.handleEvent(

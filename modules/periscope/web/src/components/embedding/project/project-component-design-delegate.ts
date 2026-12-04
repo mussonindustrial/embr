@@ -15,7 +15,7 @@ import {
   SelectionStore,
 } from '@inductiveautomation/perspective-designer'
 
-import type { Bounds, ProjectComponent, Values } from '@/api'
+import type { Bounds, ProjectComponent, UnknownObject } from '@/api'
 import { createHandles } from './handles'
 import {
   childPositionAt,
@@ -123,7 +123,7 @@ function newChildPosition(
   positionProps: PositionProps,
   zone: Element | null,
   location?: PreferredLocation
-): Values {
+): UnknownObject {
   const positionNames = Object.keys(positionProps?.schema.properties ?? {})
   const keptPosition = Object.fromEntries(
     Object.entries(definition.position ?? {}).filter(([name]) =>

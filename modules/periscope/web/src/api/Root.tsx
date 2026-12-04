@@ -14,7 +14,7 @@ import React, {
 import { useIsomorphicLayoutEffect, useMergedRef } from '@embr-js/utils'
 
 import type { ComponentContext } from './periscopeApi'
-import type { Values } from './types'
+import type { UnknownObject } from './types'
 
 type Handler = (...args: unknown[]) => unknown
 
@@ -49,8 +49,11 @@ function isHandler(name: string, value: unknown): value is Handler {
   return /^on[A-Z]/.test(name) && typeof value === 'function'
 }
 
-export function mergeProps(base: Values, own: Values): Values {
-  const merged: Values = { ...base, ...own }
+export function mergeProps(
+  base: UnknownObject,
+  own: UnknownObject
+): UnknownObject {
+  const merged: UnknownObject = { ...base, ...own }
 
   Object.entries(own).forEach(([name, handler]) => {
     const inner = base[name]
@@ -66,14 +69,14 @@ export function mergeProps(base: Values, own: Values): Values {
   return merged
 }
 
-function onlyChild(children: ReactNode): ReactElement<Values> {
+function onlyChild(children: ReactNode): ReactElement<UnknownObject> {
   const child = Children.only(children)
 
   if (!isValidElement(child)) {
     throw new Error('Root with asChild must have exactly one element child.')
   }
 
-  return child as ReactElement<Values>
+  return child as ReactElement<UnknownObject>
 }
 
 export const Root = forwardRef<HTMLElement, RootElementProps>(
@@ -103,7 +106,7 @@ export const Root = forwardRef<HTMLElement, RootElementProps>(
         className: joinClasses(className, childClassName),
         style: { ...style, ...childStyle },
         ref,
-      }) as Values,
+      }) as UnknownObject,
       rest
     )
 

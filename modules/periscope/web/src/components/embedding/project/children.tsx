@@ -19,7 +19,7 @@ import {
   replaceEqualDeep,
   slotChildren,
   useComponent,
-  Values,
+  UnknownObject,
 } from '@/api'
 import { isDesigning, isPreviewing, selectedPaths } from './designer-state'
 import { DROP_ZONE, PLACEHOLDER, SlotOptions, slotOptions } from './placement'
@@ -29,7 +29,7 @@ export type Children = { stores: ComponentStore[]; items: Child[] }
 
 type ChildEntry = {
   store: ComponentStore
-  position: Values
+  position: UnknownObject
   child: Child
 }
 
@@ -95,7 +95,7 @@ function getName(store: ComponentStore): string {
 function createChild(
   store: ComponentStore,
   index: number,
-  position: Values
+  position: UnknownObject
 ): Child {
   const key = store.addressPathString
 
@@ -122,14 +122,14 @@ function updateEntry(
   previous: ChildEntry | undefined,
   store: ComponentStore,
   index: number,
-  defaults: Values
+  defaults: UnknownObject
 ): ChildEntry {
   const isSameStore = previous?.store === store
   const position = replaceEqualDeep(
     isSameStore ? previous?.position : undefined,
     {
       ...defaults,
-      ...(store.position.read() as Values),
+      ...(store.position.read() as UnknownObject),
       ...findPreviewPosition(store),
     }
   )
@@ -153,7 +153,7 @@ function isSameItems<T>(next: T[], previous: T[]): boolean {
 
 export function useChildren(
   store: ComponentStore,
-  defaults?: Values
+  defaults?: UnknownObject
 ): Children {
   const refresh = useForceUpdate()
   const entries = useRef<ChildEntry[]>([])

@@ -1,5 +1,5 @@
 import { ClientStore } from '@inductiveautomation/perspective-client'
-import { describeComponent, ProjectComponent, Values } from '@/api'
+import { describeComponent, ProjectComponent, UnknownObject } from '@/api'
 import { waitForClientResourceStore } from '@/util'
 
 type Payload = Parameters<ClientStore['connection']['send']>[1]
@@ -9,8 +9,8 @@ type Message = [protocol: string, payload: Payload]
 type ComponentDefaults = Record<
   string,
   {
-    defaults: Values
-    positionDefaults?: Values
+    defaults: UnknownObject
+    positionDefaults?: UnknownObject
   }
 >
 
