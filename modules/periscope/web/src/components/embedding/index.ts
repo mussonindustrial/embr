@@ -1,6 +1,6 @@
 export * from './flex-repeater'
 export * from './json-view'
-export * from './portal-legacy'
+export * from './portal'
 export * from './project'
 export * from './react-legacy'
 export * from './swiper'

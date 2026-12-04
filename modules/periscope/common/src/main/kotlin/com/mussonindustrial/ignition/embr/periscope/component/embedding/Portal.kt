@@ -8,7 +8,7 @@ import com.mussonindustrial.embr.perspective.common.component.addPaletteEntry
 import com.mussonindustrial.ignition.embr.periscope.Meta.MODULE_ID
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeComponents
 
-class PortalLegacy {
+class Portal {
     companion object : PerspectiveComponent {
         override val id: String = "embr.periscope.embedding.portal"
 
@@ -17,8 +17,8 @@ class PortalLegacy {
                 this::class.java,
                 id,
                 "base",
-                "Portal (Legacy)",
-                "Legacy Portal component. Use createPortal in a React Component resource instead.",
+                "Portal (Deprecated)",
+                "Deprecated. Use createPortal in a React Component resource instead. Will be removed before v1.0.0.",
             )
 
         override val descriptor: ComponentDescriptor =
@@ -27,9 +27,9 @@ class PortalLegacy {
                 .setId(id)
                 .setModuleId(MODULE_ID)
                 .setSchema(schema)
-                .setName("Portal (Legacy)")
+                .setName("Portal (Deprecated)")
                 .addPaletteEntry(VARIANT_BASE)
-                .setDefaultMetaName("PortalLegacy")
+                .setDefaultMetaName("Portal")
                 .setResources(PeriscopeComponents.BROWSER_RESOURCES)
                 .build()
     }

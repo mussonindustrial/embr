@@ -261,9 +261,9 @@ describe('TypeScript Language Service', () => {
           'prop',
           'Prop',
           'PropSchema',
-          'ReactComponent',
-          'ReactComponentContext',
-          'ReactComponentProps',
+          'ReactLegacyComponent',
+          'ReactLegacyComponentContext',
+          'ReactLegacyComponentProps',
           'ResizeHandle',
           'resource',
           'RootProps',
@@ -590,8 +590,8 @@ describe('TypeScript Language Service', () => {
 
     it('types a component for the React component, with its props and this', async () => {
       const main = [
-        "import type { ReactComponent } from 'system:periscope'",
-        'export const View: ReactComponent<{ label: string }> = function ({',
+        "import type { ReactLegacyComponent } from 'system:periscope'",
+        'export const View: ReactLegacyComponent<{ label: string }> = function ({',
         '  label,',
         '  writeProps,',
         '  renderContext,',
@@ -599,7 +599,7 @@ describe('TypeScript Language Service', () => {
         "  writeProps('label', label.toUpperCase())",
         '  return this.store === renderContext.store ? label : this.props.resource.path',
         '}',
-        'export const Wrong: ReactComponent<{ label: string }> = ({ missing }) => missing',
+        'export const Wrong: ReactLegacyComponent<{ label: string }> = ({ missing }) => missing',
       ].join('\n')
 
       const errors = await findErrors(main)
@@ -944,17 +944,17 @@ describe('TypeScript Language Service', () => {
   })
 
   describe('reactComponentNames()', () => {
-    it('names the exports typed as a ReactComponent', async () => {
+    it('names the exports typed as a ReactLegacyComponent', async () => {
       await setProject(
         [
-          "import type { ReactComponent } from 'system:periscope'",
+          "import type { ReactLegacyComponent } from 'system:periscope'",
           "export { add } from '@/shared/utils'",
           'type Local<P> = (props: P) => null',
-          'export const Gauge: ReactComponent<{ value: number }> = () => null',
+          'export const Gauge: ReactLegacyComponent<{ value: number }> = () => null',
           'export const Untyped = () => null',
           'export const Lookalike: Local<object> = () => null',
           'export type Size = number',
-          'const Main: ReactComponent = function () {',
+          'const Main: ReactLegacyComponent = function () {',
           '  return null',
           '}',
           'export default Main',
