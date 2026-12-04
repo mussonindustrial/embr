@@ -6,57 +6,39 @@ import { InteractionRegistry } from '@inductiveautomation/perspective-designer'
 
 import { COMPONENT_TYPE_PREFIX, toComponentType } from '@/api'
 import {
-  ANIMATIONS_PAUSED,
-  DROP_ACTIVE,
-  PLACEHOLDER,
   ProjectComponentDesignDelegate,
   ProjectComponentMeta,
 } from '@/components/embedding/project'
 import { waitForClientResourceStore } from '@/util'
 
-const STYLES = `
-[${PLACEHOLDER}] {
-  flex: 1 1 auto;
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px dashed currentColor;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  opacity: 0.55;
-  pointer-events: none;
+function isProjectComponentType(type: string | undefined): boolean {
+  return type?.startsWith(COMPONENT_TYPE_PREFIX) === true
 }
-[${DROP_ACTIVE}] {
-  outline: 2px solid var(--callToAction, #2e9cdb);
-  outline-offset: -2px;
-}
-[${ANIMATIONS_PAUSED}],
-[${ANIMATIONS_PAUSED}] *,
-[${ANIMATIONS_PAUSED}] *::before,
-[${ANIMATIONS_PAUSED}] *::after {
-  animation-play-state: paused !important;
-}
-`
 
 export function installProjectComponents() {
-  const metas = new Map<string, ComponentMeta>()
-  const getRegisteredMeta = ComponentRegistry.getMeta
+  const projectComponentMetas = new Map<string, ComponentMeta>()
+  const findRegisteredMeta = ComponentRegistry.getMeta.bind(ComponentRegistry)
+
+  const findProjectComponentMeta = (type: string) => {
+    const existing = projectComponentMetas.get(type)
+
+    if (existing != null) {
+      return existing
+    }
+
+    const created = new ProjectComponentMeta(type)
+    projectComponentMetas.set(type, created)
+    return created
+  }
 
   const getMeta = (type: string) => {
-    const registered = getRegisteredMeta.call(ComponentRegistry, type)
+    const registeredMeta = findRegisteredMeta(type)
 
-    if (registered != null || !type?.startsWith(COMPONENT_TYPE_PREFIX)) {
-      return registered
+    if (registeredMeta == null && isProjectComponentType(type)) {
+      return findProjectComponentMeta(type)
     }
 
-    if (!metas.has(type)) {
-      metas.set(type, new ProjectComponentMeta(type))
-    }
-
-    return metas.get(type)
+    return registeredMeta
   }
 
   Object.defineProperty(ComponentRegistry, 'getMeta', {
@@ -67,10 +49,6 @@ export function installProjectComponents() {
 }
 
 export async function installProjectComponentDesign() {
-  const styles = document.createElement('style')
-  styles.textContent = STYLES
-  document.head.appendChild(styles)
-
   const store = await waitForClientResourceStore()
   const components = await store.getComponents()
 

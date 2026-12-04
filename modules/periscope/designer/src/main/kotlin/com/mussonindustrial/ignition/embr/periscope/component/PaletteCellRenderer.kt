@@ -2,6 +2,7 @@ package com.mussonindustrial.ignition.embr.periscope.component
 
 import com.inductiveautomation.ignition.client.icons.VectorIcons
 import com.mussonindustrial.ignition.embr.periscope.i18n
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.ORANGE
 import java.awt.Color
 import java.awt.Component
 import javax.swing.JTree
@@ -9,10 +10,6 @@ import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeCellRenderer
 
 class PaletteCellRenderer : DefaultTreeCellRenderer() {
-
-    companion object {
-        private val ORANGE = Color(194, 65, 12)
-    }
 
     override fun getTreeCellRendererComponent(
         tree: JTree,

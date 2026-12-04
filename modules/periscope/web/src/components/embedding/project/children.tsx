@@ -9,6 +9,7 @@ import {
   ComponentStore,
   layoutCallbackCreator,
 } from '@inductiveautomation/perspective-client'
+import { reaction } from 'mobx'
 import { assignRef, uniqueClasses, useForceUpdate } from '@embr-js/utils'
 
 import {
@@ -30,10 +31,6 @@ type ChildEntry = {
   store: ComponentStore
   position: Values
   child: Child
-}
-
-type Mobx = {
-  reaction(read: () => unknown, effect: () => void): () => void
 }
 
 const NO_CHILDREN: Children = { stores: [], items: [] }
@@ -216,13 +213,11 @@ export function useSelectedChild(children: Children): Child | undefined {
   const isWatching = children.stores.length > 0 && isDesigning()
 
   useEffect(() => {
-    const { mobx }: { mobx?: Mobx } = window as never
-
-    if (!isWatching || mobx == null) {
+    if (!isWatching) {
       return
     }
 
-    return mobx.reaction(() => selectedPaths().join('|'), refresh)
+    return reaction(() => selectedPaths().join('|'), refresh)
   }, [isWatching])
 
   if (!isWatching || isPreviewing()) {

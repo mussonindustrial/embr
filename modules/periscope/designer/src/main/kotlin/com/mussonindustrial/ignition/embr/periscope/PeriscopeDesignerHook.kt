@@ -58,10 +58,10 @@ class PeriscopeDesignerHook : AbstractDesignerModuleHook() {
         this.context.startupTypeScriptWorkspace()
 
         logger.debug("Starting React Components...")
-        this.context.startupProjectComponents()
+        this.context.startupReactComponents()
 
-        logger.debug("Starting component palette...")
-        this.context.startupComponentPalette()
+        logger.debug("Starting React Component Palette...")
+        this.context.startupReactComponentPalette()
     }
 
     override fun notifyProjectSaveStart(save: SaveContext) {
@@ -84,18 +84,18 @@ class PeriscopeDesignerHook : AbstractDesignerModuleHook() {
         logger.debug("Removing AWT event listeners...")
         this.context.removeAWTEventListeners()
 
-        logger.debug("Stopping component palette...")
-        this.context.shutdownComponentPalette()
+        logger.debug("Stopping React Component Palette...")
+        this.context.shutdownReactComponentPalette()
 
         logger.debug("Stopping React Components...")
-        this.context.shutdownProjectComponents()
+        this.context.shutdownReactComponents()
 
         logger.debug("Stopping TypeScript language service...")
         this.context.shutdownTypeScriptWorkspace()
     }
 
     override fun getFrames(): List<DockableFrame> {
-        return listOf(context.componentPalette)
+        return listOf(context.reactComponentPalette)
     }
 
     override fun getResourceIcon(id: ResourceId): Icon? {
