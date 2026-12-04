@@ -91,9 +91,9 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
             EmbeddedView.asDesignerComponent(),
             FlexRepeater.asDesignerComponent(),
             JsonView.asDesignerComponent(),
-            PortalLegacy.asDesignerComponent(),
+            Portal.asDesignerComponent(),
             Swiper.asDesignerComponent(),
-            ReactLegacy.asDesignerComponent(),
+            React.asDesignerComponent(),
         )
 
     private val clientResourceWorkspace =

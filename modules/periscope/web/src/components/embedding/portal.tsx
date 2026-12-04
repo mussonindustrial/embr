@@ -34,7 +34,7 @@ import {
 
 const COMPONENT_TYPE = 'embr.periscope.embedding.portal'
 
-type PortalLegacyProps = {
+type PortalProps = {
   element: string | ((element: Element | void) => Element)
   events: ComponentEvents & {
     target: {
@@ -60,15 +60,13 @@ function MissingTarget({ emit }: { emit: Emitter }) {
   )
 }
 
-export function PortalLegacyComponent(
-  props: ComponentProps<PortalLegacyProps>
-) {
+export function PortalComponent(props: ComponentProps<PortalProps>) {
   const target = useRef<Element | null>()
 
   const transformedProps = useMemo(() => {
     return transformProps(props.props, [
       getScriptTransform(props, props.store),
-    ]) as PortalLegacyProps
+    ]) as PortalProps
   }, [props.props])
 
   if (typeof transformedProps.element === 'function') {
@@ -104,13 +102,13 @@ export function PortalLegacyComponent(
   )
 }
 
-export class PortalLegacyComponentDelegate extends ComponentStoreDelegate {
+export class PortalComponentDelegate extends ComponentStoreDelegate {
   handleEvent(): void {
     return
   }
 }
 
-export class PortalLegacyComponentMeta implements ComponentMeta {
+export class PortalComponentMeta implements ComponentMeta {
   getComponentType(): string {
     return COMPONENT_TYPE
   }
@@ -123,10 +121,10 @@ export class PortalLegacyComponentMeta implements ComponentMeta {
   }
 
   createDelegate(component: AbstractUIElementStore): ComponentStoreDelegate {
-    return new PortalLegacyComponentDelegate(component)
+    return new PortalComponentDelegate(component)
   }
 
-  getPropsReducer(tree: PropertyTree): PortalLegacyProps {
+  getPropsReducer(tree: PropertyTree): PortalProps {
     return {
       element: tree.readString('element', ''),
       events: tree.readObject('events', {}),
@@ -135,11 +133,11 @@ export class PortalLegacyComponentMeta implements ComponentMeta {
   }
 
   getViewComponent(): PComponent {
-    return PortalLegacyComponent as PComponent
+    return PortalComponent as PComponent
   }
 }
 
-class PortalLegacyComponentDesignDelegate implements ContainerDesignDelegate {
+class PortalComponentDesignDelegate implements ContainerDesignDelegate {
   type = COMPONENT_TYPE
   isContainer = true as const
 
@@ -162,7 +160,7 @@ class PortalLegacyComponentDesignDelegate implements ContainerDesignDelegate {
 waitForClientStore().then((clientStore) => {
   if (clientStore.isDesigner) {
     InteractionRegistry.registerInteractionDelegates(
-      new PortalLegacyComponentDesignDelegate()
+      new PortalComponentDesignDelegate()
     )
   }
 })

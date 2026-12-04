@@ -8,7 +8,7 @@ import com.mussonindustrial.embr.perspective.common.component.addPaletteEntry
 import com.mussonindustrial.ignition.embr.periscope.Meta.MODULE_ID
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeComponents
 
-class ReactLegacy {
+class React {
     companion object : PerspectiveComponent {
         override val id: String = "embr.periscope.embedding.react"
 
@@ -17,8 +17,8 @@ class ReactLegacy {
                 this::class.java,
                 id,
                 "base",
-                "React (Legacy)",
-                "Legacy React component. Use a React Component resource instead.",
+                "React (Deprecated)",
+                "Deprecated. Use a React Component resource instead. Will be removed before v1.0.0.",
             )
 
         override val descriptor: ComponentDescriptor =
@@ -27,9 +27,9 @@ class ReactLegacy {
                 .setId(id)
                 .setModuleId(MODULE_ID)
                 .setSchema(schema)
-                .setName("React (Legacy)")
+                .setName("React (Deprecated)")
                 .addPaletteEntry(VARIANT_BASE)
-                .setDefaultMetaName("ReactLegacy")
+                .setDefaultMetaName("React")
                 .setResources(PeriscopeComponents.BROWSER_RESOURCES)
                 .build()
     }
