@@ -2,6 +2,8 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor.components
 
 import com.inductiveautomation.ignition.client.IgnitionLookAndFeel.Colors.DisabledForeground
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.CompilationStatusIcon.ShapeType
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.GREEN
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.RED
 import java.awt.Color
 import javax.swing.JLabel
 
@@ -29,10 +31,5 @@ class CompilationStatusLabel : JLabel() {
     private fun show(text: String, shape: ShapeType, color: Color) {
         this.text = text
         icon = CompilationStatusIcon(shape, color, 12)
-    }
-
-    companion object {
-        val RED = Color(194, 40, 57)
-        private val GREEN = Color(46, 139, 87)
     }
 }

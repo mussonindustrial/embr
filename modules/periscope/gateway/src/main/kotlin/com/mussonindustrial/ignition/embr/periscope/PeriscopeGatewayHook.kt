@@ -51,8 +51,8 @@ class PeriscopeGatewayHook : AbstractGatewayModuleHook() {
         logger.debug("Starting project lifecycles...")
         context.startupProjectLifecycles()
 
-        logger.debug("Starting component defaults...")
-        context.startupComponentDefaults()
+        logger.debug("Starting React Component defaults...")
+        context.startupReactComponentDefaults()
     }
 
     override fun shutdown() {
@@ -71,11 +71,11 @@ class PeriscopeGatewayHook : AbstractGatewayModuleHook() {
         logger.debug("Stopping project lifecycles...")
         context.shutdownProjectLifecycles()
 
-        logger.debug("Stopping component defaults...")
-        context.shutdownComponentDefaults()
+        logger.debug("Stopping React Component defaults...")
+        context.shutdownReactComponentDefaults()
 
         logger.debug("Removing React Components...")
-        context.removeProjectComponents()
+        context.removeReactComponents()
     }
 
     override fun getMountedResourceFolder(): Optional<String> {

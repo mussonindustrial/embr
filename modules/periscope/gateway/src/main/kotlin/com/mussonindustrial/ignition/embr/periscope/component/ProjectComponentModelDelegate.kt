@@ -72,7 +72,6 @@ class ProjectComponentModelDelegate(
         instance.get()?.handleEvent(message.eventName, message.event ?: JsonObject())
     }
 
-    /** Jython looks up script-callable methods here, on behalf of component scripts. */
     @Suppress("FunctionName")
     fun __getattr__(name: String): PyObject {
         return findScriptCallable(name) ?: throw Py.AttributeError(name)

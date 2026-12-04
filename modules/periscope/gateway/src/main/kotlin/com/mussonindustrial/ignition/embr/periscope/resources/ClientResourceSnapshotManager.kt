@@ -5,9 +5,9 @@ import com.inductiveautomation.ignition.common.project.RuntimeProject
 import com.inductiveautomation.ignition.common.project.resource.ProjectResource
 import com.inductiveautomation.ignition.common.project.resource.ProjectResourceId
 import com.inductiveautomation.ignition.common.project.resource.ResourcePath
-import com.inductiveautomation.ignition.common.project.resource.ResourceType
 import com.inductiveautomation.ignition.gateway.project.ProjectLifecycle
 import com.inductiveautomation.ignition.gateway.project.ProjectLifecycleFactory
+import com.inductiveautomation.ignition.common.script.ModuleLibrary
 import com.inductiveautomation.ignition.gateway.project.ProjectManager
 import com.inductiveautomation.ignition.gateway.project.ResourceFilter
 import com.mussonindustrial.embr.common.logging.getLoggerEx
@@ -20,13 +20,12 @@ class ClientResourceSnapshotManager(
     private val getRuntimeHash: () -> String,
 ) : ProjectLifecycleFactory<ProjectLifecycle>(projectManager) {
 
-    companion object {
-        private val SCRIPT_LIBRARY = ResourceType("ignition", "script-python")
-    }
-
     private val logger = this.getLoggerEx()
     private val resourceFilter =
-        ResourceFilter(ApplicationScope.ALL, listOf(ClientResource.type, SCRIPT_LIBRARY))
+        ResourceFilter(
+            ApplicationScope.ALL,
+            listOf(ClientResource.type, ModuleLibrary.RESOURCE_TYPE),
+        )
     private val snapshotsByProject = ConcurrentHashMap<String, ClientResourceSnapshot>()
     private val listenersByProject = ConcurrentHashMap<String, MutableSet<() -> Unit>>()
 

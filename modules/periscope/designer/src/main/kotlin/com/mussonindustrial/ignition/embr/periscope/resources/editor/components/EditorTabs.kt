@@ -1,6 +1,8 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.components
 
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.CompilationStatusIcon.ShapeType
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.BLUE
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.RED
 import java.awt.Color
 import javax.swing.JComponent
 import javax.swing.JLabel
@@ -11,13 +13,9 @@ import net.miginfocom.swing.MigLayout
 
 class EditorTabs : JTabbedPane() {
 
-    companion object {
-        private val BLUE = Color(71, 173, 232)
-    }
-
     enum class Marker(val shape: ShapeType, val color: Color) {
         CONFIGURED(ShapeType.DOT, BLUE),
-        ERROR(ShapeType.ERROR, CompilationStatusLabel.RED),
+        ERROR(ShapeType.ERROR, RED),
     }
 
     private val keys = mutableListOf<String>()

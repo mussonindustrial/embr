@@ -152,15 +152,15 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
         projectLifecycles.forEach { it.shutdown() }
     }
 
-    fun startupComponentDefaults() {
+    fun startupReactComponentDefaults() {
         componentDefaultsManager.startup()
     }
 
-    fun shutdownComponentDefaults() {
+    fun shutdownReactComponentDefaults() {
         componentDefaultsManager.shutdown()
     }
 
-    fun removeProjectComponents() {
+    fun removeReactComponents() {
         projectComponentRegistry.clear()
     }
 

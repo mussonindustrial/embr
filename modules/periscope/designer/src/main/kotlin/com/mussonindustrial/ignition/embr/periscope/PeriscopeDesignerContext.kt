@@ -89,7 +89,7 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
     private val projectComponentRegistry =
         ProjectComponentRegistry(context, perspectiveDesignerInterface, typeScriptWorkspace)
 
-    val componentPalette =
+    val reactComponentPalette =
         ComponentPaletteFrame(context, projectComponentRegistry, ::openClientResource)
 
     private val components =
@@ -155,20 +155,20 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
         bridge.close()
     }
 
-    fun startupProjectComponents() {
+    fun startupReactComponents() {
         projectComponentRegistry.startup()
     }
 
-    fun shutdownProjectComponents() {
+    fun shutdownReactComponents() {
         projectComponentRegistry.shutdown()
     }
 
-    fun startupComponentPalette() {
-        componentPalette.startup()
+    fun startupReactComponentPalette() {
+        reactComponentPalette.startup()
     }
 
-    fun shutdownComponentPalette() {
-        componentPalette.shutdown()
+    fun shutdownReactComponentPalette() {
+        reactComponentPalette.shutdown()
     }
 
     fun registerAWTEventListeners() {
