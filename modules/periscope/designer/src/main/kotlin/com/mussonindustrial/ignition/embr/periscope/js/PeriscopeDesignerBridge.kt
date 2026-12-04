@@ -1,67 +1,48 @@
 package com.mussonindustrial.ignition.embr.periscope.js
 
 import com.mussonindustrial.embr.common.logging.getLoggerEx
-import com.mussonindustrial.embr.perspective.common.exceptions.JavaScriptException
 import com.teamdev.jxbrowser.browser.Browser
 import com.teamdev.jxbrowser.engine.Engine
 import com.teamdev.jxbrowser.js.JsFunctionCallback
 import com.teamdev.jxbrowser.js.JsObject
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicLong
 
 class PeriscopeDesignerBridge(engine: Engine) : DesignerWebBridge {
 
     companion object {
-        private const val TIMEOUT_SECONDS = 15L
+        private const val SCRIPT_PATH = "/static/embr-periscope-designer-web.js"
+        private const val REPLY_TIMEOUT_SECONDS = 15L
     }
 
     private val logger = this.getLoggerEx()
 
-    private val resourcePath = "/static/embr-periscope-designer-web.js"
-    private val moduleName = "EmbrPeriscopeDesigner"
-
-    private val thread = Executors.newSingleThreadExecutor {
+    private val bridgeThread = Executors.newSingleThreadExecutor {
         Thread(it, "embr-periscope-bridge").apply { isDaemon = true }
     }
-    private val nextCallId = AtomicLong()
-    private val pendingRepliesById = ConcurrentHashMap<String, CompletableFuture<String>>()
-    private val replyCallback = JsFunctionCallback { args ->
-        receiveReply(args)
+    private val pendingReplies = PendingReplies()
+    private val sharedReplyCallback = JsFunctionCallback { arguments ->
+        BridgeReply.fromArguments(arguments)?.let(pendingReplies::complete)
         null
     }
-    private val browser = CompletableFuture.supplyAsync({ engine.newBrowser() }, thread)
-    private val module = browser.thenApply(::load)
+    private val browser = CompletableFuture.supplyAsync({ engine.newBrowser() }, bridgeThread)
+    private val module = browser.thenApply(::loadModule)
 
-    private fun load(browser: Browser): JsObject {
-        val source =
-            requireNotNull(javaClass.getResource(resourcePath)) {
-                "Could not find $resourcePath on classpath"
+    private fun loadModule(browser: Browser): JsObject {
+        val script =
+            requireNotNull(javaClass.getResource(SCRIPT_PATH)) {
+                "Could not find $SCRIPT_PATH on classpath"
             }
         browser.navigation().loadUrlAndWait("about:blank")
         val frame = browser.mainFrame().get()
-        frame.executeJavaScript<Void>(source.readText())
+        frame.executeJavaScript<Void>(script.readText())
         val module =
-            frame.executeJavaScript<JsObject>(moduleName)
+            frame.executeJavaScript<JsObject>(BridgeProtocol.MODULE)
                 ?: error("JavaScript bridge module not found.")
-        module.call<Any>("connect", replyCallback)
+        module.call<Any>(BridgeProtocol.CONNECT, sharedReplyCallback)
         return module
-    }
-
-    private fun receiveReply(args: Array<out Any?>) {
-        val id = args.getOrNull(0) as? String ?: return
-        val reply = pendingRepliesById.remove(id) ?: return
-        val success = args.getOrNull(1) == true
-        val value = args.getOrNull(2)?.toString().orEmpty()
-
-        if (success) {
-            reply.complete(value)
-        } else {
-            reply.completeExceptionally(JavaScriptException(value))
-        }
     }
 
     override fun <T> invoke(
@@ -72,34 +53,38 @@ class PeriscopeDesignerBridge(engine: Engine) : DesignerWebBridge {
     ): CompletableFuture<T> {
         val result = CompletableFuture<T>()
         val call = Runnable {
-            if (result.isDone) {
+            val isCancelledWhileQueued = result.isDone
+            if (isCancelledWhileQueued) {
                 return@Runnable
             }
 
-            val id = nextCallId.incrementAndGet().toString()
-            val reply = CompletableFuture<String>()
-            pendingRepliesById[id] = reply
             try {
-                module.join().call<Any>("dispatch", id, service, method, payload)
-                val json = reply.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                result.complete(parse(json))
+                result.complete(parse(dispatchAndAwaitReply(service, method, payload)))
             } catch (e: Exception) {
                 logger.warn("Bridge call '$service.$method' failed.", e)
                 result.completeExceptionally(e)
-            } finally {
-                pendingRepliesById.remove(id)
             }
         }
         try {
-            thread.execute(call)
+            bridgeThread.execute(call)
         } catch (e: RejectedExecutionException) {
             result.completeExceptionally(e)
         }
         return result
     }
 
+    private fun dispatchAndAwaitReply(service: String, method: String, payload: String): String {
+        val pending = pendingReplies.open()
+        try {
+            module.join().call<Any>(BridgeProtocol.DISPATCH, pending.id, service, method, payload)
+            return pending.value.get(REPLY_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        } finally {
+            pendingReplies.close(pending)
+        }
+    }
+
     fun close() {
-        thread.execute { browser.join().close() }
-        thread.shutdown()
+        bridgeThread.execute { browser.join().close() }
+        bridgeThread.shutdown()
     }
 }
