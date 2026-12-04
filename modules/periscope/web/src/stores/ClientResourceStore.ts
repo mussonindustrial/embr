@@ -133,30 +133,35 @@ export class ClientResourceStore {
       manifest.resources.map((resource) => [resource.path, resource])
     )
     const visited = new Set<string>()
-    const sharedUrls: string[] = []
+    const sharedUrls = new Set<string>()
     const localUrls: string[] = []
 
-    const visit = (specifier: string) => {
-      if (visited.has(specifier)) {
+    const moduleUrl = (specifier: string) => {
+      if (specifier.startsWith(SYSTEM_PREFIX)) {
+        const name = specifier.slice(SYSTEM_PREFIX.length)
+        return routes.systemModule(manifest.hash, name)
+      }
+
+      return routes.globalModule(manifest.hash, specifier)
+    }
+
+    const visit = (path: string) => {
+      const resource = resourcesByPath.get(path)
+
+      if (resource == null || visited.has(path)) {
         return
       }
 
-      visited.add(specifier)
+      visited.add(path)
 
-      const resource = resourcesByPath.get(specifier)
-
-      if (resource != null) {
-        if (!urls.has(specifier)) {
-          localUrls.push(this.resourcePath(manifest.hash, specifier))
-        }
-
-        resource.imports?.forEach(visit)
-      } else if (specifier.startsWith(SYSTEM_PREFIX)) {
-        const name = specifier.slice(SYSTEM_PREFIX.length)
-        sharedUrls.push(routes.systemModule(manifest.hash, name))
-      } else {
-        sharedUrls.push(routes.globalModule(manifest.hash, specifier))
+      if (!urls.has(path)) {
+        localUrls.push(this.resourcePath(manifest.hash, path))
       }
+
+      resource.imports?.modules.forEach((specifier) => {
+        sharedUrls.add(moduleUrl(specifier))
+      })
+      resource.imports?.resources.forEach(visit)
     }
 
     paths.forEach(visit)

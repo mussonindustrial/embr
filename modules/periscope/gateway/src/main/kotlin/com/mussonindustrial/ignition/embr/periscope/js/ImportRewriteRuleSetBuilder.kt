@@ -28,13 +28,8 @@ class ImportRewriteRuleSetBuilder() {
         }
     }
 
-    fun matching(predicate: (String) -> Boolean, rewrite: (String) -> String?) {
-        rules += ImportRewriteRule { spec ->
-            if (!predicate(spec)) {
-                return@ImportRewriteRule null
-            }
-            rewrite(spec) ?: spec
-        }
+    fun resolving(resolve: (String) -> String?, rewrite: (String) -> String) {
+        rules += ImportRewriteRule { spec -> resolve(spec)?.let(rewrite) }
     }
 
     fun regex(pattern: Regex, rewrite: (MatchResult) -> String) {

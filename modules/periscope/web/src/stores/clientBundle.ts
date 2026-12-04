@@ -1,11 +1,15 @@
 import { BundledModule, ModuleUrls, moduleUrls } from './moduleUrls'
 import { routes } from './routes'
 
+export type ClientResourceImports = {
+  resources: string[]
+  modules: string[]
+}
+
 export type ClientResourceDefinition = {
   path: string
-  hash: string
   type: string
-  imports?: string[]
+  imports?: ClientResourceImports
   component?: { id: string; name: string }
 }
 
@@ -17,7 +21,6 @@ export type ResourceManifest = {
 export type ClientBundle = { manifest: ResourceManifest; urls: ModuleUrls }
 
 type BundleResponse = {
-  hash: string
   manifest: ResourceManifest
   modules: Record<string, BundledModule>
 }
@@ -86,9 +89,7 @@ async function fetchBundle(
     }
 
     const bundle = (await response.json()) as BundleResponse | null
-    const isCurrent = bundle?.hash === hash && bundle.manifest?.hash === hash
-
-    return isCurrent ? bundle : null
+    return bundle?.manifest?.hash === hash ? bundle : null
   } catch {
     return null
   }

@@ -16,6 +16,8 @@ dependencies {
     compileOnly(libs.jetty.servlet)
     compileOnly(libs.jetty.servlets)
     modlImplementation(projects.libraries.core.servlets)
+    testImplementation(libs.bundles.perspectiveGateway)
+    testImplementation(projects.modules.periscope.common)
     testImplementation(libs.kotest.junit)
     testImplementation(libs.kotest.assertions.core)
 }
