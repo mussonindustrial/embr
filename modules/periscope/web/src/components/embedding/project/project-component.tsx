@@ -25,7 +25,6 @@ import {
   createDelegateEvents,
   detachedDelegate,
   HostedComponent,
-  JavaScriptProxyHost,
   ProjectComponent,
   replaceEqualDeep,
   rootWrite,
@@ -122,23 +121,13 @@ function writeProp(
   }
 }
 
-function getDelegate(perspective: PerspectiveProps): ComponentDelegate {
-  const delegate = perspective.store.delegate
-
-  if (delegate instanceof ProjectComponentDelegate) {
-    return delegate.componentDelegate
-  }
-
-  return detachedDelegate
-}
-
-function findProxy(
+function findDelegate(
   perspective: PerspectiveProps
-): JavaScriptProxyHost | undefined {
+): ProjectComponentDelegate | undefined {
   const delegate = perspective.store.delegate
 
   if (delegate instanceof ProjectComponentDelegate) {
-    return delegate.proxyHost
+    return delegate
   }
 
   return undefined
@@ -161,6 +150,7 @@ function ResolvedComponent({
   )
 
   const attributes = rootAttributes(perspective)
+  const delegate = findDelegate(perspective)
 
   return (
     <ErrorBoundary
@@ -172,19 +162,26 @@ function ResolvedComponent({
       <HostedComponent
         component={component}
         host={{
-          values: props,
-          children,
-          ChildSlot,
-          mode: currentMode(),
-          delegate: getDelegate(perspective),
-          proxy: findProxy(perspective),
-          attributesKey: createAttributesKey(
-            attributes.className,
-            attributes.style
-          ),
-          write: (path, value) =>
-            writeProp(component, latest.current, values, path, value),
-          attributes: (options) => rootAttributes(latest.current, options),
+          props: {
+            values: props,
+            write: (path, value) =>
+              writeProp(component, latest.current, values, path, value),
+          },
+          root: {
+            attributesKey: createAttributesKey(
+              attributes.className,
+              attributes.style
+            ),
+            attributes: (options) => rootAttributes(latest.current, options),
+            setElement: delegate?.setProxyElement,
+          },
+          context: {
+            children,
+            ChildSlot,
+            mode: currentMode(),
+            delegate: delegate?.componentDelegate ?? detachedDelegate,
+          },
+          setProxyTarget: delegate?.setProxyTarget,
           perspective: () => latest.current,
         }}
       />
@@ -263,13 +260,12 @@ export class ProjectComponentDelegate extends ComponentStoreDelegate {
     onEvent: this.events.on,
   }
 
-  readonly proxyHost: JavaScriptProxyHost = {
-    setElement: (element) => {
-      this.element = element
-    },
-    setTarget: (target) => {
-      this.target = target
-    },
+  readonly setProxyElement = (element: Element | null) => {
+    this.element = element
+  }
+
+  readonly setProxyTarget = (target: unknown) => {
+    this.target = target
   }
 
   handleEvent(eventName: string, eventObject: Values): void {

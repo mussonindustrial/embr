@@ -2,9 +2,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
-  useRef,
-  useState,
   useSyncExternalStore,
 } from 'react'
 
@@ -21,9 +18,6 @@ type PropStore = {
 
 export type PropSetter<T> = (value: T) => void
 
-type Draft<T> = { value: T; base: unknown }
-
-const ECHO_TIMEOUT = 2000
 const INDEX = /^\d+$/
 
 export function createPropStore(
@@ -136,10 +130,6 @@ export function replaceEqualDeep<T>(previous: unknown, next: T): T {
   return (isSame ? previous : result) as T
 }
 
-function createSignature(value: unknown) {
-  return JSON.stringify(value) ?? 'undefined'
-}
-
 export function useProp<T = unknown>(path: string): [T, PropSetter<T>] {
   const store = useContext(PropContext)
 
@@ -148,55 +138,12 @@ export function useProp<T = unknown>(path: string): [T, PropSetter<T>] {
   }
 
   const readValue = useCallback(() => getIn(store.props, path), [store, path])
-  const storedValue = useSyncExternalStore(
-    store.subscribe,
-    readValue,
-    readValue
-  ) as T
-
-  const latestValue = useRef(storedValue)
-  latestValue.current = storedValue
-
-  const [draft, setDraft] = useState<Draft<T> | null>(null)
-  const echoTimeout = useRef<ReturnType<typeof setTimeout>>()
-
-  useEffect(() => {
-    return () => clearTimeout(echoTimeout.current)
-  }, [])
-
-  useEffect(() => {
-    setDraft((pending) => {
-      const isStale = pending != null && !Object.is(pending.base, storedValue)
-      return isStale ? null : pending
-    })
-  }, [storedValue])
+  const value = useSyncExternalStore(store.subscribe, readValue, readValue) as T
 
   const setValue = useCallback<PropSetter<T>>(
-    (value) => {
-      const base = latestValue.current
-      clearTimeout(echoTimeout.current)
-
-      if (createSignature(value) === createSignature(base)) {
-        setDraft(null)
-        return
-      }
-
-      setDraft({ value, base })
-      store.write(path, value)
-
-      const dropUnechoedDraft = () => {
-        setDraft((pending) => {
-          const isUnechoed =
-            pending != null && Object.is(pending.base, latestValue.current)
-          return isUnechoed ? null : pending
-        })
-      }
-
-      echoTimeout.current = setTimeout(dropUnechoedDraft, ECHO_TIMEOUT)
-    },
+    (next) => store.write(path, next),
     [store, path]
   )
 
-  const isPending = draft != null && Object.is(draft.base, storedValue)
-  return [isPending ? draft.value : storedValue, setValue]
+  return [value, setValue]
 }

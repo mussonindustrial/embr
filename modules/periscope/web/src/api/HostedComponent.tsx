@@ -11,53 +11,34 @@ import React, {
 import { useIsomorphicLayoutEffect } from '@embr-js/utils'
 
 import { ComponentReactContext } from './context'
-import type {
-  Child,
-  ComponentContext,
-  ComponentDelegate,
-  ComponentMode,
-  ProjectComponent,
-} from './periscopeApi'
+import type { ComponentContext, ProjectComponent } from './periscopeApi'
 import { Root, RootContext, RootHost, RootOptions } from './Root'
 import type { Values } from './types'
 import { createPropStore, PropContext, useProp } from './useProp'
 
-/** Where a component's JavaScript proxy finds what `this` is. */
-export type JavaScriptProxyHost = {
-  setElement(element: Element | null): void
-  setTarget(target: unknown): void
-}
-
 export type ComponentHost = {
-  values: Values
-  children: Child[]
-  ChildSlot: ComponentContext['ChildSlot']
-  mode: ComponentMode
-  delegate: ComponentDelegate
-  proxy?: JavaScriptProxyHost
-  attributesKey: unknown
-  write(path: string, value: unknown): void
-  attributes(options: RootOptions): object
+  props: {
+    values: Values
+    write(path: string, value: unknown): void
+  }
+  root: {
+    attributes(options: RootOptions): object
+    attributesKey: string
+    setElement?(element: Element | null): void
+  }
+  context: Pick<
+    ComponentContext,
+    'children' | 'ChildSlot' | 'mode' | 'delegate'
+  >
+  setProxyTarget?(target: unknown): void
   perspective(): ComponentContext['perspective']
-}
-
-type HostedComponentProps = {
-  component: ProjectComponent
-  host: ComponentHost
-}
-
-type RenderedComponentProps = {
-  component: ProjectComponent
-  values: Values
-  context: ComponentContext
-  roots: MutableRefObject<number>
 }
 
 function createJavaScriptProxyHook(latest: MutableRefObject<ComponentHost>) {
   return function useJavaScriptProxy(target: unknown) {
     useIsomorphicLayoutEffect(() => {
-      latest.current.proxy?.setTarget(target)
-      return () => latest.current.proxy?.setTarget(undefined)
+      latest.current.setProxyTarget?.(target)
+      return () => latest.current.setProxyTarget?.(undefined)
     }, [target])
   }
 }
@@ -74,13 +55,18 @@ const RenderedComponent = memo(function RenderedComponent({
   component,
   values,
   context,
-  roots,
-}: RenderedComponentProps) {
+  mountedRootCount,
+}: {
+  component: ProjectComponent
+  values: Values
+  context: ComponentContext
+  mountedRootCount: MutableRefObject<number>
+}) {
   const node = component.render(values as never, context)
   const empty = isEmpty(node)
 
   useIsomorphicLayoutEffect(() => {
-    if (!empty && roots.current !== 1) {
+    if (!empty && mountedRootCount.current !== 1) {
       throw new Error(
         `'${component.displayName}' must render one Root as its outermost element.`
       )
@@ -93,31 +79,35 @@ const RenderedComponent = memo(function RenderedComponent({
 export function HostedComponent({
   component,
   host,
-}: HostedComponentProps): ReactElement {
+}: {
+  component: ProjectComponent
+  host: ComponentHost
+}): ReactElement {
   const latest = useRef(host)
   latest.current = host
-  const roots = useRef(0)
+  const mountedRootCount = useRef(0)
 
   const propStore = useMemo(
-    () => createPropStore((path, value) => latest.current.write(path, value)),
+    () =>
+      createPropStore((path, value) => latest.current.props.write(path, value)),
     []
   )
 
-  propStore.props = host.values
+  propStore.props = host.props.values
   useEffect(() => propStore.notify())
 
   const mount = useMemo(
     () => () => {
-      roots.current += 1
+      mountedRootCount.current += 1
       return () => {
-        roots.current -= 1
+        mountedRootCount.current -= 1
       }
     },
     []
   )
 
   const element = useCallback(
-    (node: Element | null) => latest.current.proxy?.setElement(node),
+    (node: Element | null) => latest.current.root.setElement?.(node),
     []
   )
 
@@ -128,33 +118,29 @@ export function HostedComponent({
 
   const rootHost = useMemo<RootHost>(
     () => ({
-      attributes: (options) => latest.current.attributes(options),
+      attributes: (options) => latest.current.root.attributes(options),
       mount,
       element,
     }),
-    [mount, element, host.attributesKey]
+    [mount, element, host.root.attributesKey]
   )
+
+  const { children, ChildSlot, mode, delegate } = host.context
 
   const context = useMemo<ComponentContext>(
     () => ({
-      children: host.children,
-      ChildSlot: host.ChildSlot,
+      children,
+      ChildSlot,
       Root,
       useProp: useProp as ComponentContext['useProp'],
       useJavaScriptProxy,
-      mode: host.mode,
-      delegate: host.delegate,
+      mode,
+      delegate,
       get perspective() {
         return latest.current.perspective()
       },
     }),
-    [
-      host.children,
-      host.ChildSlot,
-      host.mode,
-      host.delegate,
-      useJavaScriptProxy,
-    ]
+    [children, ChildSlot, mode, delegate, useJavaScriptProxy]
   )
 
   return (
@@ -163,9 +149,9 @@ export function HostedComponent({
         <RootContext.Provider value={rootHost}>
           <RenderedComponent
             component={component}
-            values={host.values}
+            values={host.props.values}
             context={context}
-            roots={roots}
+            mountedRootCount={mountedRootCount}
           />
         </RootContext.Provider>
       </ComponentReactContext.Provider>
