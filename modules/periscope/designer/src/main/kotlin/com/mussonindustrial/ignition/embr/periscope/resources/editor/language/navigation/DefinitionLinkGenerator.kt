@@ -1,7 +1,7 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation
 
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageNavigator
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageSession
-import com.mussonindustrial.ignition.embr.periscope.resources.language.Location
 import javax.swing.event.HyperlinkEvent
 import org.fife.ui.rsyntaxtextarea.LinkGenerator
 import org.fife.ui.rsyntaxtextarea.LinkGeneratorResult
@@ -9,7 +9,7 @@ import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea
 
 class DefinitionLinkGenerator(
     private val session: LanguageSession,
-    private val navigate: (Location) -> Unit,
+    private val navigator: LanguageNavigator,
 ) : LinkGenerator {
 
     override fun isLinkAtOffset(textArea: RSyntaxTextArea, offset: Int): LinkGeneratorResult? {
@@ -20,7 +20,7 @@ class DefinitionLinkGenerator(
 
         return object : LinkGeneratorResult {
             override fun execute(): HyperlinkEvent? {
-                navigate(target)
+                navigator.goTo(target)
                 return null
             }
 

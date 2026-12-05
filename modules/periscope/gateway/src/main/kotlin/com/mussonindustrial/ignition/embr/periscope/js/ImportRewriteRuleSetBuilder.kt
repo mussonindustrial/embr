@@ -28,6 +28,10 @@ class ImportRewriteRuleSetBuilder() {
         }
     }
 
+    fun resolving(resolve: (String) -> String?, rewrite: (String) -> String) {
+        rules += ImportRewriteRule { spec -> resolve(spec)?.let(rewrite) }
+    }
+
     fun regex(pattern: Regex, rewrite: (MatchResult) -> String) {
         rules += ImportRewriteRule { spec ->
             val match = pattern.matchEntire(spec) ?: return@ImportRewriteRule null
