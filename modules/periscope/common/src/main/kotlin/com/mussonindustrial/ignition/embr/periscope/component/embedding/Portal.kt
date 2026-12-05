@@ -17,8 +17,8 @@ class Portal {
                 this::class.java,
                 id,
                 "base",
-                "Portal",
-                "Portals let your components render some of their children into a different place in the DOM.",
+                "Portal (Deprecated)",
+                "Deprecated. Use createPortal in a React Component resource instead. Will be removed before v1.0.0.",
             )
 
         override val descriptor: ComponentDescriptor =
@@ -27,7 +27,7 @@ class Portal {
                 .setId(id)
                 .setModuleId(MODULE_ID)
                 .setSchema(schema)
-                .setName("Portal")
+                .setName("Portal (Deprecated)")
                 .addPaletteEntry(VARIANT_BASE)
                 .setDefaultMetaName("Portal")
                 .setResources(PeriscopeComponents.BROWSER_RESOURCES)

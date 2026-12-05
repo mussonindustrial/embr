@@ -1,3 +1,5 @@
+import { toMessage } from '@embr-js/utils'
+import type { Connect, Dispatch, SendReply } from './bridgeProtocol'
 import { compiler as cssCompiler } from './css/compiler'
 import { compiler as typescriptCompiler } from './typescript/compiler'
 import { languageService } from './typescript/language'
@@ -27,4 +29,23 @@ export const invoke = async function (
 
   const result = await fn(payload)
   return JSON.stringify(result ?? null)
+}
+
+let sendReply: SendReply | undefined
+
+export const connect: Connect = function (reply) {
+  sendReply = reply
+}
+
+export const dispatch: Dispatch = function (id, service, method, payloadJson) {
+  const reply = sendReply
+
+  if (reply == null) {
+    throw new Error('The Designer bridge is not connected.')
+  }
+
+  const onSuccess = (result: string) => reply(id, true, result)
+  const onFailure = (error: unknown) => reply(id, false, toMessage(error))
+
+  invoke(service, method, payloadJson).then(onSuccess, onFailure)
 }
