@@ -17,6 +17,7 @@ import com.mussonindustrial.ignition.embr.periscope.Meta
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Diagnostic
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageEditorHost
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageFeatures
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage
 import java.awt.Color
@@ -64,15 +65,19 @@ class JavaScriptActionDesignDelegate :
 
         private val editor = ScriptEditor(syntaxStyle = SyntaxConstants.SYNTAX_STYLE_JAVASCRIPT)
         private val textArea = editor.textArea
+        private val languageHost =
+            object : LanguageEditorHost {
+                override fun showDiagnostics(diagnostics: List<Diagnostic>) {
+                    editor.showDiagnostics(diagnostics.filter { !it.isOnSignature() })
+                }
+            }
         private val language =
             LanguageFeatures(
                 PeriscopeDesignerContext.instance.typeScriptWorkspace,
                 editor,
                 "__embedded__/actions/javascript-${editors.incrementAndGet()}",
                 ScriptLanguage.JAVASCRIPT,
-                showDiagnostics = { found ->
-                    editor.showDiagnostics(found.filter { !it.isOnSignature() })
-                },
+                languageHost,
             )
 
         private fun Diagnostic.isOnSignature(): Boolean {

@@ -12,19 +12,24 @@ import com.mussonindustrial.embr.perspective.designer.component.registerComponen
 import com.mussonindustrial.embr.perspective.designer.component.removeComponent
 import com.mussonindustrial.ignition.embr.periscope.action.JavaScriptActionDesignDelegate
 import com.mussonindustrial.ignition.embr.periscope.component.ComponentIdSuggestionSource
+import com.mussonindustrial.ignition.embr.periscope.component.ComponentPaletteFrame
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentRegistry
 import com.mussonindustrial.ignition.embr.periscope.component.TypeScriptResourceExportSuggestionSource
 import com.mussonindustrial.ignition.embr.periscope.component.TypeScriptResourceSuggestionSource
 import com.mussonindustrial.ignition.embr.periscope.component.embedding.*
 import com.mussonindustrial.ignition.embr.periscope.event.PeriscopeComponentEvents
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
 import com.mussonindustrial.ignition.embr.periscope.js.PeriscopeDesignerBridge
+import com.mussonindustrial.ignition.embr.periscope.navtree.model.ComponentResourceNode
 import com.mussonindustrial.ignition.embr.periscope.navtree.model.CssModuleResourceNode
 import com.mussonindustrial.ignition.embr.periscope.navtree.model.TypeScriptResourceNode
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceManager
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceWorkspace
+import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import com.mussonindustrial.ignition.embr.periscope.resources.CssModuleResource
 import com.mussonindustrial.ignition.embr.periscope.resources.TypeScriptResource
 import com.mussonindustrial.ignition.embr.periscope.resources.asDesignerDescriptor
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.ComponentResourceEditor
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.CssModuleResourceEditor
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.TypeScriptResourceEditor
 import com.mussonindustrial.ignition.embr.periscope.resources.language.TypeScriptLanguageService
@@ -78,6 +83,9 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
             TypeScriptLanguageService(bridge),
         )
 
+    private val reactComponentRegistry =
+        ReactComponentRegistry(context, perspectiveDesignerInterface, typeScriptWorkspace)
+
     private val components =
         listOf(
             EmbeddedView.asDesignerComponent(),
@@ -88,8 +96,13 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
             React.asDesignerComponent(),
         )
 
-    private val workspaces =
-        listOf(ClientResourceWorkspace(context, perspectiveNavNode, clientResourceManager))
+    private val clientResourceWorkspace =
+        ClientResourceWorkspace(context, perspectiveNavNode, clientResourceManager)
+
+    val reactComponentPalette =
+        ComponentPaletteFrame(context, reactComponentRegistry, clientResourceWorkspace)
+
+    private val workspaces = listOf(clientResourceWorkspace)
 
     private val clientResourceDefinitions =
         listOf(
@@ -102,6 +115,11 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
                 PeriscopeIcons.tsx,
                 TypeScriptResourceNode.factory,
                 TypeScriptResourceEditor.factory,
+            ),
+            ComponentResource.asDesignerDescriptor(
+                PeriscopeIcons.component,
+                ComponentResourceNode.factory,
+                ComponentResourceEditor.factory,
             ),
         )
 
@@ -125,13 +143,29 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
         clientResourceDefinitions.forEach { clientResourceManager.register(it) }
     }
 
-    fun startTypeScriptWorkspace() {
+    fun startupTypeScriptWorkspace() {
         typeScriptWorkspace.startup()
     }
 
-    fun stopTypeScriptWorkspace() {
+    fun shutdownTypeScriptWorkspace() {
         typeScriptWorkspace.shutdown()
         bridge.close()
+    }
+
+    fun startupReactComponents() {
+        reactComponentRegistry.startup()
+    }
+
+    fun shutdownReactComponents() {
+        reactComponentRegistry.shutdown()
+    }
+
+    fun startupReactComponentPalette() {
+        reactComponentPalette.startup()
+    }
+
+    fun shutdownReactComponentPalette() {
+        reactComponentPalette.shutdown()
     }
 
     fun registerAWTEventListeners() {

@@ -13,15 +13,17 @@ import {
   JsonViewComponentMeta,
   PortalComponent,
   PortalComponentMeta,
-  ReactComponent,
-  ReactComponentMeta,
+  ReactLegacyComponent,
+  ReactLegacyComponentMeta,
 } from './components'
 import {
   installExtensions,
   installLifecycleEvents,
+  installReactComponents,
   JavaScriptActionFactory,
 } from './extensions'
 import { waitForClientStore } from '@embr-js/perspective-client'
+import { prefetchClientBundle } from './stores'
 
 export {
   FlexRepeaterComponent,
@@ -29,8 +31,10 @@ export {
   EmbeddedViewComponent,
   JsonViewComponent,
   PortalComponent,
-  ReactComponent,
+  ReactLegacyComponent,
 }
+
+prefetchClientBundle()
 
 const components = [
   new FlexRepeaterComponentMeta(),
@@ -38,10 +42,12 @@ const components = [
   new EmbeddedViewComponentMeta(),
   new JsonViewComponentMeta(),
   new PortalComponentMeta(),
-  new ReactComponentMeta(),
+  new ReactLegacyComponentMeta(),
 ]
 
 components.forEach((c) => ComponentRegistry.register(c))
+
+installReactComponents()
 
 const actions = [JavaScriptActionFactory]
 actions.forEach((a) => ActionRegistry.register(a))

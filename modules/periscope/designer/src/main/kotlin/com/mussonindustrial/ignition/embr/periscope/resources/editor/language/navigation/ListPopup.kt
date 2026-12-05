@@ -17,11 +17,16 @@ import javax.swing.JDialog
 import javax.swing.JList
 import javax.swing.ListSelectionModel
 
-class ListPopup<T>(
-    private val label: (item: T, detailColor: String) -> String,
-    private val icon: (item: T, selected: Boolean) -> Icon? = { _, _ -> null },
-    private val onChoose: (T) -> Unit,
-) {
+abstract class ListPopup<T> {
+
+    protected abstract fun label(item: T, detailColor: String): String
+
+    protected abstract fun choose(item: T)
+
+    protected open fun icon(item: T, selected: Boolean): Icon? {
+        return null
+    }
+
     val list =
         JList<T>().apply {
             selectionMode = ListSelectionModel.SINGLE_SELECTION
@@ -29,7 +34,7 @@ class ListPopup<T>(
             addMouseListener(
                 object : MouseAdapter() {
                     override fun mouseClicked(e: MouseEvent) {
-                        if (e.clickCount == 2) choose()
+                        if (e.clickCount == 2) chooseSelected()
                     }
                 },
             )
@@ -41,7 +46,7 @@ class ListPopup<T>(
                 when (e.keyCode) {
                     KeyEvent.VK_DOWN -> move(1)
                     KeyEvent.VK_UP -> move(-1)
-                    KeyEvent.VK_ENTER -> choose()
+                    KeyEvent.VK_ENTER -> chooseSelected()
                     KeyEvent.VK_ESCAPE -> hide()
                     else -> return
                 }
@@ -78,10 +83,10 @@ class ListPopup<T>(
         list.ensureIndexIsVisible(list.selectedIndex)
     }
 
-    private fun choose() {
+    private fun chooseSelected() {
         val item = list.selectedValue ?: return
         hide()
-        onChoose(item)
+        choose(item)
     }
 
     private inner class Renderer : DefaultListCellRenderer() {

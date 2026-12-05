@@ -3,6 +3,7 @@ package com.mussonindustrial.ignition.embr.periscope.resources
 import com.inductiveautomation.ignition.common.BundleUtil
 import com.inductiveautomation.ignition.common.model.ApplicationScope
 import com.inductiveautomation.ignition.common.project.resource.ResourcePath
+import com.inductiveautomation.ignition.designer.IgnitionDesigner
 import com.inductiveautomation.ignition.designer.model.DesignerContext
 import com.inductiveautomation.ignition.designer.navtree.model.AbstractNavTreeNode
 import com.inductiveautomation.ignition.designer.navtree.model.MutableNavTreeNode
@@ -19,12 +20,12 @@ import javax.swing.JComponent
 import javax.swing.JPopupMenu
 
 class ClientResourceWorkspace(
-    context: DesignerContext,
+    private val designerContext: DesignerContext,
     private val parent: MutableNavTreeNode,
     private val clientResourceManager: ClientResourceManager,
 ) :
     TabbedResourceWorkspace(
-        context,
+        designerContext,
         ResourceDescriptor.builder()
             .resourceType(ClientResource.type)
             .rootFolderText("Resources")
@@ -43,6 +44,11 @@ class ClientResourceWorkspace(
                 }
             },
         )
+    }
+
+    fun openAndSelect(path: String) {
+        open(ResourcePath(ClientResource.type, path))
+        (designerContext.frame as IgnitionDesigner).workspace.setSelectedWorkspace(key)
     }
 
     override fun getKey(): String {
