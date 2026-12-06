@@ -15,6 +15,7 @@ import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
+import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import java.util.concurrent.ConcurrentHashMap
 
 class ReactComponentRegistry(
@@ -96,6 +97,7 @@ class ReactComponentRegistry(
     private inner class ComponentTracker(project: RuntimeProject) : ProjectLifecycle(project) {
 
         private val componentsByResource = ConcurrentHashMap<ResourcePath, Set<String>>()
+        private var absentComponents = emptySet<String>()
 
         override fun onStartup(resources: List<ProjectResource>) {
             readResources(resources)
@@ -146,7 +148,33 @@ class ReactComponentRegistry(
             return if (attributes.hasValidId) setOf(attributes.id) else emptySet()
         }
 
+        private fun findViewsByAbsentComponent(): Map<String, List<String>> {
+            val (views, definitions) =
+                componentsByResource.entries.partition {
+                    it.key.resourceType == ReactComponents.VIEWS
+                }
+            val defined = definitions.flatMap { it.value }.toSet()
+
+            return views
+                .flatMap { (view, used) -> (used - defined).map { it to view.pathString } }
+                .groupBy({ it.first }, { it.second })
+        }
+
+        private fun warnOfAbsentComponents() {
+            val viewsByAbsentComponent = findViewsByAbsentComponent()
+
+            (viewsByAbsentComponent - absentComponents).forEach { (id, views) ->
+                logger.warn(
+                    "Project '${project.name}' has no React Component '$id', " +
+                        "used by ${views.sorted().joinToString { "'$it'" }}.",
+                )
+            }
+            absentComponents = viewsByAbsentComponent.keys
+        }
+
         private fun updateProject() {
+            warnOfAbsentComponents()
+
             val components = componentsByResource.values.flatten().toSet()
             if (componentsByProject[project.name] == components) {
                 return

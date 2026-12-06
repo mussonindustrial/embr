@@ -19,6 +19,7 @@ import com.mussonindustrial.embr.common.reflect.getSuperPrivateProperty
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponents.VIEWS
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponents.VIEW_FILE
 import com.mussonindustrial.ignition.embr.periscope.i18n
+import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
 import com.mussonindustrial.ignition.embr.periscope.resources.findComponentResources
@@ -337,10 +338,14 @@ class ReactComponentRegistry(
     }
 
     private fun createDescriptor(id: String, info: ComponentInfo?): ComponentDescriptor {
-        val descriptor =
-            if (info == null) ReactComponents.createDescriptor(id)
-            else createDefinedDescriptor(info)
-        return IconComponentDescriptor(descriptor, ComponentIcons.get(id))
+        if (info == null) {
+            return IconComponentDescriptor(
+                ReactComponents.createDescriptor(id),
+                PeriscopeIcons.unknownComponent,
+            )
+        }
+
+        return IconComponentDescriptor(createDefinedDescriptor(info), ComponentIcons.get(id))
     }
 
     private fun createDefinedDescriptor(info: ComponentInfo): ComponentDescriptor {

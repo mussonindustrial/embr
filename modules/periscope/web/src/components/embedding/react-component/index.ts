@@ -1,7 +1,6 @@
 export * from './attributes'
 export * from './children'
 export * from './designer-state'
-export * from './error-boundary'
 export * from './handles'
 export * from './placement'
 export * from './position-previews'
