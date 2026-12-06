@@ -30,12 +30,10 @@ import {
   rootWrite,
   UnknownObject,
 } from '@/api'
-import { FailedToLoadComponent } from '@/extensions/client-resource'
 import { waitForClientResourceStore } from '@/util'
 import { rootAttributes } from './attributes'
 import { ChildSlot, useChildren, useSelectedChild } from './children'
 import { currentMode } from './designer-state'
-import { ErrorBoundary } from './error-boundary'
 import type { PerspectiveProps } from './types'
 import { findProxyTarget } from './proxy-target'
 import './react-component.css'
@@ -51,20 +49,7 @@ type ResolvedComponentProps = ReactComponentViewProps & {
   component: DefinedComponent
 }
 
-type FailedComponentProps = {
-  perspective: PerspectiveProps
-  message: string
-}
-
 type EventFunctions = Record<string, (event?: PlainObject) => void>
-
-function FailedComponent({ perspective, message }: FailedComponentProps) {
-  return (
-    <div {...rootAttributes(perspective)}>
-      <FailedToLoadComponent message={message} />
-    </div>
-  )
-}
 
 function useEventFunctions(
   component: DefinedComponent,
@@ -153,39 +138,32 @@ function ResolvedComponent({
   const delegate = findDelegate(perspective)
 
   return (
-    <ErrorBoundary
-      resetKey={props}
-      fallback={(message) => (
-        <FailedComponent perspective={perspective} message={message} />
-      )}
-    >
-      <HostedComponent
-        component={component}
-        host={{
-          props: {
-            values: props,
-            write: (path, value) =>
-              writeProp(component, latest.current, values, path, value),
-          },
-          root: {
-            attributesKey: createAttributesKey(
-              attributes.className,
-              attributes.style
-            ),
-            attributes: (options) => rootAttributes(latest.current, options),
-            setElement: delegate?.setProxyElement,
-          },
-          context: {
-            children,
-            ChildSlot,
-            mode: currentMode(),
-            delegate: delegate?.componentDelegate ?? detachedDelegate,
-          },
-          setProxyTarget: delegate?.setProxyTarget,
-          perspective: () => latest.current,
-        }}
-      />
-    </ErrorBoundary>
+    <HostedComponent
+      component={component}
+      host={{
+        props: {
+          values: props,
+          write: (path, value) =>
+            writeProp(component, latest.current, values, path, value),
+        },
+        root: {
+          attributesKey: createAttributesKey(
+            attributes.className,
+            attributes.style
+          ),
+          attributes: (options) => rootAttributes(latest.current, options),
+          setElement: delegate?.setProxyElement,
+        },
+        context: {
+          children,
+          ChildSlot,
+          mode: currentMode(),
+          delegate: delegate?.componentDelegate ?? detachedDelegate,
+        },
+        setProxyTarget: delegate?.setProxyTarget,
+        perspective: () => latest.current,
+      }}
+    />
   )
 }
 
@@ -196,12 +174,9 @@ function resolveComponent(id: string): ComponentType<ReactComponentViewProps> {
 
     if (component == null) {
       return {
-        default: ({ perspective }: ReactComponentViewProps) => (
-          <FailedComponent
-            perspective={perspective}
-            message={`Component '${id}' not found.`}
-          />
-        ),
+        default: () => {
+          throw new Error(`React Component '${id}' not found.`)
+        },
       }
     }
 
