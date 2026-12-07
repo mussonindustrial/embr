@@ -179,6 +179,28 @@ describe('moduleUrls', () => {
     expect(source).toContain(`import 'https://example.com/remote.js'`)
   })
 
+  it('loads by address everything a module loaded by address imports, so no resource loads twice', () => {
+    const urls = moduleUrls({
+      manifest: {
+        hash: 'abc',
+        resources: [
+          resource('shared'),
+          resource('missing', ['shared']),
+          resource('bundled', ['shared']),
+          resource('alone'),
+        ],
+      },
+      modules: {
+        shared: module({}),
+        bundled: module({ '/resource/shared': 'shared' }),
+        alone: module({}),
+      },
+      toUrl,
+    })
+
+    expect([...urls.keys()].sort()).toEqual(['alone', 'bundled'])
+  })
+
   it('leaves modules that import each other out of the bundle', () => {
     const urls = moduleUrls({
       manifest: {

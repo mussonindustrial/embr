@@ -1,4 +1,5 @@
 import { ClientStore } from '@inductiveautomation/perspective-client'
+import type { DesignerPageStore } from '@inductiveautomation/perspective-designer'
 
 import type { UnknownObject } from '@/api'
 
@@ -11,13 +12,6 @@ type ComponentDrop = {
     width?: number
     height?: number
   }
-}
-
-type ComponentManager = {
-  addComponents(
-    components: object[],
-    position: { x: number; y: number; width?: number; height?: number }
-  ): void
 }
 
 const DROP_TYPE = 'embr-periscope-react-component'
@@ -47,8 +41,7 @@ export function installComponentDrop(clientStore: ClientStore) {
       event.stopPropagation()
 
       const { type, name, props, width, height } = drop.payload
-      const page: { componentManager: ComponentManager } =
-        clientStore.page as never
+      const page = clientStore.page as DesignerPageStore
 
       page.componentManager.addComponents(
         [
