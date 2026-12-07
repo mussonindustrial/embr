@@ -5,6 +5,7 @@ import React, {
   Suspense,
   useMemo,
   useRef,
+  useSyncExternalStore,
 } from 'react'
 import {
   ComponentStoreDelegate,
@@ -26,8 +27,7 @@ import {
   detachedDelegate,
   HostedComponent,
   DefinedComponent,
-  replaceEqualDeep,
-  rootWrite,
+  PropSource,
   UnknownObject,
 } from '@/api'
 import { waitForClientResourceStore } from '@/util'
@@ -35,6 +35,7 @@ import { rootAttributes } from './attributes'
 import { ChildSlot, useChildren, useSelectedChild } from './children'
 import { currentMode } from './designer-state'
 import type { PerspectiveProps } from './types'
+import { createComponentPropSource, createTreePropSource } from './prop-source'
 import { findProxyTarget } from './proxy-target'
 import './react-component.css'
 
@@ -42,7 +43,7 @@ type PerspectiveRef = MutableRefObject<PerspectiveProps>
 
 type ReactComponentViewProps = {
   perspective: PerspectiveProps
-  values: UnknownObject
+  source: PropSource
 }
 
 type ResolvedComponentProps = ReactComponentViewProps & {
@@ -89,23 +90,6 @@ function usePerspectiveChildren(
   )
 }
 
-function writeProp(
-  component: DefinedComponent,
-  perspective: PerspectiveProps,
-  values: UnknownObject,
-  path: string,
-  value: unknown
-) {
-  const props = perspective.store.props
-  const [name, written] = rootWrite(component.periscope.defaults, path, value)
-
-  if (name in values) {
-    props.write(path, value)
-  } else {
-    props.write(name, written)
-  }
-}
-
 function findDelegate(
   perspective: PerspectiveProps
 ): ReactComponentDelegate | undefined {
@@ -121,7 +105,7 @@ function findDelegate(
 function ResolvedComponent({
   component,
   perspective,
-  values,
+  source,
 }: ResolvedComponentProps) {
   const latest = useRef(perspective)
   latest.current = perspective
@@ -130,8 +114,8 @@ function ResolvedComponent({
   const eventFunctions = useEventFunctions(component, latest)
 
   const props = useMemo(
-    () => ({ ...component.periscope.defaults, ...values, ...eventFunctions }),
-    [component, values, eventFunctions]
+    () => createComponentPropSource(component, source, eventFunctions),
+    [component, source, eventFunctions]
   )
 
   const attributes = rootAttributes(perspective)
@@ -141,11 +125,7 @@ function ResolvedComponent({
     <HostedComponent
       component={component}
       host={{
-        props: {
-          values: props,
-          write: (path, value) =>
-            writeProp(component, latest.current, values, path, value),
-        },
+        props,
         root: {
           attributesKey: createAttributesKey(
             attributes.className,
@@ -165,12 +145,6 @@ function ResolvedComponent({
       }}
     />
   )
-}
-
-function useEqualDeep<T>(next: T): T {
-  const previous = useRef(next)
-  previous.current = replaceEqualDeep(previous.current, next)
-  return previous.current
 }
 
 function resolveComponent(id: string): ComponentType<ReactComponentViewProps> {
@@ -198,30 +172,30 @@ export function createReactComponent(id: string) {
   const Resolved = resolveComponent(id)
 
   return function ProjectViewComponent(props: PerspectiveProps) {
-    const currentProps = useEqualDeep<UnknownObject>(props.store.props.read())
+    const latest = useRef(props)
+    latest.current = props
 
-    const transformed = useMemo(
+    const source = useMemo(
       () =>
-        transformProps(currentProps, [
-          getScriptTransform(props, props.store),
-        ]) as UnknownObject & { events?: ComponentEvents },
-      [currentProps]
+        createTreePropSource(
+          props.store.props,
+          (tree) =>
+            transformProps(tree.read(), [
+              getScriptTransform(latest.current, props.store),
+            ]) as UnknownObject
+        ),
+      [props.store]
     )
 
-    useComponentEvents(props.store, transformed.events ?? {}, undefined)
+    const { events } = useSyncExternalStore(source.subscribe, source.read) as {
+      events?: ComponentEvents
+    }
 
-    const values = useEqualDeep(
-      useMemo(() => {
-        const next: UnknownObject = { ...transformed }
-        delete next.events
-        delete next.style
-        return next
-      }, [transformed])
-    )
+    useComponentEvents(props.store, events ?? {}, undefined)
 
     return (
       <Suspense fallback={<div {...rootAttributes(props)} />}>
-        <Resolved perspective={props} values={values} />
+        <Resolved perspective={props} source={source} />
       </Suspense>
     )
   }

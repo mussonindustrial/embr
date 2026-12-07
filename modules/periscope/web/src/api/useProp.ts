@@ -7,44 +7,19 @@ import {
 
 import type { UnknownObject } from './types'
 
-type Listener = () => void
+export type Listener = () => void
 
-type PropStore = {
-  props: UnknownObject
+export type PropSource = {
+  read(): UnknownObject
   write(path: string, value: unknown): void
   subscribe(listener: Listener): () => void
-  notify(): void
 }
 
 export type PropSetter<T> = (value: T) => void
 
 const INDEX = /^\d+$/
 
-export function createPropStore(
-  writeToHost: (path: string, value: unknown) => void
-): PropStore {
-  const listeners = new Set<Listener>()
-
-  const store: PropStore = {
-    props: {},
-    write(path, value) {
-      store.props = setIn(store.props, toPath(path), value) as UnknownObject
-      store.notify()
-      writeToHost(path, value)
-    },
-    subscribe(listener) {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
-    },
-    notify() {
-      listeners.forEach((listener) => listener())
-    },
-  }
-
-  return store
-}
-
-export const PropContext = createContext<PropStore | null>(null)
+export const PropContext = createContext<PropSource | null>(null)
 
 function toPath(path: string) {
   return path.split(/[.[\]]+/).filter(Boolean)
@@ -138,18 +113,25 @@ export function replaceEqualDeep<T>(previous: unknown, next: T): T {
 }
 
 export function useProp<T = unknown>(path: string): [T, PropSetter<T>] {
-  const store = useContext(PropContext)
+  const source = useContext(PropContext)
 
-  if (store == null) {
+  if (source == null) {
     throw new Error('useProp must be used inside a React Component.')
   }
 
-  const readValue = useCallback(() => getIn(store.props, path), [store, path])
-  const value = useSyncExternalStore(store.subscribe, readValue, readValue) as T
+  const readValue = useCallback(
+    () => getIn(source.read(), path),
+    [source, path]
+  )
+  const value = useSyncExternalStore(
+    source.subscribe,
+    readValue,
+    readValue
+  ) as T
 
   const setValue = useCallback<PropSetter<T>>(
-    (next) => store.write(path, next),
-    [store, path]
+    (next) => source.write(path, next),
+    [source, path]
   )
 
   return [value, setValue]

@@ -1,20 +1,14 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  createPropStore,
-  PropContext,
-  PropSetter,
-  useProp,
-} from '../../src/api/useProp'
+import { PropContext, PropSetter, useProp } from '../../src/api/useProp'
 
 function renderWithStore(
   props: Record<string, unknown>,
   path: string,
   write = vi.fn()
 ) {
-  const store = createPropStore(write)
-  store.props = props
+  const store = { read: () => props, write, subscribe: () => () => {} }
   let setValue: PropSetter<unknown> = () => {}
 
   function Reader() {
@@ -57,41 +51,6 @@ describe('useProp', () => {
       ['count', 2],
       ['count', 1],
     ])
-  })
-
-  it('holds its own write before the host delivers it', () => {
-    const { setValue, store } = renderWithStore(
-      { config: { count: 1 } },
-      'config.count'
-    )
-    const listener = vi.fn()
-    store.subscribe(listener)
-
-    setValue(2)
-
-    expect(store.props).toEqual({ config: { count: 2 } })
-    expect(listener).toHaveBeenCalledTimes(1)
-  })
-
-  it('takes the props of the host over its own write', () => {
-    const { setValue, store } = renderWithStore({ count: 1 }, 'count')
-
-    setValue(2)
-    store.props = { count: 5 }
-
-    expect(store.props).toEqual({ count: 5 })
-  })
-
-  it('notifies subscribers when the store is told its props changed', () => {
-    const { store } = renderWithStore({ count: 1 }, 'count')
-    const listener = vi.fn()
-    const unsubscribe = store.subscribe(listener)
-
-    store.notify()
-    unsubscribe()
-    store.notify()
-
-    expect(listener).toHaveBeenCalledTimes(1)
   })
 
   it('throws outside a React Component', () => {
