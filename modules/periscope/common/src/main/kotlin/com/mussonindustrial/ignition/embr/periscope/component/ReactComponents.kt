@@ -10,6 +10,7 @@ import com.inductiveautomation.perspective.common.api.ComponentEventDescriptor
 import com.mussonindustrial.embr.common.reflect.withContextClassLoaders
 import com.mussonindustrial.ignition.embr.periscope.Meta.MODULE_ID
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeComponents
+import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
 
 object ReactComponents {
     private const val TYPE_PREFIX = "embr.periscope.component."
@@ -21,7 +22,9 @@ object ReactComponents {
     private val LOOSE_SCHEMA = createSchema("""{"type":"object","default":{}}""")
 
     fun findUsedComponents(viewJson: String): Sequence<String> {
-        return COMPONENT_TYPE.findAll(viewJson).map { it.groupValues[1] }
+        return COMPONENT_TYPE.findAll(viewJson)
+            .map { it.groupValues[1] }
+            .filter { ComponentAttributes.isValidId(it) }
     }
 
     fun getType(id: String): String {
