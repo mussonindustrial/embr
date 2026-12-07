@@ -47,5 +47,7 @@ export const dispatch: Dispatch = function (id, service, method, payloadJson) {
   const onSuccess = (result: string) => reply(id, true, result)
   const onFailure = (error: unknown) => reply(id, false, toMessage(error))
 
-  invoke(service, method, payloadJson).then(onSuccess, onFailure)
+  setTimeout(() => {
+    invoke(service, method, payloadJson).then(onSuccess, onFailure)
+  })
 }
