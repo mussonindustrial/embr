@@ -1,7 +1,7 @@
 package com.mussonindustrial.ignition.embr.periscope.component
 
+import com.mussonindustrial.embr.designer.gui.ChangeNotifier
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
-import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 
 class PaletteHistory(project: String) {
 

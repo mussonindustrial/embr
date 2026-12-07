@@ -1,7 +1,7 @@
+import { setIn } from '@embr-js/utils'
 import type { PropertyTree } from '@inductiveautomation/perspective-client'
 import { describe, expect, it, vi } from 'vitest'
 import type { DefinedComponent, UnknownObject } from '../../../../src/api'
-import { setIn } from '../../../../src/api/useProp'
 import {
   createComponentPropSource,
   createTreePropSource,

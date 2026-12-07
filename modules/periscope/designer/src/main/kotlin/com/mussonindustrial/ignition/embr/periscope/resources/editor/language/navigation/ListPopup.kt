@@ -1,7 +1,7 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation
 
 import com.inductiveautomation.ignition.client.IgnitionLookAndFeel.Colors.DisabledForeground
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
+import com.mussonindustrial.embr.designer.gui.Html
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.popupDialog
 import java.awt.Component
 import java.awt.event.KeyAdapter

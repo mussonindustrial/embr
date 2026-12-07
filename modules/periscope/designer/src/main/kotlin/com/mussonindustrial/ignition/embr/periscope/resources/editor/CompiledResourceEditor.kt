@@ -9,6 +9,7 @@ import com.inductiveautomation.ignition.designer.tabbedworkspace.ResourceEditor
 import com.inductiveautomation.ignition.designer.tabbedworkspace.TabbedResourceWorkspace
 import com.inductiveautomation.perspective.designer.ui.AbstractEditorFrame
 import com.jidesoft.swing.JideSplitPane
+import com.mussonindustrial.embr.common.resources.pathString
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceDescriptor
@@ -24,7 +25,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor.Companion.menuItem
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptTextArea
 import com.mussonindustrial.ignition.embr.periscope.resources.language.Location
-import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import java.awt.Font
 import java.awt.event.InputEvent
 import java.awt.event.KeyEvent

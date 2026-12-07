@@ -1,6 +1,6 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language.completion
 
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.DocumentationHtml
 import com.mussonindustrial.ignition.embr.periscope.resources.language.CompletionDetailsResult
 import com.mussonindustrial.ignition.embr.periscope.resources.language.CompletionEntry
 import com.mussonindustrial.ignition.embr.periscope.resources.language.TextEdit
@@ -20,7 +20,7 @@ class TypeScriptCompletion(
 
     override fun getSummary(): String? {
         val details = details ?: return null
-        return Html.description(details.display, details.documentationHtml)
+        return DocumentationHtml.description(details.display, details.documentationHtml)
     }
 
     override fun getToolTipText(): String? = details?.display

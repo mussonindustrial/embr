@@ -3,6 +3,7 @@ package com.mussonindustrial.ignition.embr.periscope.resources
 import com.inductiveautomation.ignition.common.gson.JsonArray
 import com.inductiveautomation.ignition.common.gson.JsonObject
 import com.inductiveautomation.ignition.common.project.resource.ProjectResource
+import com.mussonindustrial.embr.common.resources.pathString
 
 class ClientResourceManifestBuilder(private val clientResourceManager: ClientResourceManager) {
 

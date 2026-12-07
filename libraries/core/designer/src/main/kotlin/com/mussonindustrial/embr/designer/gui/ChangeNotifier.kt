@@ -1,4 +1,4 @@
-package com.mussonindustrial.ignition.embr.periscope.ui
+package com.mussonindustrial.embr.designer.gui
 
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.swing.event.ChangeEvent

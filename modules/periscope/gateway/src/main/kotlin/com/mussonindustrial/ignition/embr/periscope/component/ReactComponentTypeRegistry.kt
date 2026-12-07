@@ -12,10 +12,10 @@ import com.inductiveautomation.ignition.gateway.project.ResourceFilter
 import com.inductiveautomation.perspective.gateway.api.ComponentModelDelegateFactory
 import com.inductiveautomation.perspective.gateway.api.PerspectiveContext
 import com.mussonindustrial.embr.common.logging.getLoggerEx
+import com.mussonindustrial.embr.common.resources.pathString
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
-import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import java.util.concurrent.ConcurrentHashMap
 
 class ReactComponentTypeRegistry(

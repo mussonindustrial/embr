@@ -3,11 +3,11 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor.components
 import com.inductiveautomation.ignition.client.util.gui.HeaderLabel
 import com.inductiveautomation.ignition.client.util.gui.ValidatedTextField
 import com.inductiveautomation.ignition.common.project.resource.ResourcePath
+import com.mussonindustrial.embr.designer.gui.ChangeNotifier
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentRegistry
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.SimpleDocumentListener
-import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import javax.swing.JCheckBox
 import javax.swing.JPanel
 import javax.swing.JTextField

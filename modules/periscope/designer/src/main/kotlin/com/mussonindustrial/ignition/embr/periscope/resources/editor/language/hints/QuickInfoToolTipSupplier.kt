@@ -1,6 +1,6 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language.hints
 
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.DocumentationHtml
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageSession
 import java.awt.event.MouseEvent
 import org.fife.ui.rsyntaxtextarea.RSyntaxTextArea
@@ -20,6 +20,6 @@ class QuickInfoToolTipSupplier(private val session: LanguageSession) : ToolTipSu
                 .map { it.message }
         val info = session.query(LanguageSession.HOVER_WAIT_MS) { quickInfo(session.path, offset) }
         if (info == null && problems.isEmpty()) return null
-        return Html.tooltip(problems, info?.display, info?.documentationHtml.orEmpty())
+        return DocumentationHtml.tooltip(problems, info?.display, info?.documentationHtml.orEmpty())
     }
 }

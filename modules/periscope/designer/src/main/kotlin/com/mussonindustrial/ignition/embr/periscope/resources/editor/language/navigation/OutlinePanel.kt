@@ -1,9 +1,9 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation
 
 import com.inductiveautomation.ignition.client.IgnitionLookAndFeel.Colors.DisabledForeground
+import com.mussonindustrial.embr.designer.gui.Html
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor.Companion.menuItem
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageSession
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.completion.CompletionIcons
 import com.mussonindustrial.ignition.embr.periscope.resources.language.OutlineItem

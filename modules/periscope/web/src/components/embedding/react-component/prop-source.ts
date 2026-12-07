@@ -1,10 +1,10 @@
+import { replaceEqualDeep } from '@embr-js/utils'
 import type { PropertyTree } from '@inductiveautomation/perspective-client'
 
 import {
   DefinedComponent,
   Listener,
   PropSource,
-  replaceEqualDeep,
   rootWrite,
   UnknownObject,
 } from '@/api'
