@@ -20,10 +20,12 @@ class ReactComponentModelDelegate(
 ) : JavaScriptProxyableComponentModelDelegate(component) {
 
     companion object {
-        private val SCRIPT_CALLABLE_METHODS =
+        private val callableMethods by lazy {
             ComponentModelDelegate::class.java.getDeclaredField("scriptCallableMethods").apply {
                 isAccessible = true
             }
+        }
+        private val callFailureReported = AtomicBoolean(false)
         private val JAVASCRIPT_PROXY_MESSAGES =
             setOf(
                 JavaScriptProxyableComponentModelDelegate.MESSAGE_RESOLVE,
@@ -43,8 +45,7 @@ class ReactComponentModelDelegate(
 
     init {
         defaultsManager.fillProps(component)
-        @Suppress("UNCHECKED_CAST") val builtIn = SCRIPT_CALLABLE_METHODS.get(this) as Set<String>
-        SCRIPT_CALLABLE_METHODS.set(this, ScriptCallableMethods(builtIn))
+        letScriptsCallDelegateMethods()
     }
 
     override fun onStartup() {
@@ -72,11 +73,6 @@ class ReactComponentModelDelegate(
         instance.get()?.handleEvent(message.eventName, message.event ?: JsonObject())
     }
 
-    @Suppress("FunctionName")
-    fun __getattr__(name: String): PyObject {
-        return findScriptCallable(name) ?: throw Py.AttributeError(name)
-    }
-
     private fun findScript(): ReactComponentDelegateScript? {
         val snapshot = snapshotManager.find(session.projectName) ?: return null
         return snapshot.delegateScriptsByComponent[ReactComponents.getId(component.type)]
@@ -102,11 +98,18 @@ class ReactComponentModelDelegate(
         startupDelegate()
     }
 
-    private fun findScriptCallable(name: String): PyObject? {
-        return instance.get()?.findScriptCallable(name)
+    private fun letScriptsCallDelegateMethods() {
+        try {
+            @Suppress("UNCHECKED_CAST") val builtIn = callableMethods.get(this) as Set<String>
+            callableMethods.set(this, BuiltInAndDelegateMethods(builtIn))
+        } catch (e: Exception) {
+            if (callFailureReported.compareAndSet(false, true)) {
+                log.error("Scripts cannot call React Component delegate methods directly.", e)
+            }
+        }
     }
 
-    private inner class ScriptCallableMethods(private val builtIn: Set<String>) :
+    private inner class BuiltInAndDelegateMethods(private val builtIn: Set<String>) :
         AbstractSet<String>() {
         override val size: Int
             get() = builtIn.size
@@ -118,5 +121,14 @@ class ReactComponentModelDelegate(
         override fun contains(element: String): Boolean {
             return element in builtIn || findScriptCallable(element) != null
         }
+    }
+
+    @Suppress("FunctionName")
+    fun __getattr__(name: String): PyObject {
+        return findScriptCallable(name) ?: throw Py.AttributeError(name)
+    }
+
+    private fun findScriptCallable(name: String): PyObject? {
+        return instance.get()?.findScriptCallable(name)
     }
 }

@@ -1,8 +1,10 @@
 package com.mussonindustrial.ignition.embr.periscope.resources
 
+import com.inductiveautomation.ignition.common.gson.JsonElement
+import com.inductiveautomation.ignition.common.gson.JsonObject
+import com.inductiveautomation.ignition.common.gson.JsonPrimitive
 import com.inductiveautomation.ignition.common.resourcecollection.Resource
 import com.inductiveautomation.ignition.common.resourcecollection.ResourceBuilder
-import com.inductiveautomation.ignition.common.util.fromJson
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeGson
 
 data class ComponentAttributes(
@@ -17,8 +19,33 @@ data class ComponentAttributes(
         private val VALID_ID = Regex("""^[A-Za-z0-9][A-Za-z0-9.-]*$""")
 
         fun fromResource(resource: Resource): ComponentAttributes {
-            val json = resource.getAttribute(DATA_KEY).orElse(null) ?: return EMPTY
-            return PeriscopeGson.fromJson<ComponentAttributes>(json)
+            return fromJson(resource.getAttribute(DATA_KEY).orElse(null))
+        }
+
+        fun fromJson(json: JsonElement?): ComponentAttributes {
+            if (json == null || !json.isJsonObject) {
+                return EMPTY
+            }
+
+            val attributes = json.asJsonObject
+            return ComponentAttributes(
+                id = attributes.readString("id"),
+                name = attributes.readString("name"),
+                palettePath = attributes.readString("palettePath"),
+                hidden = attributes.readBoolean("hidden"),
+            )
+        }
+
+        private fun JsonObject.readPrimitive(name: String): JsonPrimitive? {
+            return get(name)?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive
+        }
+
+        private fun JsonObject.readString(name: String): String {
+            return readPrimitive(name)?.asString.orEmpty()
+        }
+
+        private fun JsonObject.readBoolean(name: String): Boolean {
+            return readPrimitive(name)?.asBoolean ?: false
         }
 
         fun isValidId(id: String): Boolean {

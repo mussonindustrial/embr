@@ -33,11 +33,10 @@ abstract class ClientResourceNode<out T : ClientResource>(
 
         menu
             .item("Copy Source") {
-                val source =
-                    PeriscopeDesignerContext.instance.clientResourceManager
-                        .fromResource(resource)!!
-                        .fileContents
-                        .source
+                val clientResource =
+                    PeriscopeDesignerContext.instance.clientResourceManager.fromResource(resource)
+                        ?: return@item
+                val source = clientResource.fileContents.source
                 Toolkit.getDefaultToolkit()
                     .systemClipboard
                     .setContents(StringSelection(source), null)
@@ -56,13 +55,12 @@ abstract class ClientResourceNode<out T : ClientResource>(
 
                 if (text == null) return@item
 
+                val clientResource =
+                    PeriscopeDesignerContext.instance.clientResourceManager.fromResource(resource)
+                        ?: return@item
+
                 context.project?.createOrModify(resource.resourcePath) { builder ->
-                    val sourceKey =
-                        PeriscopeDesignerContext.instance.clientResourceManager
-                            .fromResource(resource)!!
-                            .fileLocations
-                            .source
-                    builder.putData(sourceKey, text.toByteArray())
+                    builder.putData(clientResource.fileLocations.source, text.toByteArray())
                 }
             }
             .apply { icon = PeriscopeIcons.tsx }
