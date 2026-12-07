@@ -15,7 +15,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.WrappingLabel
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage
 import com.mussonindustrial.ignition.embr.periscope.resources.pathString
-import java.util.concurrent.ConcurrentHashMap
 import javax.swing.BorderFactory
 import javax.swing.Icon
 import javax.swing.JComponent
@@ -30,7 +29,6 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
         private const val DELEGATE_TAB = "delegate"
         private const val ATTRIBUTES_SECTION = "attributes"
         private const val DESCRIPTION_SECTION = "description"
-        private val selectedTabsByPath = ConcurrentHashMap<ResourcePath, String>()
         val factory = ResourceEditorFactory(::ComponentResourceEditor)
     }
 
@@ -72,12 +70,13 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
         delegatePanel = ComponentDelegatePanel(resource.delegate, resource.delegateEnabled)
         delegatePanel.changes.addListener { delegateChanged() }
 
+        val selectedTab = if (::tabs.isInitialized) tabs.selectedKey else COMPONENT_TAB
+
         tabs =
             EditorTabs().apply {
                 addTab(COMPONENT_TAB, i18n("component.tab.component"), createComponentPanel(editor))
                 addTab(DELEGATE_TAB, i18n("component.tab.delegate"), delegatePanel)
-                select(selectedTabsByPath[resourcePath] ?: COMPONENT_TAB)
-                onSelected { selectedTabsByPath[resourcePath] = it }
+                select(selectedTab)
             }
 
         showDelegateMarker()
