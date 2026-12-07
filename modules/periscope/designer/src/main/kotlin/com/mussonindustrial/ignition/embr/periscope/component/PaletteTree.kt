@@ -1,7 +1,6 @@
 package com.mussonindustrial.ignition.embr.periscope.component
 
 import com.mussonindustrial.ignition.embr.periscope.i18n
-import javax.swing.DropMode
 import javax.swing.JTree
 import javax.swing.ToolTipManager
 import javax.swing.tree.DefaultMutableTreeNode
@@ -31,7 +30,6 @@ class PaletteTree(private val history: PaletteHistory) : JTree() {
         isRootVisible = false
         showsRootHandles = true
         dragEnabled = true
-        dropMode = DropMode.ON
         selectionModel.selectionMode = TreeSelectionModel.SINGLE_TREE_SELECTION
         cellRenderer = PaletteCellRenderer()
         ToolTipManager.sharedInstance().registerComponent(this)

@@ -25,7 +25,9 @@ class CssModuleResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
     override val descriptor
         get() = CssModuleResource
 
-    override val virtualFileType = ".css"
+    override val virtualFileType: String
+        get() = ".css"
+
     override val headerIcon: Icon
         get() = PeriscopeIcons.css
 

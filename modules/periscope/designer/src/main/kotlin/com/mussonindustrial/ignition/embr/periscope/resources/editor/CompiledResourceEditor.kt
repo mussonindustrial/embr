@@ -1,6 +1,7 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor
 
 import com.inductiveautomation.ignition.client.IgnitionLookAndFeel
+import com.inductiveautomation.ignition.client.util.gui.ErrorUtil
 import com.inductiveautomation.ignition.common.resourcecollection.Resource
 import com.inductiveautomation.ignition.common.resourcecollection.ResourceBuilder
 import com.inductiveautomation.ignition.common.resourcecollection.ResourcePath
@@ -8,6 +9,7 @@ import com.inductiveautomation.ignition.designer.tabbedworkspace.ResourceEditor
 import com.inductiveautomation.ignition.designer.tabbedworkspace.TabbedResourceWorkspace
 import com.inductiveautomation.perspective.designer.ui.AbstractEditorFrame
 import com.jidesoft.swing.JideSplitPane
+import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceDescriptor
 import com.mussonindustrial.ignition.embr.periscope.resources.CompiledResource
@@ -202,6 +204,11 @@ abstract class CompiledResourceEditor<T : ClientResource>(
             runCatching { compileSource(source).get(SAVE_WAIT_SECONDS, TimeUnit.SECONDS) }
                 .onSuccess { record(source, it) }
         }
+        val isUncompiled = compilation?.source != source
+        if (isUncompiled) {
+            warnSavedUncompiled()
+        }
+
         val compiled = compilation?.takeIf { it.source == source && it.result.success }?.result
         val output = compiled?.output ?: "/* Compilation failed */"
         return descriptor.create(
@@ -209,6 +216,12 @@ abstract class CompiledResourceEditor<T : ClientResource>(
             CompiledResource.FileContents(source, output),
             CompiledResource.CompilerMetadata(compiler.version),
         )
+    }
+
+    private fun warnSavedUncompiled() {
+        val message = i18n("client-resource.warning.savedUncompiled", resourcePath.pathString)
+        log.warn(message)
+        invokeLater { ErrorUtil.showWarning(message) }
     }
 
     override fun deserialize(resource: Resource): T = descriptor.fromResource(resource)

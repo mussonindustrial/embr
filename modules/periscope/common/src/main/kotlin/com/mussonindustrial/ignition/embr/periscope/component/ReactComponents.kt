@@ -11,6 +11,7 @@ import com.mussonindustrial.embr.common.reflect.withContextClassLoaders
 import com.mussonindustrial.ignition.embr.periscope.Meta.MODULE_ID
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeComponents
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
+import javax.swing.Icon
 
 object ReactComponents {
     private const val TYPE_PREFIX = "embr.periscope.component."
@@ -48,6 +49,7 @@ object ReactComponents {
         defaults: JsonObject = JsonObject(),
         events: List<ComponentEventDescriptor> = emptyList(),
         childPositionSchema: JsonSchema? = null,
+        icon: Icon? = null,
     ): ComponentDescriptor {
         val builder =
             ComponentDescriptorImpl.ComponentBuilder.newBuilder()
@@ -62,6 +64,7 @@ object ReactComponents {
                 .setResources(PeriscopeComponents.BROWSER_RESOURCES)
 
         childPositionSchema?.let(builder::setChildPositionSchema)
+        icon?.let(builder::setIcon)
 
         return builder.build()
     }
