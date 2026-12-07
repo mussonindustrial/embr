@@ -9,6 +9,7 @@ data class ComponentInfo(
     val definition: ComponentDefinition,
     val icon: Icon,
     val diagnostics: List<String>,
+    val ownsId: Boolean,
 ) {
     val id: String
         get() = attributes.id
