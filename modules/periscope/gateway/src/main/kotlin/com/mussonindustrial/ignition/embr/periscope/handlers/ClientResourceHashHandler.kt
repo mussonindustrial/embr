@@ -2,29 +2,26 @@ package com.mussonindustrial.ignition.embr.periscope.handlers
 
 import com.inductiveautomation.ignition.common.gson.JsonObject
 import com.inductiveautomation.ignition.gateway.dataroutes.RequestContext
+import com.inductiveautomation.perspective.gateway.session.InternalSession
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.gateway.api.cacheNever
 import com.mussonindustrial.embr.gateway.api.sendSuccess
-import com.mussonindustrial.embr.perspective.gateway.reflect.PerspectiveRoutes
-import com.mussonindustrial.embr.perspective.gateway.routes.SessionRouteHandler
+import com.mussonindustrial.embr.perspective.gateway.routes.ProjectSessionRouteHandler
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeGatewayContext
 import javax.servlet.http.HttpServletResponse
-import kotlin.jvm.optionals.getOrNull
 
 class ClientResourceHashHandler(private val context: PeriscopeGatewayContext) :
-    SessionRouteHandler("application/json") {
+    ProjectSessionRouteHandler("application/json") {
 
     private val logger = this.getLoggerEx()
 
-    override fun respond(request: RequestContext, response: HttpServletResponse) {
+    override fun respond(
+        request: RequestContext,
+        response: HttpServletResponse,
+        session: InternalSession,
+    ) {
+        val projectName = session.projectName
         logger.trace("Client resource hash request: $request")
-
-        val projectName =
-            request.getParameter("project_name")
-                ?: return response.sendError(
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    "Missing project name.",
-                )
 
         val snapshot =
             context.clientResourceSnapshotManager.find(projectName)
@@ -33,7 +30,7 @@ class ClientResourceHashHandler(private val context: PeriscopeGatewayContext) :
                     "Project '$projectName' not found.",
                 )
 
-        addComponentDefaultsHandler(request, projectName)
+        context.componentDefaultsManager.addHandler(session)
 
         val json = JsonObject()
         if (snapshot.resources.isNotEmpty()) {
@@ -42,11 +39,5 @@ class ClientResourceHashHandler(private val context: PeriscopeGatewayContext) :
 
         response.cacheNever()
         response.sendSuccess(json)
-    }
-
-    private fun addComponentDefaultsHandler(request: RequestContext, projectName: String) {
-        val session = PerspectiveRoutes.getSession(request.request) ?: return
-        val projectSession = session.findProjectSession(projectName).getOrNull() ?: return
-        context.componentDefaultsManager.addHandler(projectSession)
     }
 }

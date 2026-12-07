@@ -1,33 +1,32 @@
 package com.mussonindustrial.ignition.embr.periscope.handlers
 
 import com.inductiveautomation.ignition.gateway.dataroutes.RequestContext
+import com.inductiveautomation.perspective.gateway.session.InternalSession
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.gateway.api.cacheForever
 import com.mussonindustrial.embr.gateway.api.cacheNever
-import com.mussonindustrial.embr.perspective.gateway.routes.SessionRouteHandler
+import com.mussonindustrial.embr.perspective.gateway.routes.ProjectSessionRouteHandler
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeGatewayContext
 import com.mussonindustrial.ignition.embr.periscope.js.ClientResourceImportRewriter
 import java.net.URLDecoder
 import javax.servlet.http.HttpServletResponse
 
 class ClientResourceHandler(private val context: PeriscopeGatewayContext) :
-    SessionRouteHandler("text/javascript") {
+    ProjectSessionRouteHandler("text/javascript") {
 
     private val logger = this.getLoggerEx()
 
-    override fun respond(request: RequestContext, response: HttpServletResponse) {
+    override fun respond(
+        request: RequestContext,
+        response: HttpServletResponse,
+        session: InternalSession,
+    ) {
+        val projectName = session.projectName
         logger.trace("Client resource request: $request")
 
         val hash =
             request.getParameter("hash")
                 ?: return response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Missing hash.")
-
-        val projectName =
-            request.getParameter("project_name")
-                ?: return response.sendError(
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    "Missing project name.",
-                )
 
         val resourcePath = request.path.substringAfter("$projectName/$hash/")
         val resourceName = URLDecoder.decode(resourcePath, Charsets.UTF_8)
