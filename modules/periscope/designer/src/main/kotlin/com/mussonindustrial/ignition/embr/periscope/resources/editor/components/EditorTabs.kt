@@ -36,9 +36,8 @@ class EditorTabs : JTabbedPane() {
         selectedIndex = keys.indexOf(key).coerceAtLeast(0)
     }
 
-    fun onSelected(listener: (key: String) -> Unit) {
-        addChangeListener { listener(keys[selectedIndex]) }
-    }
+    val selectedKey: String
+        get() = keys[selectedIndex]
 
     fun mark(key: String, marker: Marker?) {
         val label = getTabComponentAt(keys.indexOf(key)) as JLabel
