@@ -2,4 +2,4 @@
 '@embr-js/utils': patch
 ---
 
-Introduce the `getIn`, `setIn`, `toPath` and `replaceEqualDeep` utilities.
+Introduce the `getIn`, `setIn`, `toPath`, `replaceEqualDeep`, `joinClasses` and `mergeProps` utilities.

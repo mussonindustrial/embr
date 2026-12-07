@@ -14,6 +14,7 @@ import {
 import {
   ComponentDelegateJavaScriptProxy,
   ComponentEvents,
+  createPropertyTreeSource,
   getScriptTransform,
   JavaScriptRunEvent,
   useComponentEvents,
@@ -35,7 +36,7 @@ import { rootAttributes } from './attributes'
 import { ChildSlot, useChildren, useSelectedChild } from './children'
 import { currentMode } from './designer-state'
 import type { PerspectiveProps } from './types'
-import { createComponentPropSource, createTreePropSource } from './prop-source'
+import { createComponentPropSource } from './prop-source'
 import { findProxyTarget } from './proxy-target'
 import './react-component.css'
 
@@ -177,7 +178,7 @@ export function createReactComponent(id: string) {
 
     const source = useMemo(
       () =>
-        createTreePropSource(
+        createPropertyTreeSource(
           props.store.props,
           (tree) =>
             transformProps(tree.read(), [

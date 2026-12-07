@@ -1,3 +1,7 @@
+export {
+  default as createPropertyTreeSource,
+  type PropertyTreeSource,
+} from './createPropertyTreeSource'
 export { default as emitStyles } from './emitStyles'
 export { default as formatStyleNames } from './formatStyleNames'
 export { default as getChildStore } from './getChildStore'
