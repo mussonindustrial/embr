@@ -22,6 +22,7 @@ import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
+import com.mussonindustrial.ignition.embr.periscope.resources.findComponentOwners
 import com.mussonindustrial.ignition.embr.periscope.resources.findComponentResources
 import com.mussonindustrial.ignition.embr.periscope.resources.language.ComponentDefinition
 import com.mussonindustrial.ignition.embr.periscope.resources.language.ComponentFailure
@@ -203,15 +204,17 @@ class ReactComponentRegistry(
                         ?.let { definition to it }
                 }
 
-        val firstPathsById = mutableMapOf<String, String>()
+        val ownersById =
+            findComponentOwners(attributesByPath.mapValues { (_, attributes) -> attributes.id })
         return identified.map { (definition, attributes) ->
-            val firstPath = firstPathsById.getOrPut(attributes.id) { definition.path }
+            val ownerPath = ownersById.getValue(attributes.id)
             val icon = definition.icon?.let(::findIcon)
             ComponentInfo(
                 attributes,
                 definition,
                 icon ?: PeriscopeIcons.component,
-                readDiagnostics(definition, attributes, firstPath, icon),
+                readDiagnostics(definition, attributes, ownerPath, icon),
+                ownsId = ownerPath == definition.path,
             )
         }
     }
@@ -219,12 +222,12 @@ class ReactComponentRegistry(
     private fun readDiagnostics(
         definition: ComponentDefinition,
         attributes: ComponentAttributes,
-        firstPath: String,
+        ownerPath: String,
         icon: Icon?,
     ): List<String> {
         val diagnostics = definition.diagnostics.orEmpty().toMutableList()
-        if (firstPath != definition.path) {
-            diagnostics += i18n("component.error.duplicateId", attributes.id, firstPath)
+        if (ownerPath != definition.path) {
+            diagnostics += i18n("component.error.duplicateId", attributes.id, ownerPath)
         }
         if (definition.icon != null && icon == null) {
             diagnostics += i18n("palette.error.iconNotFound", definition.icon)
@@ -295,7 +298,7 @@ class ReactComponentRegistry(
 
     private fun registerComponents() {
         val registry = perspectiveDesignerInterface.designerComponentRegistry
-        val reactComponents = components.reversed().associateBy { it.id }
+        val reactComponents = components.filter { it.ownsId }.associateBy { it.id }
         val missingComponents = (usedComponentIds - reactComponents.keys).associateWith { null }
         val wantedComponents: Map<String, ComponentInfo?> = missingComponents + reactComponents
 

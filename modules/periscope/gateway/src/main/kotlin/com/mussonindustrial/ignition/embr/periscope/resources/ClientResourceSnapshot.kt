@@ -6,6 +6,7 @@ import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentDele
 class ClientResourceSnapshot(
     val hash: String,
     val resourcesByPath: Map<String, ProjectResource>,
+    val componentOwners: Map<String, String>,
     val delegateScriptsByComponent: Map<String, ReactComponentDelegateScript>,
 ) {
 

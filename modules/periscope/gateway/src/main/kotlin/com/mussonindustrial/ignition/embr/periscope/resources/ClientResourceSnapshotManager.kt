@@ -93,27 +93,35 @@ class ClientResourceSnapshotManager(
 
         private fun updateSnapshot() {
             val resources = resourcesByPath.values.sortedBy { it.resourcePath.pathString }
+            val resourcesByPath = resources.associateBy { it.resourcePath.pathString }
+            val componentOwners = findComponentOwners(findComponentIds(resourcesByPath))
             val previous = snapshotsByProject[project.name]
 
             snapshotsByProject[project.name] =
                 ClientResourceSnapshot(
                     resources.getClientResourceHash(runtimeHash.value),
-                    resources.associateBy { it.resourcePath.pathString },
-                    compileDelegates(resources, previous?.delegateScriptsByComponent.orEmpty()),
+                    resourcesByPath,
+                    componentOwners,
+                    compileDelegates(
+                        componentOwners.mapValues { (_, path) -> resourcesByPath.getValue(path) },
+                        previous?.delegateScriptsByComponent.orEmpty(),
+                    ),
                 )
         }
 
+        private fun findComponentIds(
+            resourcesByPath: Map<String, ProjectResource>,
+        ): Map<String, String> {
+            return resourcesByPath
+                .filterValues { ClientResource.getType(it) == ComponentResource.type }
+                .mapValues { (_, component) -> ComponentAttributes.fromResource(component).id }
+        }
+
         private fun compileDelegates(
-            resources: List<ProjectResource>,
+            ownersById: Map<String, ProjectResource>,
             previous: Map<String, ReactComponentDelegateScript>,
         ): Map<String, ReactComponentDelegateScript> {
-            val firstComponentsById =
-                resources
-                    .filter { ClientResource.getType(it) == ComponentResource.type }
-                    .groupBy { ComponentAttributes.fromResource(it).id }
-                    .mapValues { (_, components) -> components.first() }
-
-            return firstComponentsById
+            return ownersById
                 .mapNotNull { (id, component) ->
                     compileDelegate(component, previous[id])?.let { id to it }
                 }
