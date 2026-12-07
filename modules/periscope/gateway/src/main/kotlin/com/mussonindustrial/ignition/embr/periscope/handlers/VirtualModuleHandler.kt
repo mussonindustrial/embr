@@ -12,17 +12,7 @@ class VirtualModuleHandler(modules: List<VirtualModule>) : SessionRouteHandler("
 
     private val logger = this.getLoggerEx()
 
-    val modulesByName = modules.associateBy { it.name }
-
-    fun handleVirtualModule(response: HttpServletResponse, name: String) {
-        val js = modulesByName[name]?.emit() ?: "/* Module not found: $name */"
-
-        response.apply {
-            contentType = "text/javascript"
-            cacheForever()
-            writer.use { it.write(js) }
-        }
-    }
+    private val modulesByName = modules.associateBy { it.name }
 
     override fun respond(request: RequestContext, response: HttpServletResponse) {
         logger.trace("Virtual module request: $request")
@@ -32,12 +22,17 @@ class VirtualModuleHandler(modules: List<VirtualModule>) : SessionRouteHandler("
                 ?: return response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Missing hash.")
 
         val moduleName = URLDecoder.decode(request.path.substringAfter("$hash/"), Charsets.UTF_8)
+        val module =
+            modulesByName[moduleName]
+                ?: return response.sendError(
+                    HttpServletResponse.SC_NOT_FOUND,
+                    "Module '$moduleName' not found.",
+                )
 
-        if (moduleName in modulesByName) {
-            handleVirtualModule(response, moduleName)
-            return
+        response.apply {
+            contentType = "text/javascript"
+            cacheForever()
+            writer.use { it.write(module.emit()) }
         }
-
-        response.sendError(HttpServletResponse.SC_NOT_FOUND, "Module '$moduleName' not found.")
     }
 }

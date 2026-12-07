@@ -20,8 +20,4 @@ class LruCache<K, V>(private val capacity: Int) {
     operator fun set(key: K, value: V) {
         entries[key] = value
     }
-
-    fun getOrPut(key: K, compute: () -> V): V {
-        return entries.computeIfAbsent(key) { compute() }
-    }
 }
