@@ -3,10 +3,11 @@ package com.mussonindustrial.ignition.embr.periscope.handlers
 import com.inductiveautomation.ignition.common.gson.JsonArray
 import com.inductiveautomation.ignition.common.gson.JsonObject
 import com.inductiveautomation.ignition.gateway.dataroutes.RequestContext
+import com.inductiveautomation.perspective.gateway.session.InternalSession
 import com.mussonindustrial.embr.common.cache.LruCache
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.gateway.api.cacheForever
-import com.mussonindustrial.embr.perspective.gateway.routes.SessionRouteHandler
+import com.mussonindustrial.embr.perspective.gateway.routes.ProjectSessionRouteHandler
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeGatewayContext
 import com.mussonindustrial.ignition.embr.periscope.js.ClientResourceImportRewriter
 import com.mussonindustrial.ignition.embr.periscope.js.RewrittenModule
@@ -16,7 +17,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 
 class ClientBundleHandler(private val context: PeriscopeGatewayContext) :
-    SessionRouteHandler("application/json") {
+    ProjectSessionRouteHandler("application/json") {
 
     companion object {
         private const val MAX_CACHED_BUNDLES = 8
@@ -26,15 +27,13 @@ class ClientBundleHandler(private val context: PeriscopeGatewayContext) :
 
     private val cachedBundles = LruCache<String, ByteArray>(MAX_CACHED_BUNDLES)
 
-    override fun respond(request: RequestContext, response: HttpServletResponse) {
+    override fun respond(
+        request: RequestContext,
+        response: HttpServletResponse,
+        session: InternalSession,
+    ) {
+        val projectName = session.projectName
         logger.trace("Client bundle request: $request")
-
-        val projectName =
-            request.getParameter("project_name")
-                ?: return response.sendError(
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    "Missing project name.",
-                )
 
         val hash =
             request.getParameter("hash")
