@@ -49,7 +49,26 @@ const missing: { value: { text: string } } = undefined as never
 export default defineComponent({ description: missing.value.text, render: () => null })
 `
 
+const faulty = `export const label: string = (undefined as never as { text: string }).text
+`
+
+const usesFaulty = `import { defineComponent } from 'system:periscope'
+import { label } from './faulty'
+export default defineComponent({ description: label, render: () => null })
+`
+
+const cyclic = `import { defineComponent, prop } from 'system:periscope'
+const loop: { self?: unknown } = {}
+loop.self = loop
+export default defineComponent({
+  props: { settings: prop.object({}).default(loop as never) },
+  render: () => null,
+})
+`
+
 const kinds: Record<string, ResourceKind> = {
+  'equipment/usesFaulty': 'component',
+  'equipment/cyclic': 'component',
   'equipment/styles': 'css',
   'equipment/pump': 'component',
   'equipment/valve': 'component',
@@ -135,6 +154,43 @@ describe('Components', () => {
       expect(result.components).toHaveLength(2)
       expect(result.failures).toEqual([
         { path: 'equipment/broken', message: expect.stringContaining('value') },
+      ])
+    })
+
+    it('fails a component whose import failed, naming the import', async () => {
+      await setProject({
+        ...project,
+        'equipment/faulty': faulty,
+        'equipment/usesFaulty': usesFaulty,
+      })
+
+      const result = await describeAll()
+
+      expect(getPaths(result)).not.toContain('equipment/usesFaulty')
+      expect(result.failures).toEqual(
+        expect.arrayContaining([
+          {
+            path: 'equipment/usesFaulty',
+            message: expect.stringContaining(
+              "'equipment/faulty' failed to load"
+            ),
+          },
+          { path: 'equipment/faulty', message: expect.any(String) },
+        ])
+      )
+    })
+
+    it('fails only the component whose description cannot be sent', async () => {
+      await setProject({ ...project, 'equipment/cyclic': cyclic })
+
+      const result = await describeAll()
+
+      expect(result.components).toHaveLength(2)
+      expect(result.failures).toEqual([
+        {
+          path: 'equipment/cyclic',
+          message: expect.stringContaining('circular'),
+        },
       ])
     })
 
