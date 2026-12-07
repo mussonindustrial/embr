@@ -3,7 +3,7 @@ package com.mussonindustrial.ignition.embr.periscope.resources
 import com.inductiveautomation.ignition.common.project.resource.ProjectResource
 import com.inductiveautomation.ignition.common.project.resource.ProjectResourceBuilder
 import com.inductiveautomation.ignition.common.util.fromJson
-import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Compiler
+import com.mussonindustrial.ignition.embr.periscope.PeriscopeGson
 
 sealed interface CompiledResource {
 
@@ -20,18 +20,17 @@ sealed interface CompiledResource {
     data class FileLocations(val source: String, val compiled: String) {
         companion object {
             const val DATA_KEY = "files"
-            val gson = Compiler.gson
 
             fun fromResource(resource: ProjectResource): FileLocations {
                 val json = resource.getAttribute(DATA_KEY).orElse(null)
                 if (json == null)
                     throw IllegalArgumentException("Malformed resource, no file locations found.")
-                return gson.fromJson<FileLocations>(json)
+                return PeriscopeGson.fromJson<FileLocations>(json)
             }
         }
 
         fun accept(builder: ProjectResourceBuilder) {
-            builder.putAttribute(DATA_KEY, gson.toJsonTree(this))
+            builder.putAttribute(DATA_KEY, PeriscopeGson.toJsonTree(this))
         }
     }
 
@@ -57,15 +56,16 @@ sealed interface CompiledResource {
     data class CompilerMetadata(val version: String) {
         companion object {
             const val DATA_KEY = "compiler"
-            val gson = Compiler.gson
             val EMPTY = CompilerMetadata("")
 
             fun fromResource(resource: ProjectResource): CompilerMetadata =
-                gson.fromJson<CompilerMetadata>(resource.getAttribute(DATA_KEY).orElse(null))
+                PeriscopeGson.fromJson<CompilerMetadata>(
+                    resource.getAttribute(DATA_KEY).orElse(null),
+                )
         }
 
         fun accept(builder: ProjectResourceBuilder) {
-            builder.putAttribute(DATA_KEY, gson.toJsonTree(this))
+            builder.putAttribute(DATA_KEY, PeriscopeGson.toJsonTree(this))
         }
     }
 }

@@ -3,7 +3,7 @@ package com.mussonindustrial.ignition.embr.periscope.resources
 import com.inductiveautomation.ignition.common.project.resource.ProjectResource
 import com.inductiveautomation.ignition.common.project.resource.ProjectResourceBuilder
 import com.inductiveautomation.ignition.common.util.fromJson
-import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Compiler
+import com.mussonindustrial.ignition.embr.periscope.PeriscopeGson
 
 data class ComponentAttributes(
     val id: String = "",
@@ -14,12 +14,11 @@ data class ComponentAttributes(
     companion object {
         const val DATA_KEY = "component"
         val EMPTY = ComponentAttributes()
-        private val gson = Compiler.gson
         private val VALID_ID = Regex("""^[A-Za-z0-9][A-Za-z0-9.-]*$""")
 
         fun fromResource(resource: ProjectResource): ComponentAttributes {
             val json = resource.getAttribute(DATA_KEY).orElse(null) ?: return EMPTY
-            return gson.fromJson<ComponentAttributes>(json)
+            return PeriscopeGson.fromJson<ComponentAttributes>(json)
         }
 
         fun isValidId(id: String): Boolean {
@@ -37,6 +36,6 @@ data class ComponentAttributes(
         get() = palettePath.split('/').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun accept(builder: ProjectResourceBuilder) {
-        builder.putAttribute(DATA_KEY, gson.toJsonTree(this))
+        builder.putAttribute(DATA_KEY, PeriscopeGson.toJsonTree(this))
     }
 }
