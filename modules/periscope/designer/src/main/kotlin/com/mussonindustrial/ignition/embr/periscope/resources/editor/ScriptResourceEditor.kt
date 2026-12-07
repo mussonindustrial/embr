@@ -31,7 +31,8 @@ abstract class ScriptResourceEditor<T : ClientResource>(
     override val compiler: Compiler
         get() = PeriscopeDesignerContext.instance.typeScriptCompiler
 
-    override val virtualFileType = ".tsx"
+    override val virtualFileType: String
+        get() = ".tsx"
 
     override val syntaxStyle: String
         get() = SyntaxConstants.SYNTAX_STYLE_TYPESCRIPT
@@ -56,7 +57,7 @@ abstract class ScriptResourceEditor<T : ClientResource>(
     }
 
     override fun init(resource: T) {
-        onClosed()
+        uninstallLanguage()
         super.init(resource)
 
         language =
@@ -80,6 +81,10 @@ abstract class ScriptResourceEditor<T : ClientResource>(
     }
 
     override fun onClosed() {
+        uninstallLanguage()
+    }
+
+    private fun uninstallLanguage() {
         if (::language.isInitialized) {
             language.uninstall()
         }
