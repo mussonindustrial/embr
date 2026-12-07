@@ -1,5 +1,6 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language
 
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Color
 import javax.swing.UIManager
 
@@ -28,7 +29,7 @@ object Html {
     }
 
     private fun withLinkColor(html: String, foreground: Color): String {
-        val link = hex(blend(foreground, LINK_TINT))
+        val link = hex(blend(foreground, PeriscopeColors.LINK))
         return html.replace("<a ", "<a style='color: $link' ")
     }
 
@@ -50,6 +51,4 @@ object Html {
     private fun color(key: String): Color {
         return UIManager.getColor(key) ?: Color.BLACK
     }
-
-    private val LINK_TINT = Color(0x3B, 0x8E, 0xEA)
 }

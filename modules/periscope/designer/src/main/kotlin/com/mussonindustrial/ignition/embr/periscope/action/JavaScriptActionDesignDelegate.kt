@@ -20,7 +20,7 @@ import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageEditorHost
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageFeatures
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage
-import java.awt.Color
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Dimension
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.BorderFactory
@@ -136,8 +136,8 @@ class JavaScriptActionDesignDelegate :
                 JXHyperlink().apply {
                     text = name
                     setFocusPainted(false)
-                    unclickedColor = Color(0x7E29A3)
-                    clickedColor = Color(0x7E29A3)
+                    unclickedColor = PeriscopeColors.PURPLE
+                    clickedColor = PeriscopeColors.PURPLE
                     addActionListener {
                         textArea.replaceSelection(name)
                         textArea.requestFocusInWindow()
