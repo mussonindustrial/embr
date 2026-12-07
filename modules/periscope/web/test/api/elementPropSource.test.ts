@@ -68,6 +68,16 @@ describe('createElementPropSource', () => {
     expect(source.read()).toEqual({ count: 5 })
   })
 
+  it('tells its subscribers when it is asked to', () => {
+    const source = createSource({ count: 1 })
+    const listener = vi.fn()
+    source.subscribe(listener)
+
+    source.notify()
+
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
   it('stops telling a subscriber that has left', () => {
     const source = createSource({ count: 1 })
     const listener = vi.fn()

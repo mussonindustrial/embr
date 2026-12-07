@@ -5,6 +5,7 @@ type WrittenProps = Record<string, { base: unknown; value: unknown }>
 
 export type ElementPropSource = PropSource & {
   deliver(given: UnknownObject): void
+  notify(): void
 }
 
 function mergeWritten(given: UnknownObject, written: WrittenProps) {
@@ -30,6 +31,8 @@ export function createElementPropSource(): ElementPropSource {
     return merged
   }
 
+  const notify = () => listeners.forEach((listener) => listener())
+
   return {
     read,
     deliver(next) {
@@ -42,8 +45,9 @@ export function createElementPropSource(): ElementPropSource {
       const [name, next] = rootWrite(read(), path, value)
       written = { ...written, [name]: { base: given[name], value: next } }
       merged = undefined
-      listeners.forEach((listener) => listener())
+      notify()
     },
+    notify,
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
