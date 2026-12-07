@@ -11,12 +11,15 @@ import React, {
   Ref,
   useContext,
 } from 'react'
-import { useIsomorphicLayoutEffect, useMergedRef } from '@embr-js/utils'
+import {
+  joinClasses,
+  mergeProps,
+  useIsomorphicLayoutEffect,
+  useMergedRef,
+} from '@embr-js/utils'
 
 import type { ComponentContext } from './periscopeApi'
 import type { UnknownObject } from './types'
-
-type Handler = (...args: unknown[]) => unknown
 
 export type RootOptions = {
   className?: string
@@ -40,34 +43,6 @@ type RootElementProps = {
 }
 
 export const RootContext = createContext<RootHost | null>(null)
-
-export function joinClasses(...classes: unknown[]) {
-  return classes.filter(Boolean).join(' ') || undefined
-}
-
-function isHandler(name: string, value: unknown): value is Handler {
-  return /^on[A-Z]/.test(name) && typeof value === 'function'
-}
-
-export function mergeProps(
-  base: UnknownObject,
-  own: UnknownObject
-): UnknownObject {
-  const merged: UnknownObject = { ...base, ...own }
-
-  Object.entries(own).forEach(([name, handler]) => {
-    const inner = base[name]
-
-    if (isHandler(name, handler) && isHandler(name, inner)) {
-      merged[name] = (...args: unknown[]) => {
-        handler(...args)
-        inner(...args)
-      }
-    }
-  })
-
-  return merged
-}
 
 function onlyChild(children: ReactNode): ReactElement<UnknownObject> {
   const child = Children.only(children)

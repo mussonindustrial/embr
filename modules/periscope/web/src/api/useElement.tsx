@@ -8,7 +8,7 @@ import React, {
   useRef,
 } from 'react'
 
-import { replaceEqualDeep } from '@embr-js/utils'
+import { joinClasses, replaceEqualDeep } from '@embr-js/utils'
 
 import { ComponentReactContext, ElementSlot } from './context'
 import { detachedDelegate } from './delegateEvents'
@@ -21,7 +21,6 @@ import type {
   DefinedComponent,
   DefinedComponentEvent,
 } from './periscopeApi'
-import { joinClasses } from './Root'
 import type { UnknownObject } from './types'
 
 type Position = DefinedComponent['periscope']['position']

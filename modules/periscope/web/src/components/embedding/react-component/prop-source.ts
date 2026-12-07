@@ -1,59 +1,6 @@
 import { replaceEqualDeep } from '@embr-js/utils'
-import type { PropertyTree } from '@inductiveautomation/perspective-client'
 
-import {
-  DefinedComponent,
-  Listener,
-  PropSource,
-  rootWrite,
-  UnknownObject,
-} from '@/api'
-
-export function createTreePropSource(
-  tree: PropertyTree,
-  readProps: (tree: PropertyTree) => UnknownObject
-): PropSource {
-  const listeners = new Set<Listener>()
-  let props: UnknownObject = {}
-  let isCurrent = false
-  let unsubscribeFromTree = () => {}
-
-  const invalidate = () => {
-    isCurrent = false
-    listeners.forEach((listener) => listener())
-  }
-
-  return {
-    read() {
-      if (!isCurrent) {
-        props = replaceEqualDeep(props, readProps(tree))
-        isCurrent = listeners.size > 0
-      }
-
-      return props
-    },
-    write(path, value) {
-      tree.write(path, value)
-      invalidate()
-    },
-    subscribe(listener) {
-      if (listeners.size === 0) {
-        unsubscribeFromTree = tree.subscribe(invalidate)
-        isCurrent = false
-      }
-
-      listeners.add(listener)
-
-      return () => {
-        listeners.delete(listener)
-
-        if (listeners.size === 0) {
-          unsubscribeFromTree()
-        }
-      }
-    },
-  }
-}
+import { DefinedComponent, PropSource, rootWrite, UnknownObject } from '@/api'
 
 export function createComponentPropSource(
   component: DefinedComponent,
