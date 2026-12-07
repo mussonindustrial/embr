@@ -5,8 +5,8 @@ import com.inductiveautomation.ignition.common.resourcecollection.ResourcePath
 import com.inductiveautomation.ignition.designer.tabbedworkspace.TabbedResourceWorkspace
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
+import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Compiler
 import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Diagnostic
-import com.mussonindustrial.ignition.embr.periscope.resources.compiler.TypeScriptCompiler
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageEditorHost
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageFeatures
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.OtherFileEditor
@@ -28,7 +28,8 @@ abstract class ScriptResourceEditor<T : ClientResource>(
 
     abstract val scriptLanguage: ScriptLanguage
 
-    override val compiler = TypeScriptCompiler(PeriscopeDesignerContext.instance.bridge)
+    override val compiler: Compiler
+        get() = PeriscopeDesignerContext.instance.typeScriptCompiler
 
     override val virtualFileType = ".tsx"
 
