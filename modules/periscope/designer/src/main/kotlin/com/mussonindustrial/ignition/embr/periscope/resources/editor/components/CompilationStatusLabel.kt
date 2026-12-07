@@ -2,8 +2,7 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor.components
 
 import com.inductiveautomation.ignition.client.IgnitionLookAndFeel.Colors.DisabledForeground
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.CompilationStatusIcon.ShapeType
-import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.GREEN
-import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.RED
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Color
 import javax.swing.JLabel
 
@@ -20,11 +19,11 @@ class CompilationStatusLabel : JLabel() {
                 show(
                     "$count. Compilation failed. Errors must be resolved before saving.",
                     ShapeType.ERROR,
-                    RED,
+                    PeriscopeColors.RED,
                 )
             compiled == null -> show("Compiling...", ShapeType.DOT, DisabledForeground)
-            errors > 0 -> show(count, ShapeType.ERROR, RED)
-            else -> show("Ready", ShapeType.CHECK, GREEN)
+            errors > 0 -> show(count, ShapeType.ERROR, PeriscopeColors.RED)
+            else -> show("Ready", ShapeType.CHECK, PeriscopeColors.GREEN)
         }
     }
 

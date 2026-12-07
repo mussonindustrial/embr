@@ -5,7 +5,7 @@ import com.inductiveautomation.ignition.common.script.typing.TypeDescriptor
 import com.inductiveautomation.ignition.designer.gui.tools.ExtensionFunctionPanel
 import com.inductiveautomation.perspective.common.script.TypeDescriptors
 import com.mussonindustrial.ignition.embr.periscope.i18n
-import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource.Descriptor.DELEGATE_FACTORY
+import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.SimpleDocumentListener
 import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import java.awt.BorderLayout
@@ -18,9 +18,12 @@ class ComponentDelegatePanel(delegate: String, enabled: Boolean) : JPanel(Border
 
     companion object {
         private const val PARAMETER = "component"
-        private const val SIGNATURE = "def $DELEGATE_FACTORY($PARAMETER):\n"
+        private const val SIGNATURE = "def ${ComponentResource.DELEGATE_FACTORY}($PARAMETER):\n"
         private val SIGNATURE_LINE =
-            Regex("^def $DELEGATE_FACTORY\\($PARAMETER\\):[ \\t]*\\n", RegexOption.MULTILINE)
+            Regex(
+                "^def ${ComponentResource.DELEGATE_FACTORY}\\($PARAMETER\\):[ \\t]*\\n",
+                RegexOption.MULTILINE,
+            )
         private const val EMPTY_BODY = "\t"
         private const val NO_HEADER = ""
         private const val COMPONENT_TYPE = "/descriptors/delegate-component.json"
@@ -79,7 +82,7 @@ class ComponentDelegatePanel(delegate: String, enabled: Boolean) : JPanel(Border
     }
 
     private fun createDescriptor(): ExtensionFunctionDescriptor {
-        return ExtensionFunctionDescriptor.Builder(DELEGATE_FACTORY)
+        return ExtensionFunctionDescriptor.Builder(ComponentResource.DELEGATE_FACTORY)
             .description(i18n("component.delegate.desc"))
             .param(PARAMETER, i18n("component.delegate.param.component"), createComponentType())
             .build()
