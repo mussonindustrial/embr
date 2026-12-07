@@ -34,7 +34,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.swing.Icon
 import javax.swing.SwingUtilities.invokeLater
@@ -50,6 +52,7 @@ class ReactComponentRegistry(
         private const val THREAD_NAME = "embr-periscope-components"
         private const val SETTLE_WAIT_MS = 250L
         private const val RETRY_WAIT_MS = 2000L
+        private const val MAX_FAILED_LOADS = 3
         private const val EVALUATE_WAIT_SECONDS = 20L
         private const val ICON_SIZE = 16
     }
@@ -89,10 +92,18 @@ class ReactComponentRegistry(
             }
         }
 
-    private val workspaceListener: (String) -> Unit = { scheduleLoad(SETTLE_WAIT_MS) }
+    private val workspaceListener: (String) -> Unit = { path ->
+        val isEdit = path != TypeScriptWorkspace.ALL_PATHS
+        if (isEdit) {
+            failedLoads.set(0)
+        }
+        scheduleLoad(SETTLE_WAIT_MS)
+    }
 
     private val stopped = AtomicBoolean(false)
     private val scheduledLoad = AtomicReference<ScheduledFuture<*>?>()
+    private val scheduledScan = AtomicReference<ScheduledFuture<*>?>()
+    private val failedLoads = AtomicInteger()
 
     private var loadedRevision: Int? = null
     private var reportedFailures: List<ComponentFailure>? = null
@@ -141,10 +152,11 @@ class ReactComponentRegistry(
     }
 
     private fun scheduleUsedComponentIds() {
-        schedule(::loadUsedComponentIds, 0)
+        scheduledScan.getAndSet(schedule(::loadUsedComponentIds, SETTLE_WAIT_MS))?.cancel(false)
     }
 
     private fun resourcesChanged() {
+        failedLoads.set(0)
         scheduleUsedComponentIds()
         scheduleLoad(SETTLE_WAIT_MS)
     }
@@ -172,11 +184,16 @@ class ReactComponentRegistry(
     }
 
     private fun loadComponents() {
-        val result = describeComponents()
-        if (result == null) {
-            scheduleLoad(RETRY_WAIT_MS)
+        if (failedLoads.get() >= MAX_FAILED_LOADS) {
             return
         }
+
+        val result = describeComponents()
+        if (result == null) {
+            retryOrWaitForChange()
+            return
+        }
+        failedLoads.set(0)
 
         result.components?.let {
             definitions = it
@@ -270,8 +287,23 @@ class ReactComponentRegistry(
                 .get(EVALUATE_WAIT_SECONDS, TimeUnit.SECONDS)
         } catch (e: Exception) {
             logger.debug("Failed to describe components.", e)
+            val didNotAnswer = e is TimeoutException || e.cause is TimeoutException
+            if (didNotAnswer) {
+                failedLoads.set(MAX_FAILED_LOADS - 1)
+            }
             null
         }
+    }
+
+    private fun retryOrWaitForChange() {
+        if (failedLoads.incrementAndGet() < MAX_FAILED_LOADS) {
+            scheduleLoad(RETRY_WAIT_MS)
+            return
+        }
+
+        logger.warn(
+            "React Components failed to load. They load again when a client resource changes.",
+        )
     }
 
     private fun reportFailures(failures: List<ComponentFailure>) {

@@ -40,6 +40,23 @@ describe('dispatch()', () => {
     ).toThrow('The Designer bridge is not connected.')
   })
 
+  it('returns before the service method runs', async () => {
+    const replies: string[] = []
+    const done = new Promise<void>((resolve) =>
+      connect((id) => {
+        replies.push(id)
+        resolve()
+      })
+    )
+
+    dispatch('0', 'typescript.language', 'removeFile', '{"path":"missing"}')
+    const repliesOnReturn = [...replies]
+    await done
+
+    expect(repliesOnReturn).toEqual([])
+    expect(replies).toEqual(['0'])
+  })
+
   it('delivers each reply to the connected function by id', async () => {
     const replies: [string, boolean, string][] = []
     const done = new Promise<void>((resolve) =>

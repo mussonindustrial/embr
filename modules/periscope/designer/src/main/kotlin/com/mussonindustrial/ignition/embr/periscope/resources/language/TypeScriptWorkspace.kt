@@ -24,7 +24,7 @@ class TypeScriptWorkspace(
 ) {
 
     companion object {
-        private const val ALL_PATHS = ""
+        const val ALL_PATHS = ""
     }
 
     private val openFiles = ConcurrentHashMap<String, ResourceFile>()
@@ -54,6 +54,10 @@ class TypeScriptWorkspace(
 
     fun startup() {
         context.project?.addProjectResourceListener(listener)
+        loadService()
+    }
+
+    fun loadService() {
         CompletableFuture.runAsync {
             service.setTypings()
             service.setFiles(savedFiles())
