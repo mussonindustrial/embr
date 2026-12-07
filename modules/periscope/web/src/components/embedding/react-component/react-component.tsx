@@ -167,6 +167,12 @@ function ResolvedComponent({
   )
 }
 
+function useEqualDeep<T>(next: T): T {
+  const previous = useRef(next)
+  previous.current = replaceEqualDeep(previous.current, next)
+  return previous.current
+}
+
 function resolveComponent(id: string): ComponentType<ReactComponentViewProps> {
   return lazy(async () => {
     const store = await waitForClientResourceStore()
@@ -192,26 +198,26 @@ export function createReactComponent(id: string) {
   const Resolved = resolveComponent(id)
 
   return function ProjectViewComponent(props: PerspectiveProps) {
+    const currentProps = useEqualDeep<UnknownObject>(props.store.props.read())
+
     const transformed = useMemo(
       () =>
-        transformProps(props.props, [
+        transformProps(currentProps, [
           getScriptTransform(props, props.store),
         ]) as UnknownObject & { events?: ComponentEvents },
-      [props.props]
+      [currentProps]
     )
 
     useComponentEvents(props.store, transformed.events ?? {}, undefined)
 
-    const previousValues = useRef<UnknownObject>({})
-
-    const values = useMemo(() => {
-      const next: UnknownObject = { ...transformed }
-      delete next.events
-      delete next.style
-
-      previousValues.current = replaceEqualDeep(previousValues.current, next)
-      return previousValues.current
-    }, [transformed])
+    const values = useEqualDeep(
+      useMemo(() => {
+        const next: UnknownObject = { ...transformed }
+        delete next.events
+        delete next.style
+        return next
+      }, [transformed])
+    )
 
     return (
       <Suspense fallback={<div {...rootAttributes(props)} />}>
