@@ -5,7 +5,7 @@ import com.inductiveautomation.ignition.designer.tabbedworkspace.TabbedResourceW
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
 import com.mussonindustrial.ignition.embr.periscope.resources.CssModuleResource
-import com.mussonindustrial.ignition.embr.periscope.resources.compiler.CssModuleCompiler
+import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Compiler
 import com.mussonindustrial.ignition.embr.periscope.resources.language.Location
 import javax.swing.Icon
 import org.fife.ui.rsyntaxtextarea.SyntaxConstants
@@ -13,7 +13,8 @@ import org.fife.ui.rsyntaxtextarea.SyntaxConstants
 class CssModuleResourceEditor(workspace: TabbedResourceWorkspace, path: ResourcePath) :
     CompiledResourceEditor<CssModuleResource>(workspace, path) {
 
-    override val compiler = CssModuleCompiler(PeriscopeDesignerContext.instance.bridge)
+    override val compiler: Compiler
+        get() = PeriscopeDesignerContext.instance.cssModuleCompiler
 
     companion object {
         val factory = ResourceEditorFactory(::CssModuleResourceEditor)

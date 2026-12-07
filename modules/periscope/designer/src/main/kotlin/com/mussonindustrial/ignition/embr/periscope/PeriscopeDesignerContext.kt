@@ -31,6 +31,8 @@ import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import com.mussonindustrial.ignition.embr.periscope.resources.CssModuleResource
 import com.mussonindustrial.ignition.embr.periscope.resources.TypeScriptResource
 import com.mussonindustrial.ignition.embr.periscope.resources.asDesignerDescriptor
+import com.mussonindustrial.ignition.embr.periscope.resources.compiler.CssModuleCompiler
+import com.mussonindustrial.ignition.embr.periscope.resources.compiler.TypeScriptCompiler
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.ComponentResourceEditor
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.CssModuleResourceEditor
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.TypeScriptResourceEditor
@@ -39,6 +41,7 @@ import com.mussonindustrial.ignition.embr.periscope.resources.language.TypeScrip
 import com.teamdev.jxbrowser.engine.Engine
 import java.awt.AWTEvent
 import java.awt.Toolkit
+import java.util.prefs.Preferences
 
 class PeriscopeDesignerContext(val context: DesignerContext) :
     EmbrDesignerContext by EmbrDesignerContextImpl(context) {
@@ -51,6 +54,7 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
     val jxBrowserEngine: Engine
     val bridge: PeriscopeDesignerBridge
     val clientResourceManager = ClientResourceManager()
+    val preferences: Preferences = Preferences.userNodeForPackage(javaClass)
 
     init {
         instance = this
@@ -78,6 +82,9 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
         }
     }
 
+    val typeScriptCompiler = TypeScriptCompiler(bridge)
+    val cssModuleCompiler = CssModuleCompiler(bridge)
+
     val typeScriptWorkspace =
         TypeScriptWorkspace(
             context,
@@ -85,7 +92,7 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
             TypeScriptLanguageService(bridge),
         )
 
-    private val reactComponentRegistry =
+    val reactComponentRegistry =
         ReactComponentRegistry(
             context,
             perspectiveDesignerInterface,

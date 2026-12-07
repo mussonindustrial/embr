@@ -7,6 +7,7 @@ import com.inductiveautomation.ignition.common.jsonschema.JsonSchema
 import com.inductiveautomation.ignition.common.model.ApplicationScope
 import com.inductiveautomation.ignition.common.project.ChangeOperation
 import com.inductiveautomation.ignition.common.project.ProjectResourceListener
+import com.inductiveautomation.ignition.common.project.resource.ResourcePath
 import com.inductiveautomation.ignition.designer.model.DesignerContext
 import com.inductiveautomation.ignition.gateway.project.ResourceFilter
 import com.inductiveautomation.perspective.common.api.ComponentDescriptor
@@ -232,6 +233,24 @@ class ReactComponentRegistry(
 
     private fun findIcon(path: String): Icon? {
         return perspectiveIcons.find(path, ICON_SIZE)
+    }
+
+    fun findPalettePaths(except: ResourcePath): List<List<String>> {
+        return findOtherComponentAttributes(except)
+            .values
+            .map { it.paletteFolders }
+            .filter { it.isNotEmpty() }
+            .distinct()
+    }
+
+    fun findPathOfId(id: String, except: ResourcePath): String? {
+        return findOtherComponentAttributes(except).entries.find { it.value.id == id }?.key
+    }
+
+    private fun findOtherComponentAttributes(
+        except: ResourcePath,
+    ): Map<String, ComponentAttributes> {
+        return findComponentAttributes() - except.pathString
     }
 
     private fun findComponentAttributes(): Map<String, ComponentAttributes> {
