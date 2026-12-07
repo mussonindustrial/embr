@@ -4,9 +4,9 @@ import React, {
   ReactElement,
   ReactNode,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
+  useSyncExternalStore,
 } from 'react'
 import { useIsomorphicLayoutEffect } from '@embr-js/utils'
 
@@ -14,13 +14,10 @@ import { ComponentReactContext } from './context'
 import type { ComponentContext, DefinedComponent } from './periscopeApi'
 import { Root, RootContext, RootHost, RootOptions } from './Root'
 import type { UnknownObject } from './types'
-import { createPropStore, PropContext, useProp } from './useProp'
+import { PropContext, PropSource, useProp } from './useProp'
 
 export type ComponentHost = {
-  props: {
-    values: UnknownObject
-    write(path: string, value: unknown): void
-  }
+  props: PropSource
   root: {
     attributes(options: RootOptions): object
     attributesKey: string
@@ -87,14 +84,8 @@ export function HostedComponent({
   latest.current = host
   const mountedRootCount = useRef(0)
 
-  const propStore = useMemo(
-    () =>
-      createPropStore((path, value) => latest.current.props.write(path, value)),
-    []
-  )
-
-  propStore.props = host.props.values
-  useEffect(() => propStore.notify())
+  const { read, subscribe } = host.props
+  const values = useSyncExternalStore(subscribe, read, read)
 
   const mount = useMemo(
     () => () => {
@@ -144,12 +135,12 @@ export function HostedComponent({
   )
 
   return (
-    <PropContext.Provider value={propStore}>
+    <PropContext.Provider value={host.props}>
       <ComponentReactContext.Provider value={context}>
         <RootContext.Provider value={rootHost}>
           <RenderedComponent
             component={component}
-            values={host.props.values}
+            values={values}
             context={context}
             mountedRootCount={mountedRootCount}
           />

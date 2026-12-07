@@ -5,11 +5,11 @@ import React, {
   useContext,
   useMemo,
   useRef,
-  useState,
 } from 'react'
 
 import { ComponentReactContext, ElementSlot } from './context'
 import { detachedDelegate } from './delegateEvents'
+import { createElementPropSource } from './elementPropSource'
 import { createAttributesKey, HostedComponent } from './HostedComponent'
 import type {
   Child,
@@ -20,9 +20,7 @@ import type {
 } from './periscopeApi'
 import { joinClasses } from './Root'
 import type { UnknownObject } from './types'
-import { replaceEqualDeep, rootWrite } from './useProp'
-
-type WrittenProps = Record<string, { base: unknown; value: unknown }>
+import { replaceEqualDeep } from './useProp'
 
 type Position = DefinedComponent['periscope']['position']
 
@@ -98,7 +96,6 @@ export function useElement(
   const { className, style, children: content, placed, ...givenProps } = props
   const { defaults, events, position } = component.periscope
   const outerContext = useContext(ComponentReactContext)
-  const [writtenProps, setWrittenProps] = useState<WrittenProps>({})
 
   const previousProps = useRef<UnknownObject>(givenProps)
   previousProps.current = replaceEqualDeep(previousProps.current, givenProps)
@@ -106,21 +103,13 @@ export function useElement(
 
   const silentEvents = useMemo(() => readSilentEvents(events), [events])
 
-  const mergedValues = useMemo(() => {
-    const next: UnknownObject = {
-      ...defaults,
-      ...silentEvents,
-      ...withoutUndefined(values),
-    }
+  const given = useMemo(
+    () => ({ ...defaults, ...silentEvents, ...withoutUndefined(values) }),
+    [values, defaults, silentEvents]
+  )
 
-    Object.entries(writtenProps).forEach(([name, written]) => {
-      if (Object.is(written.base, values[name])) {
-        next[name] = written.value
-      }
-    })
-
-    return next
-  }, [writtenProps, values, defaults, silentEvents])
+  const source = useMemo(createElementPropSource, [])
+  source.deliver(given)
 
   const children = useMemo(
     () => createChildren(position, content, placed),
@@ -131,17 +120,7 @@ export function useElement(
     <HostedComponent
       component={component}
       host={{
-        props: {
-          values: mergedValues,
-          write: (path, value) => {
-            const [name, written] = rootWrite(mergedValues, path, value)
-
-            setWrittenProps((before) => ({
-              ...before,
-              [name]: { base: values[name], value: written },
-            }))
-          },
-        },
+        props: source,
         root: {
           attributesKey: createAttributesKey(className, style),
           attributes: (options) => ({
