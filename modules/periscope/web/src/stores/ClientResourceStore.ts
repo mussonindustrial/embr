@@ -13,7 +13,6 @@ import {
 } from './clientBundle'
 import { routes } from './routes'
 
-const COMPONENT_RESOURCE_TYPE = 'component'
 const SYSTEM_PREFIX = 'system:'
 
 const PROTOCOL = {
@@ -173,14 +172,7 @@ export class ClientResourceStore {
     { path, component }: ClientResourceDefinition,
     module: ESModule | null
   ) {
-    if (module == null || component == null || component.id === '') {
-      return
-    }
-
-    if (this.components.has(component.id)) {
-      console.warn(
-        `Cannot register component '${component.id}' from '${path}', it is already defined.`
-      )
+    if (module == null || component == null) {
       return
     }
 
@@ -196,9 +188,9 @@ export class ClientResourceStore {
   private async preload() {
     const bundle = await this.bundle!
 
-    const components = bundle.manifest.resources
-      .filter((resource) => resource.type === COMPONENT_RESOURCE_TYPE)
-      .sort((a, b) => a.path.localeCompare(b.path))
+    const components = bundle.manifest.resources.filter(
+      (resource) => resource.component != null
+    )
 
     preloadModules(
       this.importedUrls(

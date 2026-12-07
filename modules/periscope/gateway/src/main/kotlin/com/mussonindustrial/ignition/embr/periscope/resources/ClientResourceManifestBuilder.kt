@@ -9,7 +9,9 @@ class ClientResourceManifestBuilder(private val clientResourceManager: ClientRes
     fun createManifest(snapshot: ClientResourceSnapshot): JsonObject {
         val resourcesArray =
             JsonArray().apply {
-                snapshot.resources.mapNotNull { createEntry(it) }.forEach { add(it) }
+                snapshot.resources
+                    .mapNotNull { createEntry(it, snapshot.componentOwners) }
+                    .forEach { add(it) }
             }
 
         return JsonObject().apply {
@@ -18,7 +20,7 @@ class ClientResourceManifestBuilder(private val clientResourceManager: ClientRes
         }
     }
 
-    private fun createEntry(resource: Resource): JsonObject? {
+    private fun createEntry(resource: Resource, componentOwners: Map<String, String>): JsonObject? {
         val clientResource = clientResourceManager.fromResource(resource) ?: return null
         val path = resource.resourcePath.pathString
         val imports = ClientResourceImports.find(path, clientResource.fileContents.compiled)
@@ -28,7 +30,10 @@ class ClientResourceManifestBuilder(private val clientResourceManager: ClientRes
             addProperty("type", clientResource.type.key)
             add("imports", createImports(imports))
             if (clientResource is ComponentResource) {
-                add("component", createComponent(clientResource.attributes))
+                val attributes = clientResource.attributes
+                if (componentOwners[attributes.id] == path) {
+                    add("component", createComponent(attributes))
+                }
             }
         }
     }
@@ -42,7 +47,7 @@ class ClientResourceManifestBuilder(private val clientResourceManager: ClientRes
 
     private fun createComponent(attributes: ComponentAttributes): JsonObject {
         return JsonObject().apply {
-            addProperty("id", attributes.id.takeIf { attributes.hasValidId }.orEmpty())
+            addProperty("id", attributes.id)
             addProperty("name", attributes.name)
         }
     }
