@@ -39,14 +39,22 @@ const RESOURCE_IMPORT = '@/'
 const RELATIVE_IMPORT = /^\.\.?\//
 const CSS_DECLARATION = '.d.ts'
 
-const placeholder: unknown = new Proxy(function () {}, {
+function isAwaited(key: string | symbol) {
+  return key === 'then'
+}
+
+function isPrinted(key: string | symbol) {
+  return key === Symbol.toPrimitive
+}
+
+const unavailableModule: unknown = new Proxy(function () {}, {
   get: (_target, key) => {
-    if (key === Symbol.toPrimitive) return () => ''
-    if (key === 'then') return undefined
-    return placeholder
+    if (isAwaited(key)) return undefined
+    if (isPrinted(key)) return () => ''
+    return unavailableModule
   },
-  apply: () => placeholder,
-  construct: () => placeholder as object,
+  apply: () => unavailableModule,
+  construct: () => unavailableModule as object,
 })
 
 const classNames = new Proxy(
@@ -89,7 +97,13 @@ function importModule(specifier: string): unknown {
   if (specifier === 'system:periscope') return api
 
   const path = findResourcePath(specifier)
-  return path == null ? placeholder : loadModule(path).module.exports
+  if (path == null) return unavailableModule
+
+  const imported = loadModule(path)
+  if (imported.error != null) {
+    throw new Error(`'${path}' failed to load: ${imported.error}`)
+  }
+  return imported.module.exports
 }
 
 function transpile(file: ProjectFile, fileName: string) {
@@ -135,7 +149,7 @@ function loadModule(path: string): LoadedModule {
   loadedModules.set(path, loaded)
 
   if (file == null) {
-    loaded.module.exports = placeholder as Module['exports']
+    loaded.module.exports = unavailableModule as Module['exports']
   } else if (fileName.endsWith(CSS_DECLARATION)) {
     loaded.module.exports = { __esModule: true, default: classNames }
   } else {
@@ -206,6 +220,10 @@ function readDescription(component: DefinedComponent) {
   return description
 }
 
+function toSerializable<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value))
+}
+
 function evaluateComponents(paths: string[]): Evaluation {
   const failures: ComponentFailure[] = []
 
@@ -215,7 +233,7 @@ function evaluateComponents(paths: string[]): Evaluation {
 
     try {
       const component = readComponent(loaded.module.exports)
-      return [{ ...readDescription(component), path }]
+      return [toSerializable({ ...readDescription(component), path })]
     } catch (error) {
       failures.push({ path, message: toMessage(error) })
       return []
