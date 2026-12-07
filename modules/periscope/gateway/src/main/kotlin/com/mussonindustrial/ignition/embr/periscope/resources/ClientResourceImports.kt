@@ -1,7 +1,6 @@
 package com.mussonindustrial.ignition.embr.periscope.resources
 
 import com.mussonindustrial.ignition.embr.periscope.js.ClientResourceImportRewriter
-import com.mussonindustrial.ignition.embr.periscope.js.ClientResourceImportRewriter.Companion.SYSTEM_PREFIX
 import com.mussonindustrial.ignition.embr.periscope.js.JavaScriptImportScanner
 
 class ClientResourceImports(val resources: List<String>, val modules: List<String>) {
@@ -27,7 +26,8 @@ class ClientResourceImports(val resources: List<String>, val modules: List<Strin
         }
 
         private fun isModule(specifier: String): Boolean {
-            return specifier.startsWith(SYSTEM_PREFIX) || PACKAGE_NAME.matches(specifier)
+            return specifier.startsWith(ClientResourceImportRewriter.SYSTEM_PREFIX) ||
+                PACKAGE_NAME.matches(specifier)
         }
     }
 }

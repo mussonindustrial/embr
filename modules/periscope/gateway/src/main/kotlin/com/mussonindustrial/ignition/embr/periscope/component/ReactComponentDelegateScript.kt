@@ -1,7 +1,7 @@
 package com.mussonindustrial.ignition.embr.periscope.component
 
 import com.inductiveautomation.ignition.common.script.ScriptManager
-import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource.Descriptor.DELEGATE_FACTORY
+import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import org.python.core.CompileMode
 import org.python.core.CompilerFlags
 import org.python.core.Py
@@ -18,8 +18,10 @@ class ReactComponentDelegateScript(val path: String, val source: String) {
         scriptManager.runCode(code, scope, scope)
 
         val factory =
-            scope.__finditem__(DELEGATE_FACTORY)
-                ?: error("The delegate of '$path' must define '$DELEGATE_FACTORY'.")
+            scope.__finditem__(ComponentResource.DELEGATE_FACTORY)
+                ?: error(
+                    "The delegate of '$path' must define '${ComponentResource.DELEGATE_FACTORY}'.",
+                )
         return scriptManager.runFunction(factory, component).takeUnless { it == Py.None }
     }
 }

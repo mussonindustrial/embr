@@ -6,7 +6,7 @@ import com.inductiveautomation.perspective.gateway.model.ComponentModel
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.perspective.gateway.model.threadContext
 import com.mussonindustrial.embr.perspective.gateway.model.withThreadContext
-import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource.Descriptor.DELEGATE_FACTORY
+import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import org.python.core.Py
 import org.python.core.PyObject
 
@@ -66,7 +66,7 @@ class ReactComponentDelegateInstance(
     }
 
     private fun create(script: ReactComponentDelegateScript): PyObject? {
-        return run(DELEGATE_FACTORY) { script.create(scriptManager, wrapper) }
+        return run(ComponentResource.DELEGATE_FACTORY) { script.create(scriptManager, wrapper) }
     }
 
     private fun <T> run(name: String, block: () -> T): T? {

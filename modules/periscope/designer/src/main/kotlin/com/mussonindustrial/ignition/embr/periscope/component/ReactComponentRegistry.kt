@@ -18,8 +18,6 @@ import com.inductiveautomation.perspective.designer.api.PerspectiveDesignerInter
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.common.reflect.getSuperPrivateProperty
 import com.mussonindustrial.embr.perspective.designer.icons.PerspectiveIcons
-import com.mussonindustrial.ignition.embr.periscope.component.ReactComponents.VIEWS
-import com.mussonindustrial.ignition.embr.periscope.component.ReactComponents.VIEW_FILE
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
@@ -83,7 +81,10 @@ class ReactComponentRegistry(
             }
 
             override fun getResourceFilter(): ResourceFilter {
-                return ResourceFilter(ApplicationScope.ALL, listOf(VIEWS, ClientResource.type))
+                return ResourceFilter(
+                    ApplicationScope.ALL,
+                    listOf(ReactComponents.VIEWS, ClientResource.type),
+                )
             }
         }
 
@@ -160,10 +161,10 @@ class ReactComponentRegistry(
     }
 
     private fun findUsedComponentIds(): Set<String> {
-        val views = context.project?.getResourcesOfType(VIEWS).orEmpty()
+        val views = context.project?.getResourcesOfType(ReactComponents.VIEWS).orEmpty()
         return views
             .flatMap { view ->
-                val viewJson = view.getData(VIEW_FILE)?.decodeToString().orEmpty()
+                val viewJson = view.getData(ReactComponents.VIEW_FILE)?.decodeToString().orEmpty()
                 ReactComponents.findUsedComponents(viewJson)
             }
             .toSet()

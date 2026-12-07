@@ -2,7 +2,7 @@ package com.mussonindustrial.ignition.embr.periscope.component
 
 import com.inductiveautomation.ignition.client.icons.InteractiveIcon
 import com.inductiveautomation.ignition.client.icons.VectorIcons
-import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.ORANGE
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Color
 import java.awt.Component
 import javax.swing.Icon
@@ -69,7 +69,7 @@ class PaletteCellRenderer : DefaultTreeCellRenderer() {
             )
 
         if (diagnostics.isNotEmpty() && !selected) {
-            foreground = ORANGE
+            foreground = PeriscopeColors.ORANGE
         }
     }
 

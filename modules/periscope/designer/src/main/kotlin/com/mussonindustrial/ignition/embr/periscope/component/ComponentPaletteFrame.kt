@@ -11,7 +11,7 @@ import com.jidesoft.docking.DockableFrame
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceWorkspace
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor.Companion.menuItem
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Toolkit
@@ -193,17 +193,23 @@ class ComponentPaletteFrame(
 
         JPopupMenu()
             .apply {
-                add(menuItem(i18n("palette.open-definition"), null) { openDefinition(info) })
-                add(menuItem(i18n("palette.copy-type"), null) { copyType(info) })
+                add(
+                    ScriptEditor.menuItem(i18n("palette.open-definition"), null) {
+                        openDefinition(info)
+                    },
+                )
+                add(ScriptEditor.menuItem(i18n("palette.copy-type"), null) { copyType(info) })
                 addSeparator()
-                add(menuItem(i18n(pinKey), null) { history.togglePin(info.id) })
+                add(ScriptEditor.menuItem(i18n(pinKey), null) { history.togglePin(info.id) })
             }
             .show(tree, e.x, e.y)
     }
 
     private fun showRecentPopup(e: MouseEvent) {
         JPopupMenu()
-            .apply { add(menuItem(i18n("palette.clear-recent"), null, history::clearRecent)) }
+            .apply {
+                add(ScriptEditor.menuItem(i18n("palette.clear-recent"), null, history::clearRecent))
+            }
             .show(tree, e.x, e.y)
     }
 
