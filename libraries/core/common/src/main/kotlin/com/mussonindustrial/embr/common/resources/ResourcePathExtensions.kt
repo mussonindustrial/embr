@@ -1,4 +1,4 @@
-package com.mussonindustrial.ignition.embr.periscope.resources
+package com.mussonindustrial.embr.common.resources
 
 import com.inductiveautomation.ignition.common.resourcecollection.ResourcePath
 

@@ -1,27 +1,24 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language
 
+import com.mussonindustrial.embr.designer.gui.Html
 import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Color
 import javax.swing.UIManager
 
-object Html {
-    fun escape(text: String): String {
-        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    }
-
+object DocumentationHtml {
     fun tooltip(problems: List<String>, signature: String?, documentation: String): String {
-        val problemsHtml = problems.joinToString("") { "<p>${escape(it)}</p>" }
+        val problemsHtml = problems.joinToString("") { "<p>${Html.escape(it)}</p>" }
         val separator = if (problems.isNotEmpty() && signature != null) "<hr>" else ""
         val foreground = color("ToolTip.foreground")
         val info = signature?.let { content(it, documentation, foreground) } ?: ""
-        val style = "body { color: ${hex(foreground)}; width: 300px; }"
+        val style = "body { color: ${Html.hex(foreground)}; width: 300px; }"
         return "<html><style>$style</style><body>$problemsHtml$separator$info</body></html>"
     }
 
     fun description(signature: String, documentation: String): String {
         val foreground = color("EditorPane.foreground")
         val content = content(signature, documentation, foreground)
-        return "<html><body style='color: ${hex(foreground)}'>$content</body></html>"
+        return "<html><body style='color: ${Html.hex(foreground)}'>$content</body></html>"
     }
 
     private fun content(signature: String, documentation: String, foreground: Color): String {
@@ -29,7 +26,7 @@ object Html {
     }
 
     private fun withLinkColor(html: String, foreground: Color): String {
-        val link = hex(blend(foreground, PeriscopeColors.LINK))
+        val link = Html.hex(blend(foreground, PeriscopeColors.LINK))
         return html.replace("<a ", "<a style='color: $link' ")
     }
 
@@ -38,14 +35,10 @@ object Html {
     }
 
     private fun lines(text: String): String {
-        return escape(text).lines().joinToString("<br>") { line ->
+        return Html.escape(text).lines().joinToString("<br>") { line ->
             val indent = line.takeWhile { it == ' ' }.length
             "&#160;".repeat(indent) + line.drop(indent)
         }
-    }
-
-    fun hex(color: Color): String {
-        return "#%02x%02x%02x".format(color.red, color.green, color.blue)
     }
 
     private fun color(key: String): Color {

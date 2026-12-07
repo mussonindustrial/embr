@@ -5,10 +5,10 @@ import com.inductiveautomation.ignition.common.gson.JsonElement
 import com.inductiveautomation.ignition.common.gson.JsonPrimitive
 import com.inductiveautomation.ignition.common.jsonschema.JsonSchema
 import com.inductiveautomation.perspective.designer.api.SuggestionSource
+import com.mussonindustrial.embr.common.resources.pathString
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.TypeScriptResource
-import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import java.util.concurrent.CompletableFuture
 
 class TypeScriptResourceSuggestionSource(private val context: PeriscopeDesignerContext) :

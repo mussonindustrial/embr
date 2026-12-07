@@ -2,7 +2,7 @@ package com.mussonindustrial.ignition.embr.periscope.component
 
 import com.inductiveautomation.ignition.client.icons.InteractiveIcon
 import com.inductiveautomation.ignition.client.icons.VectorIcons
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
+import com.mussonindustrial.embr.designer.gui.Html
 import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Color
 import java.awt.Component

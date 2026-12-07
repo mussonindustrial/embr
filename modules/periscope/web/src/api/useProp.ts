@@ -5,6 +5,8 @@ import {
   useSyncExternalStore,
 } from 'react'
 
+import { getIn, setIn, toPath } from '@embr-js/utils'
+
 import type { UnknownObject } from './types'
 
 export type Listener = () => void
@@ -17,48 +19,7 @@ export type PropSource = {
 
 export type PropSetter<T> = (value: T) => void
 
-const INDEX = /^\d+$/
-
 export const PropContext = createContext<PropSource | null>(null)
-
-function toPath(path: string) {
-  return path.split(/[.[\]]+/).filter(Boolean)
-}
-
-export function getIn(source: unknown, path: string): unknown {
-  return toPath(path).reduce<unknown>(
-    (value, key) => (value == null ? undefined : (value as UnknownObject)[key]),
-    source
-  )
-}
-
-function containerFor(source: unknown, key: string): UnknownObject {
-  if (Array.isArray(source)) {
-    return [...source] as never
-  }
-
-  if (source != null && typeof source === 'object') {
-    return { ...source } as UnknownObject
-  }
-
-  return (INDEX.test(key) ? [] : {}) as UnknownObject
-}
-
-export function setIn(
-  source: unknown,
-  keys: string[],
-  value: unknown
-): unknown {
-  if (keys.length === 0) {
-    return value
-  }
-
-  const [key, ...rest] = keys
-  const copy = containerFor(source, key)
-
-  copy[key] = setIn(copy[key], rest, value)
-  return copy
-}
 
 export function rootWrite(
   base: UnknownObject,
@@ -67,49 +28,6 @@ export function rootWrite(
 ): [name: string, value: unknown] {
   const [name, ...rest] = toPath(path)
   return [name, setIn(base[name], rest, value)]
-}
-
-export function replaceEqualDeep<T>(previous: unknown, next: T): T {
-  if (Object.is(previous, next)) {
-    return next
-  }
-
-  if (
-    typeof previous !== 'object' ||
-    typeof next !== 'object' ||
-    previous == null ||
-    next == null
-  ) {
-    return next
-  }
-
-  if (previous instanceof Date || next instanceof Date) {
-    const isSame =
-      previous instanceof Date &&
-      next instanceof Date &&
-      previous.getTime() === next.getTime()
-    return isSame ? (previous as T) : next
-  }
-
-  if (Array.isArray(previous) !== Array.isArray(next)) {
-    return next
-  }
-
-  const before = previous as UnknownObject
-  const after = next as UnknownObject
-  const keys = Object.keys(after)
-  const result = (Array.isArray(next) ? [] : {}) as UnknownObject
-  let isSame = Object.keys(before).length === keys.length
-
-  keys.forEach((key) => {
-    result[key] = replaceEqualDeep(before[key], after[key])
-
-    if (result[key] !== before[key]) {
-      isSame = false
-    }
-  })
-
-  return (isSame ? previous : result) as T
 }
 
 export function useProp<T = unknown>(path: string): [T, PropSetter<T>] {

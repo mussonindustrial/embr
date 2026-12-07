@@ -13,11 +13,11 @@ import com.inductiveautomation.perspective.designer.api.ActionConfigPanel
 import com.inductiveautomation.perspective.designer.api.ActionDesignDelegate
 import com.inductiveautomation.perspective.designer.api.ActionEditContext
 import com.jidesoft.pane.CollapsiblePane
+import com.mussonindustrial.embr.designer.gui.Html
 import com.mussonindustrial.ignition.embr.periscope.Meta
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Diagnostic
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageEditorHost
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageFeatures
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage

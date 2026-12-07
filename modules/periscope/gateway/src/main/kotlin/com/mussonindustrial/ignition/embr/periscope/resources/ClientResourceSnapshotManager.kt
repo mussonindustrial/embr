@@ -11,6 +11,7 @@ import com.inductiveautomation.ignition.gateway.project.ProjectManager
 import com.inductiveautomation.ignition.gateway.resourcecollection.ResourceCollectionLifecycle
 import com.inductiveautomation.ignition.gateway.resourcecollection.ResourceCollectionLifecycleFactory
 import com.mussonindustrial.embr.common.logging.getLoggerEx
+import com.mussonindustrial.embr.common.resources.pathString
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentDelegateScript
 import com.mussonindustrial.ignition.embr.periscope.utils.getClientResourceHash
 import java.util.concurrent.ConcurrentHashMap
