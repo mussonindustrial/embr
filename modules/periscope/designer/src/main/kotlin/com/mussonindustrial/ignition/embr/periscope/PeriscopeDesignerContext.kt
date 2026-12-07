@@ -159,6 +159,7 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
 
     fun startupTypeScriptWorkspace() {
         typeScriptWorkspace.startup()
+        bridge.addReloadListener(typeScriptWorkspace::loadService)
     }
 
     fun shutdownTypeScriptWorkspace() {
