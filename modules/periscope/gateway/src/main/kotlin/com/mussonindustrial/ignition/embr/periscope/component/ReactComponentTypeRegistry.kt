@@ -18,7 +18,7 @@ import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import java.util.concurrent.ConcurrentHashMap
 
-class ReactComponentRegistry(
+class ReactComponentTypeRegistry(
     private val perspectiveContext: PerspectiveContext,
     projectManager: ProjectManager,
     private val delegateFactory: ComponentModelDelegateFactory,
