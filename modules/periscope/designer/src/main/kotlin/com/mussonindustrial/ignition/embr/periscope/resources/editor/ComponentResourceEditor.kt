@@ -5,6 +5,7 @@ import com.inductiveautomation.ignition.common.BundleUtil
 import com.inductiveautomation.ignition.common.resourcecollection.ResourcePath
 import com.inductiveautomation.ignition.designer.tabbedworkspace.TabbedResourceWorkspace
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentRegistry
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
@@ -14,7 +15,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.EditorTabs
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.WrappingLabel
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage
-import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import javax.swing.BorderFactory
 import javax.swing.Icon
 import javax.swing.JComponent
@@ -36,8 +36,8 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
     private lateinit var delegatePanel: ComponentDelegatePanel
     private lateinit var tabs: EditorTabs
 
-    private val otherComponents: OtherComponents
-        get() = OtherComponents(PeriscopeDesignerContext.instance.context, resourcePath)
+    private val reactComponentRegistry: ReactComponentRegistry
+        get() = PeriscopeDesignerContext.instance.reactComponentRegistry
 
     override val descriptor
         get() = ComponentResource
@@ -50,11 +50,7 @@ class ComponentResourceEditor(workspace: TabbedResourceWorkspace, path: Resource
 
     override fun createHeaderPanel(resource: ComponentResource): JComponent {
         attributesPanel =
-            ComponentAttributesPanel(
-                resource.attributes,
-                resourcePath.pathString.substringAfterLast('/'),
-                otherComponents,
-            )
+            ComponentAttributesPanel(resource.attributes, resourcePath, reactComponentRegistry)
         attributesPanel.changes.addListener { attributesChanged() }
         showTitleDetail(attributesPanel.attributes.id)
 

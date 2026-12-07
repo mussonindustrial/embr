@@ -1,17 +1,16 @@
 package com.mussonindustrial.ignition.embr.periscope.component
 
+import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
-import java.util.prefs.Preferences
 
 class PaletteHistory(project: String) {
 
     companion object {
         private const val MAX_RECENT = 8
         private const val MAX_PROJECT_LENGTH = 64
-        private val PREFERENCES =
-            Preferences.userNodeForPackage(PaletteHistory::class.java).node("palette")
     }
 
+    private val preferences = PeriscopeDesignerContext.instance.preferences.node("palette")
     private val project = project.take(MAX_PROJECT_LENGTH)
     private val pinnedKey = "pinned.${this.project}"
     private val recentKey = "recent.${this.project}"
@@ -42,11 +41,11 @@ class PaletteHistory(project: String) {
     }
 
     private fun read(key: String): List<String> {
-        return PREFERENCES.get(key, "").split('\n').filter { it.isNotEmpty() }
+        return preferences.get(key, "").split('\n').filter { it.isNotEmpty() }
     }
 
     private fun write(key: String, ids: List<String>) {
-        PREFERENCES.put(key, ids.joinToString("\n"))
+        preferences.put(key, ids.joinToString("\n"))
         changes.notifyChanged()
     }
 }

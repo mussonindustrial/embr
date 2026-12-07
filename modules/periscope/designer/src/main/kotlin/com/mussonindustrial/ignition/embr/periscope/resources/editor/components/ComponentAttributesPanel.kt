@@ -2,9 +2,10 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor.components
 
 import com.inductiveautomation.ignition.client.util.gui.HeaderLabel
 import com.inductiveautomation.ignition.client.util.gui.ValidatedTextField
+import com.inductiveautomation.ignition.common.resourcecollection.ResourcePath
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentRegistry
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttributes
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.OtherComponents
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.SimpleDocumentListener
 import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import javax.swing.JCheckBox
@@ -14,13 +15,14 @@ import net.miginfocom.swing.MigLayout
 
 class ComponentAttributesPanel(
     private val saved: ComponentAttributes,
-    resourceName: String,
-    private val otherComponents: OtherComponents,
+    private val resourcePath: ResourcePath,
+    private val reactComponentRegistry: ReactComponentRegistry,
 ) : JPanel(MigLayout("ins 12, fillx", "[grow 50, fill]16[grow 50, fill]")) {
 
     private val idField = JTextField(saved.id)
     private val nameField = JTextField(saved.name)
-    private val palettePathField = PalettePathField(otherComponents.palettePaths, saved.palettePath)
+    private val palettePathField =
+        PalettePathField(reactComponentRegistry.findPalettePaths(resourcePath), saved.palettePath)
     private val hiddenBox = JCheckBox(i18n("component.hidden"), saved.hidden)
 
     private val validatedIdField =
@@ -49,7 +51,7 @@ class ComponentAttributesPanel(
     init {
         idField.toolTipText = i18n("component.id.tooltip")
         nameField.toolTipText = i18n("component.name.tooltip")
-        nameField.putClientProperty("JTextField.placeholderText", resourceName)
+        nameField.putClientProperty("JTextField.placeholderText", resourcePath.name)
         palettePathField.toolTipText = i18n("component.palette-path.tooltip")
         hiddenBox.toolTipText = i18n("component.hidden.tooltip")
 
@@ -77,7 +79,7 @@ class ComponentAttributesPanel(
             return i18n("component.error.invalidId", id)
         }
 
-        val duplicate = otherComponents.findPathOfId(id) ?: return null
+        val duplicate = reactComponentRegistry.findPathOfId(id, resourcePath) ?: return null
         return i18n("component.error.existingId", id, duplicate)
     }
 }
