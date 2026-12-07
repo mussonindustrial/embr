@@ -1,5 +1,6 @@
 package com.mussonindustrial.ignition.embr.periscope
 
+import com.inductiveautomation.ignition.client.gateway_interface.GatewayConnectionManager
 import com.inductiveautomation.ignition.designer.model.DesignerContext
 import com.inductiveautomation.perspective.designer.DesignerHook
 import com.inductiveautomation.perspective.designer.PerspectiveNavNode
@@ -10,6 +11,7 @@ import com.mussonindustrial.embr.designer.EmbrDesignerContextImpl
 import com.mussonindustrial.embr.perspective.designer.component.asDesignerComponent
 import com.mussonindustrial.embr.perspective.designer.component.registerComponent
 import com.mussonindustrial.embr.perspective.designer.component.removeComponent
+import com.mussonindustrial.embr.perspective.designer.icons.PerspectiveIcons
 import com.mussonindustrial.ignition.embr.periscope.action.JavaScriptActionDesignDelegate
 import com.mussonindustrial.ignition.embr.periscope.component.ComponentIdSuggestionSource
 import com.mussonindustrial.ignition.embr.periscope.component.ComponentPaletteFrame
@@ -84,7 +86,12 @@ class PeriscopeDesignerContext(val context: DesignerContext) :
         )
 
     private val reactComponentRegistry =
-        ReactComponentRegistry(context, perspectiveDesignerInterface, typeScriptWorkspace)
+        ReactComponentRegistry(
+            context,
+            perspectiveDesignerInterface,
+            typeScriptWorkspace,
+            PerspectiveIcons(GatewayConnectionManager.getInstance()),
+        )
 
     private val components =
         listOf(
