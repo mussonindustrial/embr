@@ -22,7 +22,7 @@ import com.mussonindustrial.embr.perspective.gateway.session.PerspectiveSessionM
 import com.mussonindustrial.embr.servlets.ModuleServletManager
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentDefaultsManager
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentModelDelegate
-import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentRegistry
+import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentTypeRegistry
 import com.mussonindustrial.ignition.embr.periscope.component.embedding.*
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceChangeListener
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceManager
@@ -77,8 +77,8 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
 
     val clientResourceSnapshotManager =
         ClientResourceSnapshotManager(context.projectManager, clientRuntimeHash)
-    private val reactComponentRegistry =
-        ReactComponentRegistry(perspectiveContext, context.projectManager) {
+    private val reactComponentTypeRegistry =
+        ReactComponentTypeRegistry(perspectiveContext, context.projectManager) {
             ReactComponentModelDelegate(
                 it,
                 componentDefaultsManager,
@@ -89,7 +89,7 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
         listOf(
             ClientResourceChangeListener(sessionMonitor, context.projectManager),
             clientResourceSnapshotManager,
-            reactComponentRegistry,
+            reactComponentTypeRegistry,
         )
     private val viewLoaders = WeakHashMap<PageModel, ViewLoader>()
 
@@ -152,7 +152,7 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
     }
 
     fun removeReactComponents() {
-        reactComponentRegistry.clear()
+        reactComponentTypeRegistry.clear()
     }
 
     fun removeServlets() {
