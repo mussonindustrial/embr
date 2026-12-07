@@ -10,18 +10,26 @@ import {
   layoutCallbackCreator,
 } from '@inductiveautomation/perspective-client'
 import { reaction } from 'mobx'
-import { assignRef, uniqueClasses, useForceUpdate } from '@embr-js/utils'
+import {
+  assignRef,
+  replaceEqualDeep,
+  uniqueClasses,
+  useForceUpdate,
+} from '@embr-js/utils'
+import {
+  getSelectedPaths,
+  isDesigning,
+  isPreviewing,
+} from '@embr-js/perspective-client'
 
 import {
   Child,
   ChildSlotProps,
   ComponentContext,
-  replaceEqualDeep,
   slotChildren,
   useComponent,
   UnknownObject,
 } from '@/api'
-import { isDesigning, isPreviewing, selectedPaths } from './designer-state'
 import { DROP_ZONE, PLACEHOLDER, SlotOptions, slotOptions } from './placement'
 import { onPreviewPosition, findPreviewPosition } from './position-previews'
 
@@ -217,14 +225,14 @@ export function useSelectedChild(children: Children): Child | undefined {
       return
     }
 
-    return reaction(() => selectedPaths().join('|'), refresh)
+    return reaction(() => getSelectedPaths().join('|'), refresh)
   }, [isWatching])
 
   if (!isWatching || isPreviewing()) {
     return undefined
   }
 
-  const selected = selectedPaths()
+  const selected = getSelectedPaths()
   const index = children.stores.findIndex((store) =>
     holdsSelection(store.path, selected)
   )

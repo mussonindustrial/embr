@@ -2,7 +2,7 @@ package com.mussonindustrial.ignition.embr.periscope.component
 
 import com.inductiveautomation.ignition.common.BundleUtil
 import com.jidesoft.grid.QuickFilterField
-import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
+import com.mussonindustrial.embr.designer.gui.ChangeNotifier
 
 class PaletteFilterField : QuickFilterField() {
 

@@ -4,10 +4,10 @@ import com.inductiveautomation.ignition.common.script.typing.ExtensionFunctionDe
 import com.inductiveautomation.ignition.common.script.typing.TypeDescriptor
 import com.inductiveautomation.ignition.designer.gui.tools.ExtensionFunctionPanel
 import com.inductiveautomation.perspective.common.script.TypeDescriptors
+import com.mussonindustrial.embr.designer.gui.ChangeNotifier
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.resources.ComponentResource
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.SimpleDocumentListener
-import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import java.awt.BorderLayout
 import java.awt.Container
 import javax.swing.JCheckBox

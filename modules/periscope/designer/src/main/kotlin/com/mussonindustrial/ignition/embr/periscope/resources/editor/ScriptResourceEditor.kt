@@ -3,6 +3,7 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor
 import com.inductiveautomation.ignition.client.util.gui.HeaderLabel
 import com.inductiveautomation.ignition.common.resourcecollection.ResourcePath
 import com.inductiveautomation.ignition.designer.tabbedworkspace.TabbedResourceWorkspace
+import com.mussonindustrial.embr.common.resources.pathString
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResource
 import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Compiler
@@ -15,7 +16,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ap
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation.OutlinePanel
 import com.mussonindustrial.ignition.embr.periscope.resources.language.FileEdits
 import com.mussonindustrial.ignition.embr.periscope.resources.language.Location
-import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import javax.swing.JComponent
 import javax.swing.JPanel
 import net.miginfocom.swing.MigLayout

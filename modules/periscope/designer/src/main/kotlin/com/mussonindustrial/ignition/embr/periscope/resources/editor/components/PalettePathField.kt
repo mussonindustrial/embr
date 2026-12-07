@@ -3,10 +3,10 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor.components
 import com.jidesoft.combobox.TreeComboBox
 import com.jidesoft.converter.ConverterContext
 import com.jidesoft.converter.ObjectConverter
+import com.mussonindustrial.embr.designer.gui.ChangeNotifier
 import com.mussonindustrial.ignition.embr.periscope.component.addChild
 import com.mussonindustrial.ignition.embr.periscope.component.childNodes
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.SimpleDocumentListener
-import com.mussonindustrial.ignition.embr.periscope.ui.ChangeNotifier
 import java.awt.Component
 import java.awt.Container
 import javax.swing.JTree

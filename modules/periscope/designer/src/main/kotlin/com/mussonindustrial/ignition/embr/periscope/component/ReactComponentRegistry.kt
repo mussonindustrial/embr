@@ -16,6 +16,7 @@ import com.inductiveautomation.perspective.designer.DesignerComponentRegistry
 import com.inductiveautomation.perspective.designer.api.PerspectiveDesignerInterface
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.common.reflect.getSuperPrivateProperty
+import com.mussonindustrial.embr.common.resources.pathString
 import com.mussonindustrial.embr.perspective.designer.icons.PerspectiveIcons
 import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
@@ -27,7 +28,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.language.Component
 import com.mussonindustrial.ignition.embr.periscope.resources.language.ComponentFailure
 import com.mussonindustrial.ignition.embr.periscope.resources.language.ComponentsResult
 import com.mussonindustrial.ignition.embr.periscope.resources.language.TypeScriptWorkspace
-import com.mussonindustrial.ignition.embr.periscope.resources.pathString
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledFuture
