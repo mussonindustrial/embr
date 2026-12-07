@@ -1,10 +1,11 @@
 package com.mussonindustrial.ignition.embr.periscope.component
 
+import com.inductiveautomation.ignition.client.icons.InteractiveIcon
 import com.inductiveautomation.ignition.client.icons.VectorIcons
-import com.mussonindustrial.ignition.embr.periscope.i18n
 import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors.ORANGE
 import java.awt.Color
 import java.awt.Component
+import javax.swing.Icon
 import javax.swing.JTree
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeCellRenderer
@@ -27,7 +28,7 @@ class PaletteCellRenderer : DefaultTreeCellRenderer() {
         when (item) {
             is PaletteHint -> renderHint(item, selected)
             is PaletteSection -> renderSection(item)
-            is PaletteVariant -> renderVariant(item)
+            is PaletteVariant -> renderVariant(item, selected)
             is ComponentInfo -> renderComponent(item, selected)
         }
         return this
@@ -48,9 +49,9 @@ class PaletteCellRenderer : DefaultTreeCellRenderer() {
         toolTipText = null
     }
 
-    private fun renderVariant(item: PaletteVariant) {
+    private fun renderVariant(item: PaletteVariant, selected: Boolean) {
         text = item.variant.name
-        icon = ComponentIcons.get(item.info.id)
+        icon = findIcon(item.info, selected)
         toolTipText =
             createTooltip(
                 listOfNotNull("${item.info.name} - ${item.variant.name}", item.variant.description),
@@ -58,9 +59,9 @@ class PaletteCellRenderer : DefaultTreeCellRenderer() {
     }
 
     private fun renderComponent(info: ComponentInfo, selected: Boolean) {
-        val diagnostics = readDiagnostics(info)
+        val diagnostics = info.diagnostics
         text = if (diagnostics.isEmpty()) info.name else "${info.name}  (!)"
-        icon = ComponentIcons.get(info.id)
+        icon = findIcon(info, selected)
 
         toolTipText =
             createTooltip(
@@ -72,16 +73,14 @@ class PaletteCellRenderer : DefaultTreeCellRenderer() {
         }
     }
 
-    private fun createTooltip(lines: List<String>): String {
-        return lines.joinToString("<br>", "<html>", "</html>")
+    private fun findIcon(info: ComponentInfo, selected: Boolean): Icon {
+        if (!selected) {
+            return info.icon
+        }
+        return (info.icon as? InteractiveIcon)?.selected ?: info.icon
     }
 
-    private fun readDiagnostics(info: ComponentInfo): List<String> {
-        val diagnostics = info.diagnostics.toMutableList()
-        val icon = info.definition.icon
-        if (icon != null && ComponentIcons.get(info.id).missing) {
-            diagnostics += i18n("palette.error.iconNotFound", icon)
-        }
-        return diagnostics
+    private fun createTooltip(lines: List<String>): String {
+        return lines.joinToString("<br>", "<html>", "</html>")
     }
 }

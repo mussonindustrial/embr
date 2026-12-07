@@ -16,6 +16,7 @@ import com.inductiveautomation.perspective.designer.DesignerComponentRegistry
 import com.inductiveautomation.perspective.designer.api.PerspectiveDesignerInterface
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.common.reflect.getSuperPrivateProperty
+import com.mussonindustrial.embr.perspective.designer.icons.PerspectiveIcons
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponents.VIEWS
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponents.VIEW_FILE
 import com.mussonindustrial.ignition.embr.periscope.i18n
@@ -42,6 +43,7 @@ class ReactComponentRegistry(
     private val context: DesignerContext,
     private val perspectiveDesignerInterface: PerspectiveDesignerInterface,
     private val workspace: TypeScriptWorkspace,
+    private val perspectiveIcons: PerspectiveIcons,
 ) {
 
     companion object {
@@ -49,6 +51,7 @@ class ReactComponentRegistry(
         private const val SETTLE_WAIT_MS = 250L
         private const val RETRY_WAIT_MS = 2000L
         private const val EVALUATE_WAIT_SECONDS = 20L
+        private const val ICON_SIZE = 16
     }
 
     private val logger = this.getLoggerEx()
@@ -84,7 +87,6 @@ class ReactComponentRegistry(
         }
 
     private val workspaceListener: (String) -> Unit = { scheduleLoad(SETTLE_WAIT_MS) }
-    private val iconListener = Runnable { context.frame.repaint() }
 
     private val stopped = AtomicBoolean(false)
     private val scheduledLoad = AtomicReference<ScheduledFuture<*>?>()
@@ -100,7 +102,6 @@ class ReactComponentRegistry(
         private set
 
     fun startup() {
-        ComponentIcons.addImageListener(iconListener)
         context.project?.addProjectResourceListener(resourceListener)
         scheduleUsedComponentIds()
 
@@ -115,7 +116,6 @@ class ReactComponentRegistry(
         executionManager.shutdown()
 
         invokeLater {
-            ComponentIcons.removeImageListener(iconListener)
             usedComponentIds = emptySet()
             updateComponents(emptyList())
         }
@@ -204,10 +204,12 @@ class ReactComponentRegistry(
         val firstPathsById = mutableMapOf<String, String>()
         return identified.map { (definition, attributes) ->
             val firstPath = firstPathsById.getOrPut(attributes.id) { definition.path }
+            val icon = definition.icon?.let(::findIcon)
             ComponentInfo(
                 attributes,
                 definition,
-                readDiagnostics(definition, attributes, firstPath),
+                icon ?: PeriscopeIcons.component,
+                readDiagnostics(definition, attributes, firstPath, icon),
             )
         }
     }
@@ -216,13 +218,20 @@ class ReactComponentRegistry(
         definition: ComponentDefinition,
         attributes: ComponentAttributes,
         firstPath: String,
+        icon: Icon?,
     ): List<String> {
-        val diagnostics = definition.diagnostics.orEmpty()
-        if (firstPath == definition.path) {
-            return diagnostics
+        val diagnostics = definition.diagnostics.orEmpty().toMutableList()
+        if (firstPath != definition.path) {
+            diagnostics += i18n("component.error.duplicateId", attributes.id, firstPath)
         }
+        if (definition.icon != null && icon == null) {
+            diagnostics += i18n("palette.error.iconNotFound", definition.icon)
+        }
+        return diagnostics
+    }
 
-        return diagnostics + i18n("component.error.duplicateId", attributes.id, firstPath)
+    private fun findIcon(path: String): Icon? {
+        return perspectiveIcons.find(path, ICON_SIZE)
     }
 
     private fun findComponentAttributes(): Map<String, ComponentAttributes> {
@@ -292,7 +301,6 @@ class ReactComponentRegistry(
         id: String,
         info: ComponentInfo?,
     ) {
-        ComponentIcons.get(id).show(info?.definition?.icon)
         try {
             registry.registerComponent(createDescriptor(id, info))
         } catch (e: Exception) {
@@ -345,7 +353,7 @@ class ReactComponentRegistry(
             )
         }
 
-        return IconComponentDescriptor(createDefinedDescriptor(info), ComponentIcons.get(id))
+        return IconComponentDescriptor(createDefinedDescriptor(info), info.icon)
     }
 
     private fun createDefinedDescriptor(info: ComponentInfo): ComponentDescriptor {
