@@ -3,6 +3,7 @@ import React, {
   ReactElement,
   ReactNode,
   useContext,
+  useEffect,
   useMemo,
   useRef,
 } from 'react'
@@ -110,6 +111,7 @@ export function useElement(
 
   const source = useMemo(createElementPropSource, [])
   source.deliver(given)
+  useEffect(() => source.notify(), [source, given])
 
   const children = useMemo(
     () => createChildren(position, content, placed),
