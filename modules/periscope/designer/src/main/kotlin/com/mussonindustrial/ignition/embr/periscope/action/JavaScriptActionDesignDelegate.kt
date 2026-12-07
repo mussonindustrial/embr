@@ -17,6 +17,7 @@ import com.mussonindustrial.ignition.embr.periscope.Meta
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Diagnostic
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageEditorHost
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageFeatures
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage
@@ -146,13 +147,16 @@ class JavaScriptActionDesignDelegate :
 
             add(link, "newline, width 20%")
             add(
-                AntialiasLabel("<html><code>(${type.substringAfterLast('.')})").apply {
+                AntialiasLabel("<html><code>(${Html.escape(type.substringAfterLast('.'))})").apply {
                     toolTipText = description ?: type
                 },
                 "sgx type, width 25%",
             )
             description?.let {
-                add(AntialiasLabel("<html>$it"), "sgx description, growx, gapright 3%")
+                add(
+                    AntialiasLabel("<html>${Html.escape(it)}"),
+                    "sgx description, growx, gapright 3%",
+                )
             }
         }
 

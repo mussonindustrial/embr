@@ -12,7 +12,6 @@ import com.inductiveautomation.ignition.common.resourcecollection.ResourcePath
 import com.inductiveautomation.ignition.designer.model.DesignerContext
 import com.inductiveautomation.perspective.common.api.ComponentDescriptor
 import com.inductiveautomation.perspective.common.api.ComponentEventDescriptor
-import com.inductiveautomation.perspective.common.api.ExtensionFunctionDescriptor
 import com.inductiveautomation.perspective.designer.DesignerComponentRegistry
 import com.inductiveautomation.perspective.designer.api.PerspectiveDesignerInterface
 import com.mussonindustrial.embr.common.logging.getLoggerEx
@@ -29,7 +28,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.language.Component
 import com.mussonindustrial.ignition.embr.periscope.resources.language.ComponentsResult
 import com.mussonindustrial.ignition.embr.periscope.resources.language.TypeScriptWorkspace
 import com.mussonindustrial.ignition.embr.periscope.resources.pathString
-import java.util.Optional
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledFuture
@@ -404,16 +402,9 @@ class ReactComponentRegistry(
 
     private fun createDescriptor(id: String, info: ComponentInfo?): ComponentDescriptor {
         if (info == null) {
-            return IconComponentDescriptor(
-                ReactComponents.createDescriptor(id),
-                PeriscopeIcons.unknownComponent,
-            )
+            return ReactComponents.createDescriptor(id, icon = PeriscopeIcons.unknownComponent)
         }
 
-        return IconComponentDescriptor(createDefinedDescriptor(info), info.icon)
-    }
-
-    private fun createDefinedDescriptor(info: ComponentInfo): ComponentDescriptor {
         val events =
             info.definition.events.orEmpty().map {
                 ComponentEventDescriptor(it.name, it.description.orEmpty(), parseSchema(it.schema))
@@ -426,36 +417,11 @@ class ReactComponentRegistry(
             info.definition.defaults,
             events,
             info.definition.position?.let(::parseSchema),
+            info.icon,
         )
     }
 
     private fun parseSchema(json: JsonObject): JsonSchema {
         return ReactComponents.createSchema(json.toString())
-    }
-
-    private class IconComponentDescriptor(
-        private val descriptor: ComponentDescriptor,
-        private val icon: Icon,
-    ) : ComponentDescriptor by descriptor {
-
-        override fun childPositionSchema(): JsonSchema? {
-            return descriptor.childPositionSchema()
-        }
-
-        override fun events(): Collection<ComponentEventDescriptor?> {
-            return descriptor.events()
-        }
-
-        override fun extensionFunctions(): Collection<ExtensionFunctionDescriptor?> {
-            return descriptor.extensionFunctions()
-        }
-
-        override fun getInitialProps(variantId: String?): JsonObject? {
-            return descriptor.getInitialProps(variantId)
-        }
-
-        override fun getIcon(): Optional<Icon> {
-            return Optional.of(icon)
-        }
     }
 }

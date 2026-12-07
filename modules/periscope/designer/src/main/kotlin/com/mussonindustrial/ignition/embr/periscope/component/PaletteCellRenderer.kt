@@ -2,6 +2,7 @@ package com.mussonindustrial.ignition.embr.periscope.component
 
 import com.inductiveautomation.ignition.client.icons.InteractiveIcon
 import com.inductiveautomation.ignition.client.icons.VectorIcons
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
 import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Color
 import java.awt.Component
@@ -81,6 +82,6 @@ class PaletteCellRenderer : DefaultTreeCellRenderer() {
     }
 
     private fun createTooltip(lines: List<String>): String {
-        return lines.joinToString("<br>", "<html>", "</html>")
+        return lines.joinToString("<br>", "<html>", "</html>") { Html.escape(it) }
     }
 }
