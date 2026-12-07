@@ -57,7 +57,10 @@ function importOrder(manifest: ResourceManifest, dependencies: Dependencies) {
   return { order, cyclic }
 }
 
-function addDependencies(paths: Set<string>, dependencies: Dependencies) {
+function addImportsSoEachResourceLoadsOnce(
+  paths: Set<string>,
+  dependencies: Dependencies
+) {
   const addImported = (path: string) => {
     dependencies(path).forEach((dependency) => {
       if (!paths.has(dependency)) {
@@ -120,20 +123,22 @@ export function moduleUrls(bundled: BundledModules): ModuleUrls {
   const dependencies = readDependencies(bundled.manifest)
   const { order, cyclic } = importOrder(bundled.manifest, dependencies)
 
-  const unbundled = new Set(cyclic)
+  const loadedByAddress = new Set(cyclic)
 
   order.forEach((path) => {
-    if (bundled.modules[path] == null) {
-      unbundled.add(path)
+    const isMissingFromBundle = bundled.modules[path] == null
+
+    if (isMissingFromBundle) {
+      loadedByAddress.add(path)
     }
   })
 
-  addDependencies(unbundled, dependencies)
+  addImportsSoEachResourceLoadsOnce(loadedByAddress, dependencies)
 
   const urls: ModuleUrls = new Map()
 
   order.forEach((path) => {
-    if (!unbundled.has(path)) {
+    if (!loadedByAddress.has(path)) {
       urls.set(path, blobUrl(bundled, path, urls))
     }
   })
