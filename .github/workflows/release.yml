@@ -37,7 +37,7 @@ jobs:
 
       - name: Create Release Pull Request
         id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           commit: '[ci] release v${{ needs.release-tag.outputs.VERSION }} branch'
           title: '(CI) Release v${{ needs.release-tag.outputs.VERSION }} Branch'
