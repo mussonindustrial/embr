@@ -1,6 +1,5 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language
 
-import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Diagnostic
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.completion.TypeScriptAutoCompletion
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.completion.TypeScriptCompletionProvider
@@ -13,8 +12,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.hi
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.hints.SignatureHelpPopup
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation.DefinitionLinkGenerator
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation.SymbolHighlighter
-import com.mussonindustrial.ignition.embr.periscope.resources.language.FileEdits
-import com.mussonindustrial.ignition.embr.periscope.resources.language.Location
 import com.mussonindustrial.ignition.embr.periscope.resources.language.TypeScriptWorkspace
 
 class LanguageFeatures(
@@ -22,17 +19,17 @@ class LanguageFeatures(
     private val editor: ScriptEditor,
     path: String,
     language: ScriptLanguage,
-    private val navigate: ((Location) -> Unit)? = null,
-    private val edit: ((FileEdits) -> Unit)? = null,
-    showDiagnostics: (List<Diagnostic>) -> Unit,
+    host: LanguageEditorHost,
+    otherFiles: OtherFileEditor? = null,
 ) {
     private val textArea = editor.textArea
     val session = LanguageSession(workspace, path, textArea, language)
+    private val navigator = LanguageNavigator(session, editor, otherFiles)
 
     private val autoCompletion = TypeScriptAutoCompletion(TypeScriptCompletionProvider(session))
     private val symbolHighlighter = SymbolHighlighter(session)
     private val toolTipSupplier = QuickInfoToolTipSupplier(session)
-    private val linkGenerator = DefinitionLinkGenerator(session, ::goTo)
+    private val linkGenerator = DefinitionLinkGenerator(session, navigator)
     private val signatureHelp = SignatureHelpPopup(session)
     private val inlayHints = InlayHints(session, textArea)
     private val jsxTagCloser = JsxTagCloser(session)
@@ -44,14 +41,12 @@ class LanguageFeatures(
         LanguageCommands(
             session,
             editor,
-            goTo = ::goTo,
-            edit = ::applyEdits,
-            searchesSymbols = navigate != null,
+            navigator,
             signatureHelp = signatureHelp,
             inlayHints = inlayHints,
         )
         session.refreshOnEdit(400, onOtherResources = true) {
-            session.request({ diagnostics(session.path) }) { showDiagnostics(it.diagnostics) }
+            session.request({ diagnostics(session.path) }) { host.showDiagnostics(it.diagnostics) }
         }
     }
 
@@ -79,15 +74,5 @@ class LanguageFeatures(
         symbolHighlighter.uninstall()
         autoCompletion.uninstall()
         session.uninstall()
-    }
-
-    private fun goTo(location: Location) {
-        val path = location.path ?: return
-        if (path == session.path) editor.reveal(location) else navigate?.invoke(location)
-    }
-
-    private fun applyEdits(changes: FileEdits) {
-        if (changes.path == session.path) textArea.applyEdits(changes.edits)
-        else edit?.invoke(changes)
     }
 }

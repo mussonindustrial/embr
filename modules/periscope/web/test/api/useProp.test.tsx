@@ -1,0 +1,66 @@
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import { PropContext, PropSetter, useProp } from '../../src/api/useProp'
+
+function renderWithStore(
+  props: Record<string, unknown>,
+  path: string,
+  write = vi.fn()
+) {
+  const store = { read: () => props, write, subscribe: () => () => {} }
+  let setValue: PropSetter<unknown> = () => {}
+
+  function Reader() {
+    const [value, setter] = useProp(path)
+    setValue = setter
+    return <span>{String(value)}</span>
+  }
+
+  const markup = renderToStaticMarkup(
+    <PropContext.Provider value={store}>
+      <Reader />
+    </PropContext.Provider>
+  )
+
+  return { markup, setValue: (value: unknown) => setValue(value), write, store }
+}
+
+describe('useProp', () => {
+  it('reads the value at its path', () => {
+    const { markup } = renderWithStore({ config: { count: 3 } }, 'config.count')
+
+    expect(markup).toBe('<span>3</span>')
+  })
+
+  it('writes to its path through the store', () => {
+    const { setValue, write } = renderWithStore({ count: 1 }, 'count')
+
+    setValue(2)
+
+    expect(write).toHaveBeenCalledWith('count', 2)
+  })
+
+  it('writes every value it is given, including the stored one', () => {
+    const { setValue, write } = renderWithStore({ count: 1 }, 'count')
+
+    setValue(2)
+    setValue(1)
+
+    expect(write.mock.calls).toEqual([
+      ['count', 2],
+      ['count', 1],
+    ])
+  })
+
+  it('throws outside a React Component', () => {
+    function Reader() {
+      useProp('count')
+      return null
+    }
+
+    expect(() => renderToStaticMarkup(<Reader />)).toThrow(
+      'useProp must be used inside a React Component.'
+    )
+  })
+})

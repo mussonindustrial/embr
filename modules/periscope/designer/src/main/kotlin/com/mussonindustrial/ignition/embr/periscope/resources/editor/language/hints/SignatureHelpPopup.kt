@@ -1,6 +1,6 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.editor.language.hints
 
-import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.Html
+import com.mussonindustrial.embr.designer.gui.Html
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageSession
 import com.mussonindustrial.ignition.embr.periscope.resources.language.SignatureHelpResult
 import java.awt.Point
