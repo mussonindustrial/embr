@@ -2,6 +2,7 @@ package com.mussonindustrial.ignition.embr.periscope.resources.editor.components
 
 import com.inductiveautomation.ignition.client.IgnitionLookAndFeel.Colors.DisabledForeground
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.CompilationStatusIcon.ShapeType
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Color
 import javax.swing.JLabel
 
@@ -18,21 +19,16 @@ class CompilationStatusLabel : JLabel() {
                 show(
                     "$count. Compilation failed. Errors must be resolved before saving.",
                     ShapeType.ERROR,
-                    RED,
+                    PeriscopeColors.RED,
                 )
             compiled == null -> show("Compiling...", ShapeType.DOT, DisabledForeground)
-            errors > 0 -> show(count, ShapeType.ERROR, RED)
-            else -> show("Ready", ShapeType.CHECK, GREEN)
+            errors > 0 -> show(count, ShapeType.ERROR, PeriscopeColors.RED)
+            else -> show("Ready", ShapeType.CHECK, PeriscopeColors.GREEN)
         }
     }
 
     private fun show(text: String, shape: ShapeType, color: Color) {
         this.text = text
         icon = CompilationStatusIcon(shape, color, 12)
-    }
-
-    companion object {
-        private val RED = Color(194, 40, 57)
-        private val GREEN = Color(46, 139, 87)
     }
 }

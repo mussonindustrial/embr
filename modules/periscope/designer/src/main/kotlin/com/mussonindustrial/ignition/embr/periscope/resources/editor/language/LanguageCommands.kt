@@ -7,8 +7,6 @@ import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.hi
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.hints.SignatureHelpPopup
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation.ReferencesPopup
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.navigation.SymbolSearchPopup
-import com.mussonindustrial.ignition.embr.periscope.resources.language.FileEdits
-import com.mussonindustrial.ignition.embr.periscope.resources.language.Location
 import java.awt.event.InputEvent
 import java.awt.event.KeyEvent
 import javax.swing.JCheckBoxMenuItem
@@ -19,26 +17,24 @@ import javax.swing.KeyStroke
 class LanguageCommands(
     private val session: LanguageSession,
     private val editor: ScriptEditor,
-    private val goTo: (Location) -> Unit,
-    private val edit: (FileEdits) -> Unit,
-    searchesSymbols: Boolean,
+    private val navigator: LanguageNavigator,
     signatureHelp: SignatureHelpPopup,
     inlayHints: InlayHints,
 ) {
     private val textArea = editor.textArea
     private val popup = textArea.popupMenu
-    private val references = ReferencesPopup(session.path, goTo)
+    private val references = ReferencesPopup(session.path, navigator)
 
     init {
         popup?.addSeparator()
         command("Go to Definition", DEFINITION_KEY, ::goToDefinition)
         command("Find References", REFERENCES_KEY, ::findReferences)
-        if (searchesSymbols) {
-            val symbolSearch = SymbolSearchPopup(session, goTo)
+        if (navigator.canOpenOtherFiles) {
+            val symbolSearch = SymbolSearchPopup(session, navigator)
             command("Go to Symbol...", SYMBOL_KEY) { symbolSearch.show(editor) }
         }
         command("Quick Fix...", QUICK_FIX_KEY, ::showQuickFixes)
-        if (session.language == ScriptLanguage.TYPESCRIPT) {
+        if (session.language != ScriptLanguage.JAVASCRIPT) {
             command("Organize Imports", ORGANIZE_IMPORTS_KEY, ::organizeImports)
         }
         editor.bindKey(SIGNATURE_HELP_KEY) { signatureHelp.show() }
@@ -56,7 +52,7 @@ class LanguageCommands(
 
     private fun goToDefinition() {
         val caret = textArea.caretPosition
-        session.query { definition(session.path, caret) }?.target?.let(goTo)
+        session.query { definition(session.path, caret) }?.target?.let(navigator::goTo)
     }
 
     private fun findReferences() {
@@ -76,7 +72,7 @@ class LanguageCommands(
         actions.forEach { action ->
             menu.add(
                 JMenuItem(action.description).apply {
-                    addActionListener { action.changes.forEach(edit) }
+                    addActionListener { action.changes.forEach(navigator::applyEdits) }
                 },
             )
         }
