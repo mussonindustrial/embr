@@ -13,7 +13,13 @@ class React {
         override val id: String = "embr.periscope.embedding.react"
 
         private val VARIANT_BASE =
-            PaletteEntry(this::class.java, id, "base", "React", "React component.")
+            PaletteEntry(
+                this::class.java,
+                id,
+                "base",
+                "React (Deprecated)",
+                "Deprecated. Use a React Component resource instead. Will be removed before v1.0.0.",
+            )
 
         override val descriptor: ComponentDescriptor =
             ComponentDescriptorImpl.ComponentBuilder.newBuilder()
@@ -21,7 +27,7 @@ class React {
                 .setId(id)
                 .setModuleId(MODULE_ID)
                 .setSchema(schema)
-                .setName("React")
+                .setName("React (Deprecated)")
                 .addPaletteEntry(VARIANT_BASE)
                 .setDefaultMetaName("React")
                 .setResources(PeriscopeComponents.BROWSER_RESOURCES)
