@@ -1,0 +1,26 @@
+[data-embr-placeholder] {
+  flex: 1 1 auto;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px dashed currentColor;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+[data-embr-drop-active] {
+  outline: 2px solid var(--callToAction, #2e9cdb);
+  outline-offset: -2px;
+}
+
+[data-embr-animations-paused],
+[data-embr-animations-paused] *,
+[data-embr-animations-paused] *::before,
+[data-embr-animations-paused] *::after {
+  animation-play-state: paused !important;
+}

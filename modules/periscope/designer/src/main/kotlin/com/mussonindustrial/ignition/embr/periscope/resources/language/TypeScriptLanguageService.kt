@@ -1,12 +1,10 @@
 package com.mussonindustrial.ignition.embr.periscope.resources.language
 
+import com.mussonindustrial.ignition.embr.periscope.PeriscopeGson
 import com.mussonindustrial.ignition.embr.periscope.js.DesignerWebBridge
-import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Compiler
 import java.util.concurrent.CompletableFuture
 
 class TypeScriptLanguageService(private val bridge: DesignerWebBridge) {
-
-    private val gson = Compiler.gson
 
     fun setTypings(): CompletableFuture<Unit> {
         val typings =
@@ -72,12 +70,17 @@ class TypeScriptLanguageService(private val bridge: DesignerWebBridge) {
     fun reactComponentNames(path: String) =
         call<ExportsResult>("reactComponentNames", FileRequest(path))
 
+    fun describeComponents(revision: Int?) =
+        call<ComponentsResult>("describeComponents", ComponentsRequest(revision))
+
     fun symbols(query: String) = call<SymbolsResult>("symbols", SymbolsRequest(query))
 
     fun inlayHints(path: String) = call<InlayHintsResult>("inlayHints", FileRequest(path))
 
     private inline fun <reified T> call(method: String, request: Any): CompletableFuture<T?> =
-        bridge.invoke(SERVICE, method, gson.toJson(request)) { gson.fromJson(it, T::class.java) }
+        bridge.invoke(SERVICE, method, PeriscopeGson.toJson(request)) {
+            PeriscopeGson.fromJson(it, T::class.java)
+        }
 
     companion object {
         private const val SERVICE = "typescript.language"

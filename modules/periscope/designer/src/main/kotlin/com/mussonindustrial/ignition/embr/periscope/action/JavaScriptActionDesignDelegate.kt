@@ -13,13 +13,15 @@ import com.inductiveautomation.perspective.designer.api.ActionConfigPanel
 import com.inductiveautomation.perspective.designer.api.ActionDesignDelegate
 import com.inductiveautomation.perspective.designer.api.ActionEditContext
 import com.jidesoft.pane.CollapsiblePane
+import com.mussonindustrial.embr.designer.gui.Html
 import com.mussonindustrial.ignition.embr.periscope.Meta
 import com.mussonindustrial.ignition.embr.periscope.PeriscopeDesignerContext
 import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Diagnostic
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor
+import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageEditorHost
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.LanguageFeatures
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.language.ScriptLanguage
-import java.awt.Color
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.Dimension
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.BorderFactory
@@ -64,15 +66,19 @@ class JavaScriptActionDesignDelegate :
 
         private val editor = ScriptEditor(syntaxStyle = SyntaxConstants.SYNTAX_STYLE_JAVASCRIPT)
         private val textArea = editor.textArea
+        private val languageHost =
+            object : LanguageEditorHost {
+                override fun showDiagnostics(diagnostics: List<Diagnostic>) {
+                    editor.showDiagnostics(diagnostics.filter { !it.isOnSignature() })
+                }
+            }
         private val language =
             LanguageFeatures(
                 PeriscopeDesignerContext.instance.typeScriptWorkspace,
                 editor,
                 "__embedded__/actions/javascript-${editors.incrementAndGet()}",
                 ScriptLanguage.JAVASCRIPT,
-                showDiagnostics = { found ->
-                    editor.showDiagnostics(found.filter { !it.isOnSignature() })
-                },
+                languageHost,
             )
 
         private fun Diagnostic.isOnSignature(): Boolean {
@@ -131,8 +137,8 @@ class JavaScriptActionDesignDelegate :
                 JXHyperlink().apply {
                     text = name
                     setFocusPainted(false)
-                    unclickedColor = Color(0x7E29A3)
-                    clickedColor = Color(0x7E29A3)
+                    unclickedColor = PeriscopeColors.PURPLE
+                    clickedColor = PeriscopeColors.PURPLE
                     addActionListener {
                         textArea.replaceSelection(name)
                         textArea.requestFocusInWindow()
@@ -141,13 +147,16 @@ class JavaScriptActionDesignDelegate :
 
             add(link, "newline, width 20%")
             add(
-                AntialiasLabel("<html><code>(${type.substringAfterLast('.')})").apply {
+                AntialiasLabel("<html><code>(${Html.escape(type.substringAfterLast('.'))})").apply {
                     toolTipText = description ?: type
                 },
                 "sgx type, width 25%",
             )
             description?.let {
-                add(AntialiasLabel("<html>$it"), "sgx description, growx, gapright 3%")
+                add(
+                    AntialiasLabel("<html>${Html.escape(it)}"),
+                    "sgx description, growx, gapright 3%",
+                )
             }
         }
 
