@@ -13,14 +13,12 @@ import com.mussonindustrial.ignition.embr.periscope.icons.PeriscopeIcons
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceWorkspace
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.ScriptEditor
 import java.awt.BorderLayout
-import java.awt.CardLayout
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.awt.event.ActionEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.AbstractAction
-import javax.swing.JLabel
 import javax.swing.JPanel
 import javax.swing.JPopupMenu
 import javax.swing.JScrollPane
@@ -38,8 +36,6 @@ class ComponentPaletteFrame(
     companion object {
         private const val DOCKING_KEY = "embr-periscope-component-palette"
         private const val INIT_INDEX = 12
-        private const val TREE_CARD = "tree"
-        private const val MESSAGE_CARD = "message"
     }
 
     private val perspectiveWorkspaceKey = DesignerHook.get(designerContext).workspace.key
@@ -60,17 +56,6 @@ class ComponentPaletteFrame(
 
     private val history = PaletteHistory(designerContext.project?.name.orEmpty())
     private val tree = PaletteTree(history)
-    private val cards = CardLayout()
-    private val content =
-        JPanel(cards).apply {
-            add(JScrollPane(tree), TREE_CARD)
-            add(
-                JLabel(emptyText(), JLabel.CENTER).apply {
-                    verticalAlignment = JLabel.TOP
-                },
-                MESSAGE_CARD,
-            )
-        }
     private val filter = PaletteFilterField()
     private val expandAll =
         object : AbstractAction(i18n("palette.expand-all"), VectorIcons.get("expand-all")) {
@@ -107,7 +92,7 @@ class ComponentPaletteFrame(
         contentPane.add(
             JPanel(BorderLayout()).apply {
                 add(toolbar, BorderLayout.NORTH)
-                add(content, BorderLayout.CENTER)
+                add(JScrollPane(tree), BorderLayout.CENTER)
             },
         )
 
@@ -213,12 +198,6 @@ class ComponentPaletteFrame(
             .show(tree, e.x, e.y)
     }
 
-    private fun emptyText(): String {
-        val message = i18n("palette.empty")
-        val hint = i18n("palette.empty.hint")
-        return "<html><center><br>$message<br><br>$hint</center></html>"
-    }
-
     private fun copyType(info: ComponentInfo) {
         val type = StringSelection(ReactComponents.getType(info.id))
         Toolkit.getDefaultToolkit().systemClipboard.setContents(type, null)
@@ -226,7 +205,6 @@ class ComponentPaletteFrame(
 
     private fun rebuild() {
         val paletteComponents = registry.components.filter { it.attributes.isInPalette }
-        cards.show(content, if (paletteComponents.isEmpty()) MESSAGE_CARD else TREE_CARD)
         tree.show(paletteComponents.filter(filter::accepts), filter.query)
     }
 }
