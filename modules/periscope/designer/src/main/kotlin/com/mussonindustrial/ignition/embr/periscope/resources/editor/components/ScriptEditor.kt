@@ -5,8 +5,8 @@ import com.mussonindustrial.ignition.embr.periscope.resources.compiler.Diagnosti
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.components.CompilationStatusIcon.ShapeType
 import com.mussonindustrial.ignition.embr.periscope.resources.editor.parser.DiagnosticParser
 import com.mussonindustrial.ignition.embr.periscope.resources.language.Location
+import com.mussonindustrial.ignition.embr.periscope.ui.PeriscopeColors
 import java.awt.BorderLayout
-import java.awt.Color
 import java.awt.Dialog
 import java.awt.Frame
 import java.awt.Toolkit
@@ -109,9 +109,10 @@ class ScriptEditor(text: String = "", syntaxStyle: String) : JPanel(BorderLayout
 
     private fun iconOf(diagnostic: Diagnostic): CompilationStatusIcon {
         return when (diagnostic.severity) {
-            DiagnosticSeverity.ERROR -> CompilationStatusIcon(ShapeType.ERROR, Color.RED)
-            DiagnosticSeverity.WARNING -> CompilationStatusIcon(ShapeType.WARNING, Color.ORANGE)
-            DiagnosticSeverity.INFO -> CompilationStatusIcon(ShapeType.DOT, Color.BLUE)
+            DiagnosticSeverity.ERROR -> CompilationStatusIcon(ShapeType.ERROR, PeriscopeColors.RED)
+            DiagnosticSeverity.WARNING ->
+                CompilationStatusIcon(ShapeType.WARNING, PeriscopeColors.ORANGE)
+            DiagnosticSeverity.INFO -> CompilationStatusIcon(ShapeType.DOT, PeriscopeColors.BLUE)
         }
     }
 
