@@ -19,6 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 class ClientResourceSnapshotManager(
     projectManager: ProjectManager,
     private val runtimeHash: ClientRuntimeHash,
+    private val changeNotifier: ClientResourceChangeNotifier,
 ) : ResourceCollectionLifecycleFactory<ResourceCollectionLifecycle>(projectManager) {
 
     private val logger = this.getLoggerEx()
@@ -90,8 +91,13 @@ class ClientResourceSnapshotManager(
         }
 
         private fun onChanged() {
+            val previousHash = snapshotsByProject[collection.name]?.hash
             updateSnapshot()
             listenersByProject[collection.name]?.forEach { it() }
+
+            if (snapshotsByProject[collection.name]?.hash != previousHash) {
+                changeNotifier.notifyClients(collection.name)
+            }
         }
 
         private fun updateSnapshot() {

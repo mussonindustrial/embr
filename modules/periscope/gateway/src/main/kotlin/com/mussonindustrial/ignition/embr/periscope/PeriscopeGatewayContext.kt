@@ -24,7 +24,7 @@ import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentDefa
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentModelDelegate
 import com.mussonindustrial.ignition.embr.periscope.component.ReactComponentTypeRegistry
 import com.mussonindustrial.ignition.embr.periscope.component.embedding.*
-import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceChangeListener
+import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceChangeNotifier
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceManager
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceManifestBuilder
 import com.mussonindustrial.ignition.embr.periscope.resources.ClientResourceSnapshotManager
@@ -76,7 +76,11 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
     private val clientRuntimeHash = ClientRuntimeHash(moduleManager, assetHandler)
 
     val clientResourceSnapshotManager =
-        ClientResourceSnapshotManager(context.projectManager, clientRuntimeHash)
+        ClientResourceSnapshotManager(
+            context.projectManager,
+            clientRuntimeHash,
+            ClientResourceChangeNotifier(sessionMonitor),
+        )
     private val reactComponentTypeRegistry =
         ReactComponentTypeRegistry(perspectiveContext, context.projectManager) {
             ReactComponentModelDelegate(
@@ -87,7 +91,6 @@ class PeriscopeGatewayContext(private val context: GatewayContext) :
         }
     private val projectLifecycles =
         listOf(
-            ClientResourceChangeListener(sessionMonitor, context.projectManager),
             clientResourceSnapshotManager,
             reactComponentTypeRegistry,
         )

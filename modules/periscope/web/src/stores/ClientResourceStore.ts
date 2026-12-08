@@ -11,6 +11,7 @@ import {
   requestHash,
   takeClientBundle,
 } from './clientBundle'
+import { reloadWithFreshViews } from './reloadPage'
 import { routes } from './routes'
 
 const SYSTEM_PREFIX = 'system:'
@@ -32,6 +33,7 @@ export class ClientResourceStore {
   private bundle?: Promise<ClientBundle>
   private ready?: Promise<void>
   private disconnected = false
+  private reloading = false
 
   readonly resources = new Map<string, ESModule>()
   readonly systemModules = new Map<string, object>()
@@ -233,8 +235,8 @@ export class ClientResourceStore {
   private installListener() {
     const clientStore = this.clientStore!
 
-    clientStore.connection.handlers.set(PROTOCOL.REFRESH, async () => {
-      window.location.reload()
+    clientStore.connection.handlers.set(PROTOCOL.REFRESH, () => {
+      this.reload()
     })
 
     clientStore.registerStateReaction(ClientState.RUNNING_DISCONNECTED, () => {
@@ -249,13 +251,22 @@ export class ClientResourceStore {
     })
   }
 
+  private reload() {
+    if (this.reloading) {
+      return
+    }
+
+    this.reloading = true
+    void reloadWithFreshViews(this.clientStore!)
+  }
+
   private async reloadIfChanged() {
     try {
       const { manifest } = await this.bundle!
       const hash = await requestHash(this.clientStore!.projectName)
 
       if ((hash ?? '') !== manifest.hash) {
-        window.location.reload()
+        this.reload()
       }
     } catch (error) {
       console.warn('Cannot check client resources after reconnecting.', error)
