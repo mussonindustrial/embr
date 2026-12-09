@@ -324,6 +324,19 @@ export type ComponentDelegate = {
   ): () => void
 }
 
+/**
+ * The `ChildSlot` of a React Component: an element that renders the children
+ * matching its `where`.
+ */
+export type ChildSlotComponent<C extends PropSchema = PropSchema> = (
+  props: ChildSlotProps<C>
+) => ReactElement | null
+
+/** The `Root` of a React Component: its outermost element. */
+export type RootComponent = <E extends ElementType = 'div'>(
+  props: RootProps<E>
+) => ReactElement | null
+
 /** What a React Component can use besides its props. */
 export type ComponentContext<
   S extends PropSchema = PropSchema,
@@ -338,15 +351,13 @@ export type ComponentContext<
    * An element that renders the children matching its `where`, in order. In
    * the Designer it is also where those children are dropped.
    */
-  ChildSlot: (props: ChildSlotProps<C>) => ReactElement | null
+  ChildSlot: ChildSlotComponent<C>
   /**
    * The component's outermost element, which every component renders once.
    * It applies Perspective's position, style, classes and DOM events, and
    * merges its own class, style, ref and event handlers with them.
    */
-  Root: <E extends ElementType = 'div'>(
-    props: RootProps<E>
-  ) => ReactElement | null
+  Root: RootComponent
   /** Reads a prop of the component and returns a function that writes it. */
   useProp<K extends keyof S & string>(
     name: K
