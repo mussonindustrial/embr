@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { Bounds, UnknownObject } from '../../../../src/api/types'
+import type { Bounds, UnknownObject } from '../../../src/api/types'
 import {
   childPositionAt,
   slotOptions,
-} from '../../../../src/components/embedding/react-component/placement'
+} from '../../../src/components/react-component/placement'
 
 function zoneWith(positionChild: (bounds: Bounds) => UnknownObject) {
   const zone = {
