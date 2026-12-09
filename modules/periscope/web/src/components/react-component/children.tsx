@@ -3,9 +3,8 @@ import React, {
   ForwardedRef,
   forwardRef,
   useCallback,
-  useLayoutEffect,
+  useEffect,
   useMemo,
-  useRef,
   useSyncExternalStore,
 } from 'react'
 import {
@@ -13,10 +12,11 @@ import {
   ComponentStoreState,
   layoutCallbackCreator,
 } from '@inductiveautomation/perspective-client'
-import type { DesignerComponentStore } from '@inductiveautomation/perspective-designer'
+import type { SelectionStore } from '@inductiveautomation/perspective-designer'
 import { comparer, reaction } from 'mobx'
 import { assignRef, replaceEqualDeep, uniqueClasses } from '@embr-js/utils'
 import {
+  getDesignerStore,
   getSelectedPaths,
   isDesigning,
   isPreviewing,
@@ -42,8 +42,9 @@ type ChildEntry = {
   child: Child
 }
 
-type MeasuredChild = ComponentStore &
-  Pick<DesignerComponentStore, 'deferredForceUpdateComputedStyleValues'>
+type Designer = {
+  selection: Pick<SelectionStore, 'forceUpdateSelectionDimensions'>
+}
 
 type ChildrenSource = {
   read(defaults: UnknownObject): Children
@@ -237,31 +238,25 @@ export function createChildrenSource(store: ComponentStore): ChildrenSource {
   }
 }
 
-function isMeasuredChild(store: ComponentStore): store is MeasuredChild {
-  return 'deferredForceUpdateComputedStyleValues' in store
+function afterBrowserPaints(callback: () => void) {
+  requestAnimationFrame(() => requestAnimationFrame(callback))
 }
 
-function findStoresToMeasure(children: Children, previous: Children) {
-  const previousItems = new Set(previous.items)
-  const selected = getSelectedPaths()
-
-  return children.stores.filter(
-    (store, index) =>
-      !previousItems.has(children.items[index]) ||
-      holdsSelection(store.path, selected)
-  )
+function isDesigner(store: unknown): store is Designer {
+  return typeof store === 'object' && store != null && 'selection' in store
 }
 
-function useMeasureAfterRender(children: Children) {
-  const previousChildren = useRef(NO_CHILDREN)
+function refreshSelectionOutline() {
+  const designer = getDesignerStore()
 
-  useLayoutEffect(() => {
-    const stale = findStoresToMeasure(children, previousChildren.current)
-    previousChildren.current = children
+  if (isDesigner(designer)) {
+    designer.selection.forceUpdateSelectionDimensions()
+  }
+}
 
-    stale
-      .filter(isMeasuredChild)
-      .forEach((store) => store.deferredForceUpdateComputedStyleValues())
+function useRefreshSelectionOutline(children: Children) {
+  useEffect(() => {
+    afterBrowserPaints(refreshSelectionOutline)
   }, [children])
 }
 
@@ -274,7 +269,7 @@ export function useChildren(
   const read = () => (defaults == null ? NO_CHILDREN : source.read(defaults))
   const children = useSyncExternalStore(subscribe, read, read)
 
-  useMeasureAfterRender(children)
+  useRefreshSelectionOutline(children)
 
   return children
 }
