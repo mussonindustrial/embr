@@ -1,5 +1,12 @@
 # @mussonindustrial/embr-jvm-perspective-designer
 
+## 0.9.5
+
+### Patch Changes
+
+- 4aed9ab: Introduce `PerspectiveIcons`, which draws icons from the Gateway's Perspective icon libraries.
+- 917284c: (Build) - Rebuilt with Gradle 9 and Kotlin 2.3. No functional changes.
+
 ## 0.9.4
 
 ## 0.9.3

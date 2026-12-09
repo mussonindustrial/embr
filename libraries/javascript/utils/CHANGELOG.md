@@ -1,5 +1,12 @@
 # @mussonindustrial/embr-js-utils
 
+## 0.6.3
+
+### Patch Changes
+
+- 4aed9ab: Introduce the `getIn`, `setIn`, `toPath`, `replaceEqualDeep`, `joinClasses` and `mergeProps` utilities.
+- 4aed9ab: Introduce the `useForceUpdate`, `useIsomorphicLayoutEffect` and `useMergedRef` hooks, and the `assignRef` and `toMessage` utilities.
+
 ## 0.6.2
 
 ### Patch Changes
