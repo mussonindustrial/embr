@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Bounds, UnknownObject } from '../../../src/api/types'
 import {
   childPositionAt,
-  slotOptions,
+  registerSlot,
 } from '../../../src/components/react-component/placement'
 
 function zoneWith(positionChild: (bounds: Bounds) => UnknownObject) {
@@ -18,9 +18,9 @@ function zoneWith(positionChild: (bounds: Bounds) => UnknownObject) {
     getBoundingClientRect: () => ({ left: 10, top: 20, width: 400 }),
   } as unknown as Element
 
-  slotOptions.set(zone, {
+  registerSlot(zone, () => ({
     positionChild: ({ bounds }) => positionChild(bounds),
-  })
+  }))
   return zone
 }
 

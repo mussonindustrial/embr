@@ -7,7 +7,7 @@ import {
 } from '@inductiveautomation/perspective-designer'
 
 import type { ResizeHandle } from '@/api'
-import { findDropZone, slotOptions } from './placement'
+import { findDropZone, findSlotOptions } from './placement'
 
 const ALL_HANDLES: ResizeHandle[] = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']
 const VIEW_HANDLES: ResizeHandle[] = ['e', 'se', 's']
@@ -35,8 +35,7 @@ function getChildHandles(selection: SelectionStore): ResizeHandle[] {
     return []
   }
 
-  const zone = findDropZone(container, first)
-  const resize = zone == null ? undefined : slotOptions.get(zone)?.resize
+  const { resize } = findSlotOptions(findDropZone(container, first))
 
   if (!resize) {
     return []

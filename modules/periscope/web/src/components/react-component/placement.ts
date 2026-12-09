@@ -1,12 +1,14 @@
 import type { Point } from '@inductiveautomation/perspective-client'
 import type { DesignerComponentStore } from '@inductiveautomation/perspective-designer'
 
-import type { Bounds, PositionChange, ResizeHandle, UnknownObject } from '@/api'
+import type {
+  Bounds,
+  ChildSlotProps,
+  PositionChange,
+  UnknownObject,
+} from '@/api'
 
-export type SlotOptions = {
-  positionChild?: (change: PositionChange) => UnknownObject
-  resize?: boolean | ResizeHandle[]
-}
+export type SlotOptions = Pick<ChildSlotProps, 'positionChild' | 'resize'>
 
 type PlacedSibling = { index: number; box: DOMRect }
 
@@ -17,9 +19,17 @@ export const DROP_ACTIVE = 'data-embr-drop-active'
 const GRID_LINE = /^-?\d+$/
 const SIZES = ['width', 'height'] as const
 
-export const slotOptions = new WeakMap<Element, SlotOptions>()
+const slots = new WeakMap<Element, () => SlotOptions>()
 
 let activeDropZone: Element | null = null
+
+export function registerSlot(zone: Element, readOptions: () => SlotOptions) {
+  slots.set(zone, readOptions)
+}
+
+export function findSlotOptions(zone: Element | null): SlotOptions {
+  return (zone == null ? undefined : slots.get(zone)?.()) ?? {}
+}
 
 export function highlightDropZone(zone: Element | null) {
   if (activeDropZone === zone) {
@@ -233,8 +243,7 @@ export function childPositionAt(
   reason: PositionChange['reason']
 ): UnknownObject {
   const declared = declaredPosition(zone)
-  const positionChild =
-    zone == null ? undefined : slotOptions.get(zone)?.positionChild
+  const { positionChild } = findSlotOptions(zone)
 
   if (positionChild == null || zone == null || client == null) {
     return declared
