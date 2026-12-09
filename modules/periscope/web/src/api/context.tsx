@@ -8,6 +8,7 @@ import React, {
 } from 'react'
 import type {
   Child,
+  ChildSlotComponent,
   ChildSlotProps,
   ComponentContext,
   PropSchema,
@@ -73,4 +74,4 @@ export const ElementSlot = forwardRef<HTMLElement, ChildSlotProps>(
       </Tag>
     )
   }
-) as ComponentContext['ChildSlot']
+) as ChildSlotComponent

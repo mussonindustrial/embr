@@ -24,8 +24,8 @@ import {
 
 import {
   Child,
+  ChildSlotComponent,
   ChildSlotProps,
-  ComponentContext,
   slotChildren,
   useComponentContext,
   UnknownObject,
@@ -94,7 +94,7 @@ export const ChildSlot = forwardRef<HTMLElement, ChildSlotProps>(
       </Tag>
     )
   }
-) as ComponentContext['ChildSlot']
+) as ChildSlotComponent
 
 function getName(store: ComponentStore): string {
   return String(store.meta.read('name') ?? '')
