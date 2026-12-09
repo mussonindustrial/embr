@@ -45,19 +45,27 @@ type ResizedChild = {
   startBox: Bounds
 }
 
-type Gesture =
-  | { status: 'idle' }
-  | {
-      status: 'dragging'
-      components: DesignerComponentStore[]
-      startBoxes: ClientBoxes
-      startIndexes: number[]
-      releaseSelection: () => void
-    }
-  | { status: 'awaitingProjectBrowser'; releaseSelection: () => void }
-  | { status: 'resizing'; origin: Point; children: ResizedChild[] }
+type Drag = {
+  status: 'dragging'
+  origin: Point
+  container: DesignerComponentStore
+  selection: SelectionStore
+  components: DesignerComponentStore[]
+  startBoxes: ClientBoxes
+  startIndexes: number[]
+}
+
+type Resize = { status: 'resizing'; origin: Point; children: ResizedChild[] }
+
+type Gesture = { status: 'idle' } | Drag | Resize
+
+type SelectionHold =
+  | { status: 'released' }
+  | { status: 'held'; release: () => void }
 
 const IDLE: Gesture = { status: 'idle' }
+
+const RELEASED: SelectionHold = { status: 'released' }
 
 const PROJECT_BROWSER_REPLY_MS = 100
 
@@ -206,11 +214,33 @@ function newChildPosition(
   }
 }
 
+function commitDrag({ container, selection, components, startIndexes }: Drag) {
+  components.forEach((component) => {
+    const position = findPreviewPosition(component)
+
+    if (position != null) {
+      setPreviewPosition(component)
+      writePosition(component, position)
+    }
+  })
+
+  const endIndexes = container.childrenIndexes
+
+  if (startIndexes.join() !== endIndexes.join()) {
+    selection.parent.onUndoableAction('undo-reorder-children', {
+      path: container.addressPathString,
+      previousChildrenIndexes: startIndexes,
+      newChildrenIndexes: endIndexes,
+    })
+  }
+}
+
 export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
   readonly type: string
   isContainer = true as const
 
   private gesture: Gesture = IDLE
+  private selectionHold: SelectionHold = RELEASED
 
   constructor(type: string) {
     this.type = type
@@ -294,7 +324,7 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
     const container = parent.component
 
     if (move == null) {
-      this.endDrag(container, selection)
+      this.finishGesture()
       return
     }
 
@@ -310,12 +340,10 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
   private finishGesture() {
     const gesture = this.gesture
     this.gesture = IDLE
+    highlightDropZone(null)
 
-    if (
-      gesture.status === 'dragging' ||
-      gesture.status === 'awaitingProjectBrowser'
-    ) {
-      gesture.releaseSelection()
+    if (gesture.status === 'dragging') {
+      commitDrag(gesture)
     }
   }
 
@@ -332,7 +360,7 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
 
     this.finishGesture()
 
-    const started: Gesture = {
+    const started: Resize = {
       status: 'resizing',
       origin,
       children: measureResizedChildren(container, components),
@@ -345,76 +373,59 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
   private continueDrag(
     container: DesignerComponentStore,
     selected: DesignerComponentStore[],
-    selection: SelectionStore
+    selection: SelectionStore,
+    origin: Point
   ) {
     const gesture = this.gesture
 
-    if (gesture.status === 'dragging') {
+    if (gesture.status === 'dragging' && isSamePoint(gesture.origin, origin)) {
       return gesture
     }
 
     this.finishGesture()
 
-    const started: Gesture = {
+    const started: Drag = {
       status: 'dragging',
+      origin,
+      container,
+      selection,
       components: selected,
       startBoxes: measureClientBoxes(selected),
       startIndexes: [...container.childrenIndexes],
-      releaseSelection: holdSelection(selection, selected),
     }
 
     this.gesture = started
     return started
   }
 
-  private endDrag(
-    container: DesignerComponentStore,
-    selection: SelectionStore
+  private holdSelectionAfterReorder(
+    selection: SelectionStore,
+    components: DesignerComponentStore[]
   ) {
-    const gesture = this.gesture
-    highlightDropZone(null)
+    this.releaseSelection()
 
-    if (gesture.status !== 'dragging') {
-      this.finishGesture()
-      return
+    const stopHolding = holdSelection(selection, components)
+    const timeout = setTimeout(
+      () => this.releaseSelection(),
+      PROJECT_BROWSER_REPLY_MS
+    )
+
+    this.selectionHold = {
+      status: 'held',
+      release: () => {
+        clearTimeout(timeout)
+        stopHolding()
+      },
     }
+  }
 
-    const { components, startIndexes, releaseSelection } = gesture
+  private releaseSelection() {
+    const hold = this.selectionHold
+    this.selectionHold = RELEASED
 
-    components.forEach((component) => {
-      const position = findPreviewPosition(component)
-
-      if (position != null) {
-        setPreviewPosition(component)
-        writePosition(component, position)
-      }
-    })
-
-    const endIndexes = container.childrenIndexes
-
-    if (startIndexes.join() === endIndexes.join()) {
-      this.finishGesture()
-      return
+    if (hold.status === 'held') {
+      hold.release()
     }
-
-    selection.parent.onUndoableAction('undo-reorder-children', {
-      path: container.addressPathString,
-      previousChildrenIndexes: startIndexes,
-      newChildrenIndexes: endIndexes,
-    })
-
-    const awaiting: Gesture = {
-      status: 'awaitingProjectBrowser',
-      releaseSelection,
-    }
-
-    this.gesture = awaiting
-
-    setTimeout(() => {
-      if (this.gesture === awaiting) {
-        this.finishGesture()
-      }
-    }, PROJECT_BROWSER_REPLY_MS)
   }
 
   private nudge(
@@ -448,13 +459,14 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
     selection: SelectionStore,
     move: Move
   ) {
+    const { origin, target } = move
     const { components, startBoxes } = this.continueDrag(
       container,
       selected,
-      selection
+      selection,
+      origin
     )
 
-    const { origin, target } = move
     const zone = dropZoneAt(container, target)
     highlightDropZone(zone)
 
@@ -478,13 +490,14 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
     })
 
     if (isInFlow(zone, findElement(components[0]))) {
-      this.reorder(container, components, zone, target)
+      this.reorder(container, components, selection, zone, target)
     }
   }
 
   private reorder(
     container: DesignerComponentStore,
     components: DesignerComponentStore[],
+    selection: SelectionStore,
     zone: Element,
     target: Point
   ) {
@@ -498,8 +511,11 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
       first === index &&
       currentRun.every((child, offset) => child === components[offset])
 
-    if (!isInPlace) {
-      container.reorderChildren(components, index, false)
+    if (isInPlace) {
+      return
     }
+
+    this.holdSelectionAfterReorder(selection, components)
+    container.reorderChildren(components, index, false)
   }
 }
