@@ -13,7 +13,7 @@ import { joinClasses, replaceEqualDeep } from '@embr-js/utils'
 import { ComponentReactContext, ElementSlot } from './context'
 import { detachedDelegate } from './delegateEvents'
 import { createElementPropSource } from './elementPropSource'
-import { createAttributesKey, HostedComponent } from './HostedComponent'
+import { HostedComponent } from './HostedComponent'
 import type {
   Child,
   ElementProps,
@@ -124,7 +124,6 @@ export function useElement(
       host={{
         props: source,
         root: {
-          attributesKey: createAttributesKey(className, style),
           attributes: (options) => ({
             className: joinClasses(options.className, className),
             style: { ...options.style, ...style },

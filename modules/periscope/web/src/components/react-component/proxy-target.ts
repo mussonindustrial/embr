@@ -8,9 +8,12 @@ function isRefObject(target: unknown): target is { current: unknown } {
 }
 
 export function findProxyTarget(
-  target: unknown,
-  element: Element | null
+  javaScriptProxyTarget: unknown,
+  rootElement: Element | null
 ): object | undefined {
-  const value = isRefObject(target) ? target.current : target
-  return (value ?? element ?? undefined) as object | undefined
+  const target = isRefObject(javaScriptProxyTarget)
+    ? javaScriptProxyTarget.current
+    : javaScriptProxyTarget
+
+  return (target ?? rootElement ?? undefined) as object | undefined
 }
