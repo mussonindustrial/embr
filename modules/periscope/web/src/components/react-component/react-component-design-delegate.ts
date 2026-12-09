@@ -9,11 +9,11 @@ import {
   ContainerDesignDelegate,
   DeepSelection,
   DesignerComponentStore,
-  DesignerStore,
   Move,
   PreferredLocation,
   SelectionStore,
 } from '@inductiveautomation/perspective-designer'
+import { reaction } from 'mobx'
 
 import type { Bounds, DefinedComponent, UnknownObject } from '@/api'
 import { createHandles } from './handles'
@@ -35,67 +35,116 @@ import { findDefinedComponent } from './react-component'
 
 type PositionProps = DefinedComponent['periscope']['position']
 
-type Gesture = {
-  components: DesignerComponentStore[]
-  boxes: Map<DesignerComponentStore, Bounds>
-  indexes: number[]
+type ClientBoxes = Map<DesignerComponentStore, Bounds>
+
+type ResizedChild = {
+  component: DesignerComponentStore
+  zone: Element
+  startBox: Bounds
 }
 
-type Resize = {
-  key: string
-  boxes: Map<DesignerComponentStore, Bounds>
-}
+type Gesture =
+  | { status: 'idle' }
+  | {
+      status: 'dragging'
+      components: DesignerComponentStore[]
+      startBoxes: ClientBoxes
+      startIndexes: number[]
+      releaseSelection: () => void
+    }
+  | { status: 'awaitingProjectBrowser'; releaseSelection: () => void }
+  | { status: 'resizing'; origin: Point; children: ResizedChild[] }
 
-const AFTER_DROP_MS = 0
-const AFTER_DESIGNER_RESELECT_MS = 100
+const IDLE: Gesture = { status: 'idle' }
 
-function restoreSelection(
+const PROJECT_BROWSER_REPLY_MS = 100
+
+function holdSelection(
   selection: SelectionStore,
   components: DesignerComponentStore[]
-) {
+): () => void {
   const paths = components.map((component) => component.path)
 
-  const restore = () => {
-    const current = selection.selectedComponents.map(
-      (component) => component.path
-    )
-
-    if (current.join() !== paths.join()) {
-      selection.selectComponents(paths)
+  return reaction(
+    () => selection.selection.join(),
+    (selected) => {
+      if (selected !== paths.join()) {
+        selection.selectComponents(paths)
+      }
     }
-  }
-
-  setTimeout(restore, AFTER_DROP_MS)
-  setTimeout(restore, AFTER_DESIGNER_RESELECT_MS)
+  )
 }
 
-function afterReactCommit(callback: () => void) {
-  requestAnimationFrame(() => requestAnimationFrame(callback))
-}
-
-function refreshSelectionBounds(selection: SelectionStore) {
-  afterReactCommit(() => selection.forceUpdateSelectionDimensions())
+function warnNotInSlot(component: DesignerComponentStore, action: string) {
+  console.warn(
+    `Cannot ${action} '${component.metaName}', it is not inside a ChildSlot.`
+  )
 }
 
 function getChildren(container: DesignerComponentStore) {
   return container.children as DesignerComponentStore[]
 }
 
-function reorderOnceAdded(
+function getContainer(
+  component: DesignerComponentStore | undefined
+): DesignerComponentStore | null {
+  return (component?.parent ?? null) as DesignerComponentStore | null
+}
+
+function moveAddedChildren(
   container: DesignerComponentStore,
   addressPaths: string[],
   index: number
 ) {
-  setTimeout(() => {
-    const added = getChildren(container).filter((child) =>
-      addressPaths.includes(child.addressPathString)
-    )
-    container.reorderChildren(added, index, false)
-  }, 0)
+  const added = getChildren(container).filter((child) =>
+    addressPaths.includes(child.addressPathString)
+  )
+
+  container.reorderChildren(added, index, false)
+}
+
+function isSamePoint(a: Point, b: Point) {
+  return a.x === b.x && a.y === b.y
 }
 
 function shiftBox(box: Bounds, x: number, y: number): Bounds {
   return { ...box, x: box.x + x, y: box.y + y }
+}
+
+function measureResizedChildren(
+  container: DesignerComponentStore,
+  components: DesignerComponentStore[]
+): ResizedChild[] {
+  return components.flatMap((component) => {
+    const zone = findDropZone(container, component)
+    const startBox = measureClientBox(component)
+
+    if (zone == null) {
+      warnNotInSlot(component, 'resize')
+      return []
+    }
+
+    if (startBox == null) {
+      return []
+    }
+
+    return [{ component, zone, startBox }]
+  })
+}
+
+function resizedClientBox(
+  startBox: Bounds,
+  original: DetailedRectangle,
+  next: DetailedRectangle
+): Bounds {
+  const scale = original.width > 0 ? startBox.width / original.width : 1
+
+  return {
+    x: startBox.x + (next.x - original.x) * scale,
+    y: startBox.y + (next.y - original.y) * scale,
+    width: next.width * scale,
+    height: next.height * scale,
+  }
 }
 
 function flowDropIndex(
@@ -159,8 +208,7 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
   readonly type: string
   isContainer = true as const
 
-  private gesture?: Gesture
-  private resize?: Resize
+  private gesture: Gesture = IDLE
 
   constructor(type: string) {
     this.type = type
@@ -176,41 +224,32 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
     components: DesignerComponentStore[],
     move?: Move
   ) => {
-    const container = components[0]?.parent as
-      | DesignerComponentStore
-      | undefined
-
-    if (move == null || container == null) {
-      this.resize = undefined
+    if (move == null) {
+      this.finishGesture()
       return
     }
 
-    const key = JSON.stringify(move.origin)
+    const container = getContainer(components[0])
 
-    if (this.resize?.key !== key) {
-      this.resize = { key, boxes: measureClientBoxes(components) }
+    if (container == null) {
+      console.warn('Cannot resize children that have no container.')
+      return
     }
 
-    const { boxes } = this.resize
+    const { children } = this.continueResize(container, components, move.origin)
 
-    components.forEach((component) => {
-      const zone = findDropZone(container, component)
-      const start = boxes.get(component)
+    children.forEach(({ component, zone, startBox }) => {
       const original = originals.get(component.path)
       const next = bounds.get(component.path)
 
-      if (zone == null || start == null || original == null || next == null) {
+      if (original == null || next == null) {
+        console.warn(
+          `Cannot resize '${component.metaName}', the Designer gave no bounds for it.`
+        )
         return
       }
 
-      const scale = original.width > 0 ? start.width / original.width : 1
-      const client = {
-        x: start.x + (next.x - original.x) * scale,
-        y: start.y + (next.y - original.y) * scale,
-        width: next.width * scale,
-        height: next.height * scale,
-      }
-
+      const client = resizedClientBox(startBox, original, next)
       writePosition(component, childPositionAt(zone, client, 'resize'))
     })
   }
@@ -237,7 +276,7 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
 
     if (index != null && index < siblings.length) {
       const addressPaths = added.map(({ addressPath }) => addressPath)
-      reorderOnceAdded(container, addressPaths, index)
+      moveAddedChildren(container, addressPaths, index)
     }
 
     return added
@@ -251,33 +290,94 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
     parent: DeepSelection
   ) {
     const container = parent.component
-    const components = this.gesture?.components ?? selected
-    const selectionDrifted =
-      selected.length !== components.length ||
-      selected.some((component, index) => component !== components[index])
-
-    if (selectionDrifted) {
-      selection.selectComponents(components.map((component) => component.path))
-    }
 
     if (move == null) {
-      this.endMove(container, components, selection)
-    } else if (move.sourceEventType === 'key') {
+      this.endDrag(container, selection)
+      return
+    }
+
+    if (move.sourceEventType === 'key') {
+      this.finishGesture()
       this.nudge(container, selected, move)
-    } else {
-      this.drag(container, components, selection, move)
+      return
+    }
+
+    this.drag(container, selected, selection, move)
+  }
+
+  private finishGesture() {
+    const gesture = this.gesture
+    this.gesture = IDLE
+
+    if (
+      gesture.status === 'dragging' ||
+      gesture.status === 'awaitingProjectBrowser'
+    ) {
+      gesture.releaseSelection()
     }
   }
 
-  private endMove(
+  private continueResize(
     container: DesignerComponentStore,
     components: DesignerComponentStore[],
+    origin: Point
+  ) {
+    const gesture = this.gesture
+
+    if (gesture.status === 'resizing' && isSamePoint(gesture.origin, origin)) {
+      return gesture
+    }
+
+    this.finishGesture()
+
+    const started: Gesture = {
+      status: 'resizing',
+      origin,
+      children: measureResizedChildren(container, components),
+    }
+
+    this.gesture = started
+    return started
+  }
+
+  private continueDrag(
+    container: DesignerComponentStore,
+    selected: DesignerComponentStore[],
     selection: SelectionStore
   ) {
+    const gesture = this.gesture
+
+    if (gesture.status === 'dragging') {
+      return gesture
+    }
+
+    this.finishGesture()
+
+    const started: Gesture = {
+      status: 'dragging',
+      components: selected,
+      startBoxes: measureClientBoxes(selected),
+      startIndexes: [...container.childrenIndexes],
+      releaseSelection: holdSelection(selection, selected),
+    }
+
+    this.gesture = started
+    return started
+  }
+
+  private endDrag(
+    container: DesignerComponentStore,
+    selection: SelectionStore
+  ) {
+    const gesture = this.gesture
     highlightDropZone(null)
 
-    const initialIndexes = this.gesture?.indexes
-    this.gesture = undefined
+    if (gesture.status !== 'dragging') {
+      this.finishGesture()
+      return
+    }
+
+    const { components, startIndexes, releaseSelection } = gesture
 
     components.forEach((component) => {
       const position = findPreviewPosition(component)
@@ -288,22 +388,31 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
       }
     })
 
-    const currentIndexes = container.childrenIndexes
-    const wasReordered =
-      initialIndexes != null && initialIndexes.join() !== currentIndexes.join()
+    const endIndexes = container.childrenIndexes
 
-    if (wasReordered) {
-      const designer: DesignerStore = container.view.page.parent as never
-
-      designer.onUndoableAction('undo-reorder-children', {
-        path: container.addressPathString,
-        previousChildrenIndexes: initialIndexes,
-        newChildrenIndexes: currentIndexes,
-      })
-      restoreSelection(selection, components)
+    if (startIndexes.join() === endIndexes.join()) {
+      this.finishGesture()
+      return
     }
 
-    refreshSelectionBounds(selection)
+    selection.parent.onUndoableAction('undo-reorder-children', {
+      path: container.addressPathString,
+      previousChildrenIndexes: startIndexes,
+      newChildrenIndexes: endIndexes,
+    })
+
+    const awaiting: Gesture = {
+      status: 'awaitingProjectBrowser',
+      releaseSelection,
+    }
+
+    this.gesture = awaiting
+
+    setTimeout(() => {
+      if (this.gesture === awaiting) {
+        this.finishGesture()
+      }
+    }, PROJECT_BROWSER_REPLY_MS)
   }
 
   private nudge(
@@ -315,7 +424,12 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
       const zone = findDropZone(container, component)
       const box = measureClientBox(component)
 
-      if (zone == null || box == null) {
+      if (zone == null) {
+        warnNotInSlot(component, 'nudge')
+        return
+      }
+
+      if (box == null) {
         return
       }
 
@@ -328,19 +442,17 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
 
   private drag(
     container: DesignerComponentStore,
-    components: DesignerComponentStore[],
+    selected: DesignerComponentStore[],
     selection: SelectionStore,
     move: Move
   ) {
-    this.gesture ??= {
-      components,
-      boxes: measureClientBoxes(components),
-      indexes: [...container.childrenIndexes],
-    }
+    const { components, startBoxes } = this.continueDrag(
+      container,
+      selected,
+      selection
+    )
 
-    const { boxes } = this.gesture
     const { origin, target } = move
-
     const zone = dropZoneAt(container, target)
     highlightDropZone(zone)
 
@@ -349,11 +461,11 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
     }
 
     components.forEach((component) => {
-      const start = boxes.get(component)
+      const startBox = startBoxes.get(component)
       const client =
-        start == null
+        startBox == null
           ? null
-          : shiftBox(start, target.x - origin.x, target.y - origin.y)
+          : shiftBox(startBox, target.x - origin.x, target.y - origin.y)
 
       const position = childPositionAt(zone, client, 'move')
       const current = JSON.stringify(findPreviewPosition(component))
@@ -362,8 +474,6 @@ export class ReactComponentDesignDelegate implements ContainerDesignDelegate {
         setPreviewPosition(component, position)
       }
     })
-
-    refreshSelectionBounds(selection)
 
     if (isInFlow(zone, findElement(components[0]))) {
       this.reorder(container, components, zone, target)
