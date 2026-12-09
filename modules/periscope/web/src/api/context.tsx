@@ -20,14 +20,16 @@ export const ComponentReactContext = createContext<ComponentContext | null>(
   null
 )
 
-export function useComponent<
+export function useComponentContext<
   S extends PropSchema = PropSchema,
   C extends PropSchema = PropSchema,
 >(): ComponentContext<S, C> {
   const context = useContext(ComponentReactContext)
 
   if (context == null) {
-    throw new Error('useComponent must be used inside a React Component.')
+    throw new Error(
+      'useComponentContext must be used inside a React Component.'
+    )
   }
 
   return context as never
@@ -59,7 +61,7 @@ export function slotChildren(
 
 export const ElementSlot = forwardRef<HTMLElement, ChildSlotProps>(
   function ElementSlot({ as, where, children: renderChild, ...rest }, ref) {
-    const { children } = useComponent()
+    const { children } = useComponentContext()
     const attributes = Object.fromEntries(
       Object.entries(rest).filter(([name]) => !DESIGN_ONLY_PROPS.includes(name))
     )

@@ -2,7 +2,6 @@ import React, {
   MutableRefObject,
   useEffect,
   useMemo,
-  useRef,
   useSyncExternalStore,
 } from 'react'
 import {
@@ -36,6 +35,7 @@ import {
   PropSource,
   toComponentId,
   UnknownObject,
+  useLatest,
 } from '@/api'
 import { rootAttributes } from './attributes'
 import { useComponentLoad } from './component-load'
@@ -55,12 +55,6 @@ type LoadedReactComponentProps = {
   delegate: ReactComponentDelegate | null
   latestComponentProps: ComponentPropsRef
   componentPropSource: PropSource<ReactComponentProps>
-}
-
-function useLatest<T>(value: T): MutableRefObject<T> {
-  const latest = useRef(value)
-  latest.current = value
-  return latest
 }
 
 function useComponentPropSource(
@@ -189,11 +183,11 @@ function LoadedReactComponent({
     <HostedComponent
       component={component}
       host={{
-        props: hostedPropSource,
+        propSource: hostedPropSource,
         root,
         context,
-        setProxyTarget: delegate?.setJavaScriptProxyTarget,
-        perspective: () => latestComponentProps.current,
+        setJavaScriptProxyTarget: delegate?.setJavaScriptProxyTarget,
+        componentProps: () => latestComponentProps.current,
       }}
     />
   )

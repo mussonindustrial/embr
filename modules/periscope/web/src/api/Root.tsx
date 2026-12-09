@@ -29,8 +29,8 @@ export type RootOptions = {
 
 export type RootHost = {
   attributes(options: RootOptions): object
-  mount(): () => void
-  element?: (element: Element | null) => void
+  countMountedRoot(): () => void
+  setElement?: (element: Element | null) => void
 }
 
 type RootElementProps = {
@@ -64,7 +64,10 @@ export const Root = forwardRef<HTMLElement, RootElementProps>(
       throw new Error('Root must be used inside a React Component.')
     }
 
-    useIsomorphicLayoutEffect(() => host.mount(), [host.mount])
+    useIsomorphicLayoutEffect(
+      () => host.countMountedRoot(),
+      [host.countMountedRoot]
+    )
 
     const child = asChild ? onlyChild(children) : null
     const {
@@ -74,7 +77,11 @@ export const Root = forwardRef<HTMLElement, RootElementProps>(
     } = (child?.props ?? {}) as RootElementProps
 
     const childRef = (child as { ref?: Ref<HTMLElement> } | null)?.ref
-    const ref = useMergedRef<HTMLElement>(forwardedRef, childRef, host.element)
+    const ref = useMergedRef<HTMLElement>(
+      forwardedRef,
+      childRef,
+      host.setElement
+    )
 
     const attributes = mergeProps(
       host.attributes({
