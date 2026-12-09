@@ -110,7 +110,15 @@ function moveAddedChildren(
     addressPaths.includes(child.addressPathString)
   )
 
-  container.reorderChildren(added, index, false)
+  if (added.length < addressPaths.length) {
+    console.warn(
+      `Cannot place ${addressPaths.length - added.length} dropped component(s) at index ${index}, the container does not list them yet. They stay at the end.`
+    )
+  }
+
+  if (added.length > 0) {
+    container.reorderChildren(added, index, false)
+  }
 }
 
 function isSamePoint(a: Point, b: Point) {
