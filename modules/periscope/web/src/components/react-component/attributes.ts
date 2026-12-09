@@ -1,9 +1,10 @@
 import type { HTMLAttributes, Ref } from 'react'
+import type { ComponentProps } from '@inductiveautomation/perspective-client'
 import { assignRef, uniqueClasses } from '@embr-js/utils'
 
 import type { RootOptions } from '@/api'
 import { currentMode } from './designer-state'
-import type { PerspectiveProps } from './types'
+import type { ReactComponentProps } from './types'
 
 export const ANIMATIONS_PAUSED = 'data-embr-animations-paused'
 
@@ -34,10 +35,10 @@ function mergeRefs(ownRef: ElementRef, givenRef: ElementRef): RootRef {
 }
 
 export function rootAttributes(
-  perspective: PerspectiveProps,
+  componentProps: ComponentProps<ReactComponentProps>,
   options?: RootOptions
 ): RootAttributes {
-  const emitted = perspective.emit({
+  const emitted = componentProps.emit({
     classes: uniqueClasses(options?.className),
     style: options?.style ?? {},
   }) as HTMLAttributes<HTMLElement> & { ref?: Ref<HTMLElement> }

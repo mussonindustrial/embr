@@ -1,53 +1,64 @@
 import type { UnknownObject } from './types'
 import { Listener, PropSource, rootWrite } from './useProp'
 
-type WrittenProps = Record<string, { base: unknown; value: unknown }>
+type WrittenProp = { givenValue: unknown; writtenValue: unknown }
+
+type WrittenProps = Record<string, WrittenProp>
 
 export type ElementPropSource = PropSource & {
-  deliver(given: UnknownObject): void
-  notify(): void
+  setGivenProps(givenProps: UnknownObject): void
+  notifyListeners(): void
 }
 
-function mergeWritten(given: UnknownObject, written: WrittenProps) {
-  const merged = { ...given }
+function applyWrittenProps(
+  givenProps: UnknownObject,
+  writtenProps: WrittenProps
+): UnknownObject {
+  const props = { ...givenProps }
 
-  Object.entries(written).forEach(([name, { base, value }]) => {
-    if (Object.is(base, given[name])) {
-      merged[name] = value
+  Object.entries(writtenProps).forEach(
+    ([name, { givenValue, writtenValue }]) => {
+      const isStillGiven = Object.is(givenValue, givenProps[name])
+
+      if (isStillGiven) {
+        props[name] = writtenValue
+      }
     }
-  })
+  )
 
-  return merged
+  return props
 }
 
 export function createElementPropSource(): ElementPropSource {
   const listeners = new Set<Listener>()
-  let given: UnknownObject = {}
-  let written: WrittenProps = {}
-  let merged: UnknownObject | undefined
+  let givenProps: UnknownObject = {}
+  let writtenProps: WrittenProps = {}
+  let props: UnknownObject | undefined
 
   const read = () => {
-    merged ??= mergeWritten(given, written)
-    return merged
+    props ??= applyWrittenProps(givenProps, writtenProps)
+    return props
   }
 
-  const notify = () => listeners.forEach((listener) => listener())
+  const notifyListeners = () => listeners.forEach((listener) => listener())
 
   return {
     read,
-    deliver(next) {
-      if (next !== given) {
-        given = next
-        merged = undefined
+    setGivenProps(nextGivenProps) {
+      if (nextGivenProps !== givenProps) {
+        givenProps = nextGivenProps
+        props = undefined
       }
     },
     write(path, value) {
-      const [name, next] = rootWrite(read(), path, value)
-      written = { ...written, [name]: { base: given[name], value: next } }
-      merged = undefined
-      notify()
+      const [name, writtenValue] = rootWrite(read(), path, value)
+      const givenValue = givenProps[name]
+
+      writtenProps = { ...writtenProps, [name]: { givenValue, writtenValue } }
+      props = undefined
+      notifyListeners()
     },
-    notify,
+    notifyListeners,
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)

@@ -30,8 +30,8 @@ function preloadModules(urls: string[]) {
 }
 
 export class ClientResourceStore {
-  private bundle?: Promise<ClientBundle>
-  private ready?: Promise<void>
+  private readonly bundle: Promise<ClientBundle>
+  private readonly ready: Promise<void>
   private disconnected = false
   private reloading = false
 
@@ -44,21 +44,28 @@ export class ClientResourceStore {
     Promise<ESModule | null>
   >()
 
-  clientStore?: ClientStore
+  readonly clientStore: ClientStore
 
-  async initialize(clientStore: ClientStore) {
+  constructor(clientStore: ClientStore) {
     this.clientStore = clientStore
     this.bundle = takeClientBundle(clientStore.projectName)
     this.installScriptingGlobals()
     this.setupSystemModules()
     this.installListener()
-    this.ready = this.preload()
-    await this.ready
+    this.ready = this.loadComponents()
+  }
+
+  whenReady(): Promise<void> {
+    return this.ready
+  }
+
+  findComponent(id: string): DefinedComponent | undefined {
+    return this.components.get(id)
   }
 
   async getComponent(id: string): Promise<DefinedComponent | null> {
     await this.ready
-    return this.components.get(id) ?? null
+    return this.findComponent(id) ?? null
   }
 
   async getComponents(): Promise<Map<string, DefinedComponent>> {
@@ -98,12 +105,12 @@ export class ClientResourceStore {
   }
 
   private resourcePath(hash: string, path: string) {
-    return routes.clientResource(this.clientStore!.projectName, hash, path)
+    return routes.clientResource(this.clientStore.projectName, hash, path)
   }
 
   private async fetchResource(path: string): Promise<ESModule | null> {
     try {
-      const { manifest, urls } = await this.bundle!
+      const { manifest, urls } = await this.bundle
 
       const resource = manifest.resources.find(
         (resource) => resource.path === path
@@ -187,27 +194,37 @@ export class ClientResourceStore {
     }
   }
 
-  private async preload() {
-    const bundle = await this.bundle!
+  private async loadComponents() {
+    const bundle = await this.bundle
 
     const components = bundle.manifest.resources.filter(
       (resource) => resource.component != null
     )
 
-    preloadModules(
-      this.importedUrls(
-        bundle,
-        components.map((resource) => resource.path)
-      )
-    )
+    this.preloadImportsOf(bundle, components)
+    await this.registerComponents(components)
+    this.loadRemainingResources(bundle)
+  }
 
+  private preloadImportsOf(
+    bundle: ClientBundle,
+    components: ClientResourceDefinition[]
+  ) {
+    const paths = components.map((resource) => resource.path)
+    preloadModules(this.importedUrls(bundle, paths))
+  }
+
+  private async registerComponents(components: ClientResourceDefinition[]) {
     const modules = await Promise.all(
       components.map((resource) => this.getResource(resource.path))
     )
+
     components.forEach((resource, index) => {
       this.registerComponent(resource, modules[index])
     })
+  }
 
+  private loadRemainingResources(bundle: ClientBundle) {
     bundle.manifest.resources.forEach((resource) => {
       void this.getResource(resource.path)
     })
@@ -225,7 +242,7 @@ export class ClientResourceStore {
   private setupSystemModules() {
     const modules = Embr.scripting.createGlobals({
       client: this.clientStore,
-      page: this.clientStore?.page,
+      page: this.clientStore.page,
     })
 
     this.systemModules.set('perspective', modules['perspective'])
@@ -233,7 +250,7 @@ export class ClientResourceStore {
   }
 
   private installListener() {
-    const clientStore = this.clientStore!
+    const { clientStore } = this
 
     clientStore.connection.handlers.set(PROTOCOL.REFRESH, () => {
       this.reload()
@@ -257,13 +274,13 @@ export class ClientResourceStore {
     }
 
     this.reloading = true
-    void reloadWithFreshViews(this.clientStore!)
+    void reloadWithFreshViews(this.clientStore)
   }
 
   private async reloadIfChanged() {
     try {
-      const { manifest } = await this.bundle!
-      const hash = await requestHash(this.clientStore!.projectName)
+      const { manifest } = await this.bundle
+      const hash = await requestHash(this.clientStore.projectName)
 
       if ((hash ?? '') !== manifest.hash) {
         this.reload()

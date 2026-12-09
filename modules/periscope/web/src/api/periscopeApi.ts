@@ -13,7 +13,7 @@ import type {
   Ref,
 } from 'react'
 import { toast } from 'react-toastify'
-import { useComponent } from './context'
+import { useComponentContext } from './context'
 import { defineReactComponent } from './defineReactComponent'
 import type { PropSetter } from './useProp'
 import {
@@ -324,6 +324,19 @@ export type ComponentDelegate = {
   ): () => void
 }
 
+/**
+ * The `ChildSlot` of a React Component: an element that renders the children
+ * matching its `where`.
+ */
+export type ChildSlotComponent<C extends PropSchema = PropSchema> = (
+  props: ChildSlotProps<C>
+) => ReactElement | null
+
+/** The `Root` of a React Component: its outermost element. */
+export type RootComponent = <E extends ElementType = 'div'>(
+  props: RootProps<E>
+) => ReactElement | null
+
 /** What a React Component can use besides its props. */
 export type ComponentContext<
   S extends PropSchema = PropSchema,
@@ -338,15 +351,13 @@ export type ComponentContext<
    * An element that renders the children matching its `where`, in order. In
    * the Designer it is also where those children are dropped.
    */
-  ChildSlot: (props: ChildSlotProps<C>) => ReactElement | null
+  ChildSlot: ChildSlotComponent<C>
   /**
    * The component's outermost element, which every component renders once.
    * It applies Perspective's position, style, classes and DOM events, and
    * merges its own class, style, ref and event handlers with them.
    */
-  Root: <E extends ElementType = 'div'>(
-    props: RootProps<E>
-  ) => ReactElement | null
+  Root: RootComponent
   /** Reads a prop of the component and returns a function that writes it. */
   useProp<K extends keyof S & string>(
     name: K
@@ -358,7 +369,7 @@ export type ComponentContext<
    * A React ref is read when the script runs. Without a target, `this` is the
    * component's Root element.
    */
-  useJavaScriptProxy(target: unknown): void
+  useJavaScriptProxyTarget(target: unknown): void
   /**
    * Where the component is shown: in a session, in the Designer while it is
    * being designed, or in the Designer's preview.
@@ -366,8 +377,11 @@ export type ComponentContext<
   readonly mode: ComponentMode
   /** The component's delegate on the Gateway, written in its Delegate script. */
   readonly delegate: ComponentDelegate
-  /** The Perspective props of the component, as they are now. */
-  readonly perspective: ComponentProps<Record<string, unknown>>
+  /**
+   * What Perspective gives the component, as it is now: its `meta`, `custom`,
+   * `position`, `store` and the rest of Perspective's `ComponentProps`.
+   */
+  readonly component: ComponentProps<Record<string, unknown>>
 }
 
 /** Renders a React Component from its props. */
@@ -555,6 +569,6 @@ export function createPeriscopeApi(resources: Resources) {
      * The context of the React Component being rendered. For components
      * rendered inside a React Component.
      */
-    useComponent,
+    useComponentContext,
   }
 }

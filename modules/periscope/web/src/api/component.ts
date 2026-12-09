@@ -1,6 +1,6 @@
 import type { DefinedComponent } from './periscopeApi'
 
-export const COMPONENT_TYPE_PREFIX = 'embr.periscope.component.'
+export const COMPONENT_TYPE_PREFIX = 'embr.periscope.react.'
 
 function isDefinedComponent(value: unknown): value is DefinedComponent {
   const component = value as Partial<DefinedComponent> | null

@@ -13,7 +13,7 @@ import { joinClasses, replaceEqualDeep } from '@embr-js/utils'
 import { ComponentReactContext, ElementSlot } from './context'
 import { detachedDelegate } from './delegateEvents'
 import { createElementPropSource } from './elementPropSource'
-import { createAttributesKey, HostedComponent } from './HostedComponent'
+import { ComponentHost, HostedComponent } from './HostedComponent'
 import type {
   Child,
   ElementProps,
@@ -22,6 +22,7 @@ import type {
   DefinedComponentEvent,
 } from './periscopeApi'
 import type { UnknownObject } from './types'
+import type { PropSource } from './useProp'
 
 type Position = DefinedComponent['periscope']['position']
 
@@ -59,7 +60,9 @@ function withoutUndefined(values: UnknownObject): UnknownObject {
   )
 }
 
-function readSilentEvents(events: DefinedComponentEvent[]): UnknownObject {
+function createSilentEventFunctions(
+  events: DefinedComponentEvent[]
+): UnknownObject {
   return Object.fromEntries(events.map((event) => [event.name, () => {}]))
 }
 
@@ -90,62 +93,85 @@ function createChildren(
   )
 }
 
+function useDeepStable<T>(value: T): T {
+  const stable = useRef(value)
+  stable.current = replaceEqualDeep(stable.current, value)
+  return stable.current
+}
+
+function useElementPropSource(props: UnknownObject): PropSource {
+  const propSource = useMemo(createElementPropSource, [])
+  propSource.setGivenProps(props)
+  useEffect(() => propSource.notifyListeners(), [propSource, props])
+  return propSource
+}
+
 export function useElement(
   component: DefinedComponent,
-  props: ElementProps
+  elementProps: ElementProps
 ): ReactElement | null {
-  const { className, style, children: content, placed, ...givenProps } = props
+  const {
+    className,
+    style,
+    children: content,
+    placed,
+    ...givenProps
+  } = elementProps
   const { defaults, events, position } = component.periscope
   const outerContext = useContext(ComponentReactContext)
 
-  const previousProps = useRef<UnknownObject>(givenProps)
-  previousProps.current = replaceEqualDeep(previousProps.current, givenProps)
-  const values = previousProps.current
+  const stableGivenProps = useDeepStable<UnknownObject>(givenProps)
 
-  const silentEvents = useMemo(() => readSilentEvents(events), [events])
-
-  const given = useMemo(
-    () => ({ ...defaults, ...silentEvents, ...withoutUndefined(values) }),
-    [values, defaults, silentEvents]
+  const silentEventFunctions = useMemo(
+    () => createSilentEventFunctions(events),
+    [events]
   )
 
-  const source = useMemo(createElementPropSource, [])
-  source.deliver(given)
-  useEffect(() => source.notify(), [source, given])
+  const props = useMemo(
+    () => ({
+      ...defaults,
+      ...silentEventFunctions,
+      ...withoutUndefined(stableGivenProps),
+    }),
+    [stableGivenProps, defaults, silentEventFunctions]
+  )
+
+  const propSource = useElementPropSource(props)
 
   const children = useMemo(
     () => createChildren(position, content, placed),
     [content, placed, position]
   )
 
+  const root: ComponentHost['root'] = {
+    attributes: (options) => ({
+      className: joinClasses(options.className, className),
+      style: { ...options.style, ...style },
+      ...(options.ref == null ? {} : { ref: options.ref }),
+    }),
+  }
+
+  const readOuterComponentProps = () => {
+    if (outerContext == null) {
+      throw new Error(
+        'Perspective props are only available inside a React Component.'
+      )
+    }
+
+    return outerContext.component
+  }
+
   return (
     <HostedComponent
       component={component}
       host={{
-        props: source,
-        root: {
-          attributesKey: createAttributesKey(className, style),
-          attributes: (options) => ({
-            className: joinClasses(options.className, className),
-            style: { ...options.style, ...style },
-            ...(options.ref == null ? {} : { ref: options.ref }),
-          }),
-        },
-        context: {
-          children,
-          ChildSlot: ElementSlot,
-          mode: outerContext?.mode ?? 'session',
-          delegate: detachedDelegate,
-        },
-        perspective: () => {
-          if (outerContext == null) {
-            throw new Error(
-              'Perspective props are only available inside a React Component.'
-            )
-          }
-
-          return outerContext.perspective
-        },
+        propSource,
+        root,
+        children,
+        ChildSlot: ElementSlot,
+        mode: outerContext?.mode ?? 'session',
+        delegate: detachedDelegate,
+        componentProps: readOuterComponentProps,
       }}
     />
   )
