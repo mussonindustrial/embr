@@ -3,7 +3,7 @@ import { createElementPropSource } from '../../src/api/elementPropSource'
 
 function createSource(given: Record<string, unknown>) {
   const source = createElementPropSource()
-  source.deliver(given)
+  source.setGivenProps(given)
   return source
 }
 
@@ -54,7 +54,7 @@ describe('createElementPropSource', () => {
     const source = createSource({ count: 1, label: 'a' })
 
     source.write('count', 2)
-    source.deliver({ count: 1, label: 'b' })
+    source.setGivenProps({ count: 1, label: 'b' })
 
     expect(source.read()).toEqual({ count: 2, label: 'b' })
   })
@@ -63,7 +63,7 @@ describe('createElementPropSource', () => {
     const source = createSource({ count: 1 })
 
     source.write('count', 2)
-    source.deliver({ count: 5 })
+    source.setGivenProps({ count: 5 })
 
     expect(source.read()).toEqual({ count: 5 })
   })
@@ -73,7 +73,7 @@ describe('createElementPropSource', () => {
     const listener = vi.fn()
     source.subscribe(listener)
 
-    source.notify()
+    source.notifyListeners()
 
     expect(listener).toHaveBeenCalledTimes(1)
   })

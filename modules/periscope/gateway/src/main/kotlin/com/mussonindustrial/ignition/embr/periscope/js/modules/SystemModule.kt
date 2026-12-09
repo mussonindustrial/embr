@@ -22,7 +22,7 @@ class SystemModule(override val name: String, override val namedExports: List<St
                         "prop",
                         "resource",
                         "toast",
-                        "useComponent",
+                        "useComponentContext",
                     ),
                 ),
                 SystemModule("perspective", listOf("context", "createView", "sendMessage")),

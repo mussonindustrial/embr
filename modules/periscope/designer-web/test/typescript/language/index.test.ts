@@ -237,6 +237,7 @@ describe('TypeScript Language Service', () => {
         periscope: [
           'Child',
           'ChildRenderOptions',
+          'ChildSlotComponent',
           'ChildSlotProps',
           'ComponentContext',
           'ComponentDefinition',
@@ -266,9 +267,10 @@ describe('TypeScript Language Service', () => {
           'ReactLegacyComponentProps',
           'ResizeHandle',
           'resource',
+          'RootComponent',
           'RootProps',
           'toast',
-          'useComponent',
+          'useComponentContext',
         ],
         perspective: [
           'context',
