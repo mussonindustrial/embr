@@ -14,7 +14,7 @@ import { useIsomorphicLayoutEffect } from '@embr-js/utils'
 import { ComponentReactContext } from './context'
 import type {
   Child,
-  ChildSlotProps,
+  ChildSlotComponent,
   ComponentContext,
   ComponentDelegate,
   ComponentMode,
@@ -34,7 +34,7 @@ export type ComponentHost = {
     setElement?(element: Element | null): void
   }
   children: Child[]
-  ChildSlot: (props: ChildSlotProps) => ReactElement | null
+  ChildSlot: ChildSlotComponent
   mode: ComponentMode
   delegate: ComponentDelegate
   componentProps(): ComponentProps<UnknownObject>

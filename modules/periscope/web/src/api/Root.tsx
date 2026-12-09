@@ -18,7 +18,7 @@ import {
   useMergedRef,
 } from '@embr-js/utils'
 
-import type { ComponentContext } from './periscopeApi'
+import type { RootComponent } from './periscopeApi'
 import type { UnknownObject } from './types'
 
 export type RootOptions = {
@@ -100,4 +100,4 @@ export const Root = forwardRef<HTMLElement, RootElementProps>(
 
     return <Tag {...attributes}>{children}</Tag>
   }
-) as ComponentContext['Root']
+) as RootComponent
