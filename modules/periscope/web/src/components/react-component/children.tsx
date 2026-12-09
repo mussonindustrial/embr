@@ -1,21 +1,20 @@
 import React, {
   ElementType,
+  ForwardedRef,
   forwardRef,
   useCallback,
-  useEffect,
-  useRef,
+  useLayoutEffect,
+  useMemo,
+  useSyncExternalStore,
 } from 'react'
 import {
   ComponentStore,
+  ComponentStoreState,
   layoutCallbackCreator,
 } from '@inductiveautomation/perspective-client'
-import { reaction } from 'mobx'
-import {
-  assignRef,
-  replaceEqualDeep,
-  uniqueClasses,
-  useForceUpdate,
-} from '@embr-js/utils'
+import type { DesignerComponentStore } from '@inductiveautomation/perspective-designer'
+import { comparer, reaction } from 'mobx'
+import { assignRef, replaceEqualDeep, uniqueClasses } from '@embr-js/utils'
 import {
   getSelectedPaths,
   isDesigning,
@@ -29,8 +28,9 @@ import {
   slotChildren,
   useComponentContext,
   UnknownObject,
+  useLatest,
 } from '@/api'
-import { DROP_ZONE, PLACEHOLDER, SlotOptions, slotOptions } from './placement'
+import { DROP_ZONE, PLACEHOLDER, registerSlot, SlotOptions } from './placement'
 import { onPreviewPosition, findPreviewPosition } from './position-previews'
 
 export type Children = { stores: ComponentStore[]; items: Child[] }
@@ -41,7 +41,38 @@ type ChildEntry = {
   child: Child
 }
 
+type MeasuredChild = ComponentStore &
+  Pick<DesignerComponentStore, 'immediateForceUpdateComputedStyleValues'>
+
+type ChildrenSource = {
+  read(defaults: UnknownObject): Children
+  subscribe(onChange: () => void): () => void
+}
+
 const NO_CHILDREN: Children = { stores: [], items: [] }
+
+function subscribeToNothing() {
+  return () => {}
+}
+
+function useSlotRef(
+  ref: ForwardedRef<HTMLElement>,
+  isDesignable: boolean,
+  options: SlotOptions
+) {
+  const latestOptions = useLatest(options)
+
+  return useCallback(
+    (element: HTMLElement | null) => {
+      assignRef(ref, element)
+
+      if (element != null && isDesignable) {
+        registerSlot(element, () => latestOptions.current)
+      }
+    },
+    [ref, isDesignable, latestOptions]
+  )
+}
 
 export const ChildSlot = forwardRef<HTMLElement, ChildSlotProps>(
   function ChildSlot(
@@ -57,36 +88,20 @@ export const ChildSlot = forwardRef<HTMLElement, ChildSlotProps>(
     ref
   ) {
     const { children, mode } = useComponentContext()
-    const element = useRef<HTMLElement | null>(null)
-
-    const attachElement = useCallback(
-      (node: HTMLElement | null) => {
-        element.current = node
-        assignRef(ref, node)
-      },
-      [ref]
-    )
-
-    useEffect(() => {
-      if (element.current == null || mode === 'session') {
-        return
-      }
-
-      slotOptions.set(element.current, {
-        positionChild: positionChild as SlotOptions['positionChild'],
-        resize,
-      })
-    })
+    const isDesignable = mode !== 'session'
+    const slotOptions = { positionChild, resize }
+    const slotRef = useSlotRef(ref, isDesignable, slotOptions)
 
     const Tag = (as ?? 'div') as ElementType
     const placedChildren = slotChildren(children, where, renderChild)
     const shownPlaceholder =
       mode === 'design' && placedChildren.length === 0 ? placeholder : undefined
-    const dropZone =
-      mode === 'session' ? {} : { [DROP_ZONE]: JSON.stringify(where ?? {}) }
+    const dropZone = isDesignable
+      ? { [DROP_ZONE]: JSON.stringify(where ?? {}) }
+      : {}
 
     return (
-      <Tag {...attributes} ref={attachElement} {...dropZone}>
+      <Tag {...attributes} ref={slotRef} {...dropZone}>
         {placedChildren}
         {shownPlaceholder == null ? null : (
           <div {...{ [PLACEHOLDER]: '' }}>{shownPlaceholder}</div>
@@ -159,53 +174,92 @@ function isSameItems<T>(next: T[], previous: T[]): boolean {
   return next.every((item, index) => item === previous[index])
 }
 
+function subscribeToEachChild(
+  stores: ComponentStore[],
+  onChange: () => void
+): () => void {
+  const unsubscribes = stores.flatMap((child) => [
+    child.position.subscribe(onChange),
+    child.meta.subscribe(onChange),
+  ])
+
+  return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+}
+
+export function createChildrenSource(store: ComponentStore): ChildrenSource {
+  let entries: ChildEntry[] = []
+  let children = NO_CHILDREN
+
+  return {
+    read(defaults) {
+      const next = store.children.map((child, index) =>
+        updateEntry(entries[index], child, index, defaults)
+      )
+
+      if (!isSameItems(next, entries)) {
+        entries = next
+        children = {
+          stores: next.map((entry) => entry.store),
+          items: next.map((entry) => entry.child),
+        }
+      }
+
+      return children
+    },
+    subscribe(onChange) {
+      let unsubscribeChildren = subscribeToEachChild(store.children, onChange)
+
+      const onChildrenChange = () => {
+        unsubscribeChildren()
+        unsubscribeChildren = subscribeToEachChild(store.children, onChange)
+        onChange()
+      }
+
+      const stopWatchingOrder = reaction(
+        () => [...store.children],
+        onChildrenChange,
+        { equals: comparer.shallow }
+      )
+      const unsubscribeStore = store.subscribe(
+        onChildrenChange,
+        ComponentStoreState.children
+      )
+      const unsubscribePreviews = onPreviewPosition(onChange)
+
+      return () => {
+        stopWatchingOrder()
+        unsubscribeStore?.()
+        unsubscribePreviews()
+        unsubscribeChildren()
+      }
+    },
+  }
+}
+
+function isMeasuredChild(store: ComponentStore): store is MeasuredChild {
+  return 'immediateForceUpdateComputedStyleValues' in store
+}
+
+function useMeasureAfterRender(children: Children) {
+  useLayoutEffect(() => {
+    children.stores
+      .filter(isMeasuredChild)
+      .forEach((store) => store.immediateForceUpdateComputedStyleValues())
+  }, [children])
+}
+
 export function useChildren(
   store: ComponentStore,
   defaults?: UnknownObject
 ): Children {
-  const refresh = useForceUpdate()
-  const entries = useRef<ChildEntry[]>([])
-  const children = useRef<Children>(NO_CHILDREN)
-  const stores = defaults == null ? [] : store.children
-  const subscribed = useRef<ComponentStore[]>([])
+  const source = useMemo(() => createChildrenSource(store), [store])
+  const subscribe = defaults == null ? subscribeToNothing : source.subscribe
+  const read = () => (defaults == null ? NO_CHILDREN : source.read(defaults))
+  const children = useSyncExternalStore(subscribe, read, read)
 
-  if (!isSameItems(stores, subscribed.current)) {
-    subscribed.current = [...stores]
-  }
+  useMeasureAfterRender(children)
 
-  useEffect(() => {
-    const unsubscribes = subscribed.current.flatMap((child) => [
-      child.position.subscribe(refresh),
-      child.meta.subscribe(refresh),
-    ])
-    return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
-  }, [subscribed.current])
-
-  useEffect(() => {
-    if (defaults == null) {
-      return
-    }
-
-    return onPreviewPosition(refresh)
-  }, [])
-
-  if (defaults == null) {
-    return NO_CHILDREN
-  }
-
-  const nextEntries = stores.map((child, index) =>
-    updateEntry(entries.current[index], child, index, defaults)
-  )
-
-  if (!isSameItems(nextEntries, entries.current)) {
-    entries.current = nextEntries
-    children.current = {
-      stores: nextEntries.map((entry) => entry.store),
-      items: nextEntries.map((entry) => entry.child),
-    }
-  }
-
-  return children.current
+  return children
 }
 
 function holdsSelection(path: string | undefined, selected: string[]) {
@@ -216,18 +270,23 @@ function holdsSelection(path: string | undefined, selected: string[]) {
   return selected.some((item) => item === path || item.startsWith(`${path}:`))
 }
 
+function subscribeToSelection(onChange: () => void) {
+  return reaction(() => getSelectedPaths().join('|'), onChange)
+}
+
 export function useSelectedChild(children: Children): Child | undefined {
-  const refresh = useForceUpdate()
   const isWatching = children.stores.length > 0 && isDesigning()
 
-  useEffect(() => {
-    if (!isWatching) {
-      return
-    }
+  return useSyncExternalStore(
+    isWatching ? subscribeToSelection : subscribeToNothing,
+    () => findSelectedChild(children, isWatching)
+  )
+}
 
-    return reaction(() => getSelectedPaths().join('|'), refresh)
-  }, [isWatching])
-
+function findSelectedChild(
+  children: Children,
+  isWatching: boolean
+): Child | undefined {
   if (!isWatching || isPreviewing()) {
     return undefined
   }
