@@ -33,7 +33,7 @@ import {
   writePosition,
 } from './placement'
 import { findPreviewPosition, setPreviewPosition } from './position-previews'
-import { findDefinedComponent } from './react-component-meta'
+import { findDefinedComponent } from './react-component'
 
 type PositionProps = DefinedComponent['periscope']['position']
 

@@ -16,11 +16,12 @@ import { Root, RootContext, RootHost, RootOptions } from './Root'
 import type { UnknownObject } from './types'
 import { PropContext, PropSource, useProp } from './useProp'
 
+type RootAttributes = object & { className?: unknown; style?: unknown }
+
 export type ComponentHost = {
   props: PropSource
   root: {
-    attributes(options: RootOptions): object
-    attributesKey: string
+    attributes(options: RootOptions): RootAttributes
     setElement?(element: Element | null): void
   }
   context: Pick<
@@ -40,7 +41,7 @@ function createJavaScriptProxyHook(latest: MutableRefObject<ComponentHost>) {
   }
 }
 
-export function createAttributesKey(className: unknown, style: unknown) {
+function createAttributesKey({ className, style }: RootAttributes) {
   return JSON.stringify([className, style])
 }
 
@@ -107,13 +108,15 @@ export function HostedComponent({
     []
   )
 
+  const attributesKey = createAttributesKey(host.root.attributes({}))
+
   const rootHost = useMemo<RootHost>(
     () => ({
       attributes: (options) => latest.current.root.attributes(options),
       mount,
       element,
     }),
-    [mount, element, host.root.attributesKey]
+    [mount, element, attributesKey]
   )
 
   const { children, ChildSlot, mode, delegate } = host.context

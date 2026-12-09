@@ -3,16 +3,21 @@ import React, {
   useEffect,
   useMemo,
   useRef,
-  useState,
   useSyncExternalStore,
 } from 'react'
 import {
+  AbstractUIElementStore,
+  ComponentMeta,
+  ComponentProps,
+  ComponentStore,
   ComponentStoreDelegate,
+  PComponent,
   PlainObject,
+  PropertyTree,
 } from '@inductiveautomation/perspective-client'
+import type { SizeObject } from '@inductiveautomation/perspective-common'
 import {
   ComponentDelegateJavaScriptProxy,
-  ComponentEvents,
   createPropertyTreeSource,
   getScriptTransform,
   JavaScriptRunEvent,
@@ -21,63 +26,96 @@ import {
 import { transformProps } from '@embr-js/utils'
 
 import {
-  createAttributesKey,
   ComponentDelegate,
+  ComponentHost,
   createDelegateEvents,
   detachedDelegate,
   HostedComponent,
   DefinedComponent,
+  DefinedComponentEvent,
   PropSource,
+  toComponentId,
   UnknownObject,
 } from '@/api'
-import { waitForClientResourceStore } from '@/util'
 import { rootAttributes } from './attributes'
+import { useComponentLoad } from './component-load'
 import { ChildSlot, useChildren, useSelectedChild } from './children'
 import { currentMode } from './designer-state'
-import type { PerspectiveProps } from './types'
+import type { ReactComponentProps } from './types'
 import { createComponentPropSource } from './prop-source'
 import { findProxyTarget } from './proxy-target'
 import './react-component.css'
 
-type PerspectiveRef = MutableRefObject<PerspectiveProps>
+type ComponentPropsRef = MutableRefObject<ComponentProps<ReactComponentProps>>
 
-type LoadedComponent = DefinedComponent | 'missing'
+type FireEventFunctions = Record<string, (event?: PlainObject) => void>
 
 type LoadedReactComponentProps = {
   component: DefinedComponent
-  perspectiveProps: PerspectiveProps
-  source: PropSource
+  delegate: ReactComponentDelegate | null
+  latestComponentProps: ComponentPropsRef
+  componentPropSource: PropSource<ReactComponentProps>
 }
 
-type EventFunctions = Record<string, (event?: PlainObject) => void>
+function useLatest<T>(value: T): MutableRefObject<T> {
+  const latest = useRef(value)
+  latest.current = value
+  return latest
+}
 
-function useEventFunctions(
-  component: DefinedComponent,
-  latest: PerspectiveRef
-): EventFunctions {
+function useComponentPropSource(
+  store: ComponentStore,
+  latestComponentProps: ComponentPropsRef
+): PropSource<ReactComponentProps> {
+  return useMemo(
+    () =>
+      createPropertyTreeSource(
+        store.props,
+        (tree) =>
+          transformProps(tree.read(), [
+            getScriptTransform(latestComponentProps.current, store),
+          ]) as ReactComponentProps
+      ),
+    [store, latestComponentProps]
+  )
+}
+
+function useConfiguredEvents(
+  store: ComponentStore,
+  componentPropSource: PropSource<ReactComponentProps>
+) {
+  const { events } = useSyncExternalStore(
+    componentPropSource.subscribe,
+    componentPropSource.read
+  )
+
+  useComponentEvents(store, events ?? {}, undefined)
+}
+
+function useFireEventFunctions(
+  events: DefinedComponentEvent[],
+  latestComponentProps: ComponentPropsRef
+): FireEventFunctions {
   return useMemo(
     () =>
       Object.fromEntries(
-        component.periscope.events.map(({ name }) => [
+        events.map(({ name }) => [
           name,
           (event?: PlainObject) => {
-            const { componentEvents } = latest.current
+            const { componentEvents } = latestComponentProps.current
             return componentEvents.fireComponentEvent(name, event ?? {})
           },
         ])
       ),
-    [component, latest]
+    [events, latestComponentProps]
   )
 }
 
-function usePerspectiveChildren(
-  component: DefinedComponent,
-  perspectiveProps: PerspectiveProps
+function useChildrenWithSelection(
+  store: ComponentStore,
+  positionDefaults: UnknownObject | undefined
 ) {
-  const children = useChildren(
-    perspectiveProps.store,
-    component.periscope.position?.defaults
-  )
+  const children = useChildren(store, positionDefaults)
   const selectedChild = useSelectedChild(children)
 
   return useMemo(
@@ -89,143 +127,114 @@ function usePerspectiveChildren(
   )
 }
 
-function findDelegate(
-  perspectiveProps: PerspectiveProps
-): ReactComponentDelegate | undefined {
-  const delegate = perspectiveProps.store.delegate
+function findDelegate(store: ComponentStore): ReactComponentDelegate | null {
+  const { delegate } = store
+  return delegate instanceof ReactComponentDelegate ? delegate : null
+}
 
-  if (delegate instanceof ReactComponentDelegate) {
-    return delegate
-  }
+function useDelegate(
+  id: string,
+  store: ComponentStore
+): ReactComponentDelegate | null {
+  const delegate = findDelegate(store)
+  const isMissing = delegate == null
 
-  return undefined
+  useEffect(() => {
+    if (isMissing) {
+      console.warn(
+        `React Component '${id}' has no component delegate. Its delegate events and JavaScript proxy will not work.`
+      )
+    }
+  }, [id, isMissing])
+
+  return delegate
 }
 
 function LoadedReactComponent({
   component,
-  perspectiveProps,
-  source,
+  delegate,
+  latestComponentProps,
+  componentPropSource,
 }: LoadedReactComponentProps) {
-  const latest = useRef(perspectiveProps)
-  latest.current = perspectiveProps
+  const { store } = latestComponentProps.current
+  const { events, position } = component.periscope
 
-  const children = usePerspectiveChildren(component, perspectiveProps)
-  const eventFunctions = useEventFunctions(component, latest)
+  const children = useChildrenWithSelection(store, position?.defaults)
+  const fireEventFunctions = useFireEventFunctions(events, latestComponentProps)
 
-  const props = useMemo(
-    () => createComponentPropSource(component, source, eventFunctions),
-    [component, source, eventFunctions]
+  const hostedPropSource = useMemo(
+    () =>
+      createComponentPropSource(
+        component,
+        componentPropSource,
+        fireEventFunctions
+      ),
+    [component, componentPropSource, fireEventFunctions]
   )
 
-  const attributes = rootAttributes(perspectiveProps)
-  const delegate = findDelegate(perspectiveProps)
+  const root: ComponentHost['root'] = {
+    attributes: (options) =>
+      rootAttributes(latestComponentProps.current, options),
+    setElement: delegate?.setRootElement,
+  }
+
+  const context: ComponentHost['context'] = {
+    children,
+    ChildSlot,
+    mode: currentMode(),
+    delegate: delegate?.componentDelegate ?? detachedDelegate,
+  }
 
   return (
     <HostedComponent
       component={component}
       host={{
-        props,
-        root: {
-          attributesKey: createAttributesKey(
-            attributes.className,
-            attributes.style
-          ),
-          attributes: (options) => rootAttributes(latest.current, options),
-          setElement: delegate?.setProxyElement,
-        },
-        context: {
-          children,
-          ChildSlot,
-          mode: currentMode(),
-          delegate: delegate?.componentDelegate ?? detachedDelegate,
-        },
-        setProxyTarget: delegate?.setProxyTarget,
-        perspective: () => latest.current,
+        props: hostedPropSource,
+        root,
+        context,
+        setProxyTarget: delegate?.setJavaScriptProxyTarget,
+        perspective: () => latestComponentProps.current,
       }}
     />
   )
 }
 
-async function loadComponent(id: string): Promise<LoadedComponent> {
-  try {
-    const store = await waitForClientResourceStore()
-    return (await store.getComponent(id)) ?? 'missing'
-  } catch {
-    return 'missing'
-  }
-}
-
-function useDefinedComponent(id: string): DefinedComponent | undefined {
-  const [component, setComponent] = useState<LoadedComponent | undefined>(() =>
-    Embr?.clientResources?.findComponent(id)
-  )
-  const isLoading = component === undefined
-
-  useEffect(() => {
-    if (!isLoading) {
-      return
-    }
-
-    let isMounted = true
-
-    void loadComponent(id).then((loaded) => {
-      if (isMounted) {
-        setComponent(() => loaded)
-      }
-    })
-
-    return () => {
-      isMounted = false
-    }
-  }, [id, isLoading])
-
-  if (component === 'missing') {
-    throw new Error(`React Component '${id}' not found.`)
-  }
-
-  return component
-}
-
-function usePropSource(perspectiveProps: PerspectiveProps): PropSource {
-  const latest = useRef(perspectiveProps)
-  latest.current = perspectiveProps
-
-  const { store } = perspectiveProps
-
-  return useMemo(
-    () =>
-      createPropertyTreeSource(
-        store.props,
-        (tree) =>
-          transformProps(tree.read(), [
-            getScriptTransform(latest.current, store),
-          ]) as UnknownObject
-      ),
-    [store]
-  )
-}
-
 export function createReactComponent(id: string) {
-  return function ReactComponentView(perspectiveProps: PerspectiveProps) {
-    const source = usePropSource(perspectiveProps)
+  return function ReactComponentView(
+    componentProps: ComponentProps<ReactComponentProps>
+  ) {
+    const { store } = componentProps
+    const latestComponentProps = useLatest(componentProps)
 
-    const { events } = useSyncExternalStore(source.subscribe, source.read) as {
-      events?: ComponentEvents
+    const componentPropSource = useComponentPropSource(
+      store,
+      latestComponentProps
+    )
+    useConfiguredEvents(store, componentPropSource)
+
+    const load = useComponentLoad(id)
+    const delegate = useDelegate(id, store)
+
+    if (load.status === 'loading') {
+      return <div {...rootAttributes(componentProps)} />
     }
 
-    useComponentEvents(perspectiveProps.store, events ?? {}, undefined)
+    if (load.status === 'missing') {
+      throw new Error(`React Component '${id}' not found.`)
+    }
 
-    const component = useDefinedComponent(id)
-
-    if (component == null) {
-      return <div {...rootAttributes(perspectiveProps)} />
+    if (load.status === 'failed') {
+      throw new Error(`React Component '${id}' failed to load.`, {
+        cause: load.error,
+      })
     }
 
     return (
       <LoadedReactComponent
-        component={component}
-        perspectiveProps={perspectiveProps}
-        source={source}
+        component={load.component}
+        delegate={delegate}
+        latestComponentProps={latestComponentProps}
+        componentPropSource={componentPropSource}
       />
     )
   }
@@ -235,25 +244,27 @@ export class ReactComponentDelegate extends ComponentStoreDelegate {
   private readonly events = createDelegateEvents()
   private readonly javaScriptProxy =
     new ComponentDelegateJavaScriptProxy<object>(this)
-  private element: Element | null = null
-  private target: unknown = undefined
+  private rootElement: Element | null = null
+  private javaScriptProxyTarget: unknown = undefined
 
   readonly componentDelegate: ComponentDelegate = {
     fireEvent: (name, event = {}) => this.fireEvent(name, event),
     onEvent: this.events.on,
   }
 
-  readonly setProxyElement = (element: Element | null) => {
-    this.element = element
+  readonly setRootElement = (element: Element | null) => {
+    this.rootElement = element
   }
 
-  readonly setProxyTarget = (target: unknown) => {
-    this.target = target
+  readonly setJavaScriptProxyTarget = (target: unknown) => {
+    this.javaScriptProxyTarget = target
   }
 
   handleEvent(eventName: string, eventObject: UnknownObject): void {
     if (this.javaScriptProxy.handles(eventName)) {
-      this.javaScriptProxy.setRef(findProxyTarget(this.target, this.element))
+      this.javaScriptProxy.setRef(
+        findProxyTarget(this.javaScriptProxyTarget, this.rootElement)
+      )
       this.javaScriptProxy.handleEvent(
         eventObject as unknown as JavaScriptRunEvent
       )
@@ -261,5 +272,55 @@ export class ReactComponentDelegate extends ComponentStoreDelegate {
     }
 
     this.events.emit(eventName, eventObject)
+  }
+}
+
+export function findDefinedComponent(type: string): DefinedComponent | null {
+  return Embr?.clientResources?.findComponent(toComponentId(type)) ?? null
+}
+
+export class ReactComponentMeta implements ComponentMeta {
+  private readonly type: string
+  private readonly component: PComponent
+
+  constructor(type: string) {
+    this.type = type
+    this.component = createReactComponent(toComponentId(type)) as PComponent
+  }
+
+  getComponentType(): string {
+    return this.type
+  }
+
+  get isContainer(): boolean {
+    return findDefinedComponent(this.type)?.periscope.position != null
+  }
+
+  get isDeepSelectable(): boolean {
+    return this.isContainer
+  }
+
+  private get defaultSize() {
+    return findDefinedComponent(this.type)?.periscope.defaultSize
+  }
+
+  getRootDefaultSize(): UnknownObject {
+    return this.defaultSize ?? { width: 800, height: 600 }
+  }
+
+  getDefaultSize(): SizeObject {
+    return this.defaultSize ?? { width: 300, height: 300 }
+  }
+
+  createDelegate(component: AbstractUIElementStore): ComponentStoreDelegate {
+    return new ReactComponentDelegate(component)
+  }
+
+  getPropsReducer(tree: PropertyTree): UnknownObject {
+    return { ...tree.read(), style: tree.readStyle('style') }
+  }
+
+  getViewComponent(): PComponent {
+    return this.component
   }
 }
