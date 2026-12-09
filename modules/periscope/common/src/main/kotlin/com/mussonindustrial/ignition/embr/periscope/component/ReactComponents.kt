@@ -14,7 +14,7 @@ import com.mussonindustrial.ignition.embr.periscope.resources.ComponentAttribute
 import javax.swing.Icon
 
 object ReactComponents {
-    private const val TYPE_PREFIX = "embr.periscope.component."
+    private const val TYPE_PREFIX = "embr.periscope.react."
     private const val PALETTE_CATEGORY = "React"
     private val COMPONENT_TYPE = Regex(""""type"\s*:\s*"${Regex.escape(TYPE_PREFIX)}([^"\\]+)"""")
 

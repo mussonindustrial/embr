@@ -23,9 +23,7 @@ vi.mock('@inductiveautomation/perspective-designer', () => ({}))
 
 describe('react-component', () => {
   it('loads in a session, where the Designer library does not exist', async () => {
-    const reactComponent = import(
-      '../../../../src/components/embedding/react-component'
-    )
+    const reactComponent = import('../../../src/components/react-component')
 
     await expect(reactComponent).resolves.toBeDefined()
   })

@@ -94,7 +94,7 @@ export function installComponentDefaults(clientStore: ClientStore) {
       .forEach(([protocol, payload]) => sendAfterDefaults(protocol, payload))
   }
 
-  connection.send = (protocol: string, payload: Payload) => {
+  const sendHoldingViewStarts = (protocol: string, payload: Payload) => {
     const isViewStart = VIEW_START_PROTOCOLS.has(protocol)
 
     if (state.status === 'loading' && isViewStart) {
@@ -104,6 +104,8 @@ export function installComponentDefaults(clientStore: ClientStore) {
 
     sendAfterDefaults(protocol, payload)
   }
+
+  connection.send = sendHoldingViewStarts
 
   loadComponentDefaults().catch(warnDefaultsUnavailable).then(finishLoading)
 }
