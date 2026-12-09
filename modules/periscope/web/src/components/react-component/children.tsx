@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useLayoutEffect,
   useMemo,
+  useRef,
   useSyncExternalStore,
 } from 'react'
 import {
@@ -42,7 +43,7 @@ type ChildEntry = {
 }
 
 type MeasuredChild = ComponentStore &
-  Pick<DesignerComponentStore, 'immediateForceUpdateComputedStyleValues'>
+  Pick<DesignerComponentStore, 'deferredForceUpdateComputedStyleValues'>
 
 type ChildrenSource = {
   read(defaults: UnknownObject): Children
@@ -237,14 +238,30 @@ export function createChildrenSource(store: ComponentStore): ChildrenSource {
 }
 
 function isMeasuredChild(store: ComponentStore): store is MeasuredChild {
-  return 'immediateForceUpdateComputedStyleValues' in store
+  return 'deferredForceUpdateComputedStyleValues' in store
+}
+
+function findStoresToMeasure(children: Children, previous: Children) {
+  const previousItems = new Set(previous.items)
+  const selected = getSelectedPaths()
+
+  return children.stores.filter(
+    (store, index) =>
+      !previousItems.has(children.items[index]) ||
+      holdsSelection(store.path, selected)
+  )
 }
 
 function useMeasureAfterRender(children: Children) {
+  const previousChildren = useRef(NO_CHILDREN)
+
   useLayoutEffect(() => {
-    children.stores
+    const stale = findStoresToMeasure(children, previousChildren.current)
+    previousChildren.current = children
+
+    stale
       .filter(isMeasuredChild)
-      .forEach((store) => store.immediateForceUpdateComputedStyleValues())
+      .forEach((store) => store.deferredForceUpdateComputedStyleValues())
   }, [children])
 }
 
