@@ -8,7 +8,7 @@ import { COMPONENT_TYPE_PREFIX, toComponentType } from '@/api'
 import {
   ReactComponentDesignDelegate,
   ReactComponentMeta,
-} from '@/components/embedding/react-component'
+} from '@/components/react-component'
 import { waitForClientResourceStore } from '@/util'
 
 function isReactComponentType(type: string | undefined): boolean {

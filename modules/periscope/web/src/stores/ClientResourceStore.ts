@@ -56,9 +56,13 @@ export class ClientResourceStore {
     await this.ready
   }
 
+  findComponent(id: string): DefinedComponent | undefined {
+    return this.components.get(id)
+  }
+
   async getComponent(id: string): Promise<DefinedComponent | null> {
     await this.ready
-    return this.components.get(id) ?? null
+    return this.findComponent(id) ?? null
   }
 
   async getComponents(): Promise<Map<string, DefinedComponent>> {
