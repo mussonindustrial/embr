@@ -1,5 +1,16 @@
 # @mussonindustrial/embr-jvm-core-designer
 
+## 0.9.1
+
+### Patch Changes
+
+- d059602: Introduce `ChangeNotifier`, and the `Html.escape` and `Html.hex` helpers.
+- 5b22f80: (Build) - Rebuilt with Gradle 9. No functional changes.
+- Updated dependencies [d059602]
+- Updated dependencies [d059602]
+- Updated dependencies [5b22f80]
+  - @embr-jvm/core-common@0.9.1
+
 ## 0.9.0
 
 ### Minor Changes

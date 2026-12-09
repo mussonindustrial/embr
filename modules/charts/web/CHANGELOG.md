@@ -1,5 +1,15 @@
 # @mussonindustrial/embr-js-chart-js
 
+## 7.0.1
+
+### Patch Changes
+
+- Updated dependencies [d059602]
+- Updated dependencies [d059602]
+- Updated dependencies [d059602]
+  - @embr-js/perspective-client@0.8.1
+  - @embr-js/utils@0.7.1
+
 ## 7.0.0
 
 ### Major Changes
