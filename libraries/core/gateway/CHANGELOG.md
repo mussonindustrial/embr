@@ -1,5 +1,16 @@
 # @mussonindustrial/embr-jvm-core-gateway
 
+## 0.9.3
+
+### Patch Changes
+
+- aa7be18: Introduce the `cacheForever`, `cacheNever` and `cacheRevalidate` response helpers.
+- 1db9bc7: (Build) - Rebuilt with Gradle 9 and Kotlin 2.3. No functional changes.
+- Updated dependencies [aa7be18]
+- Updated dependencies [aa7be18]
+- Updated dependencies [1db9bc7]
+  - @embr-jvm/core-common@0.9.3
+
 ## 0.9.2
 
 ### Patch Changes

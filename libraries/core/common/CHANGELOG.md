@@ -1,5 +1,13 @@
 # @mussonindustrial/embr-jvm-core-common
 
+## 0.9.3
+
+### Patch Changes
+
+- aa7be18: Introduce `LruCache`, and the `sha256`, `sha256Delimited` and `toHex` hashing helpers.
+- aa7be18: Introduce the `ResourcePath.pathString` extension.
+- 1db9bc7: (Build) - Rebuilt with Gradle 9 and Kotlin 2.3. No functional changes.
+
 ## 0.9.2
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @embr-jvm/perspective-gateway
 
+## 0.9.5
+
+### Patch Changes
+
+- aa7be18: Introduce `AssetHandler`, `SessionRouteHandler`, `ProjectSessionRouteHandler` and `PerspectiveRoutes`, with `InternalSession.getHandlers`, `MessageProtocolDispatcher.unregister` and `PerspectiveSessionMonitor.getRunningSessions`.
+- 1db9bc7: (Build) - Rebuilt with Gradle 9 and Kotlin 2.3. No functional changes.
+
 ## 0.9.4
 
 ## 0.9.3
