@@ -172,20 +172,16 @@ function LoadedReactComponent({
     setElement: delegate?.setRootElement,
   }
 
-  const context: ComponentHost['context'] = {
-    children,
-    ChildSlot,
-    mode: currentMode(),
-    delegate: delegate?.componentDelegate ?? detachedDelegate,
-  }
-
   return (
     <HostedComponent
       component={component}
       host={{
         propSource: hostedPropSource,
         root,
-        context,
+        children,
+        ChildSlot,
+        mode: currentMode(),
+        delegate: delegate?.componentDelegate ?? detachedDelegate,
         setJavaScriptProxyTarget: delegate?.setJavaScriptProxyTarget,
         componentProps: () => latestComponentProps.current,
       }}
