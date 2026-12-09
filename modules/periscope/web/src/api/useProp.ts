@@ -11,8 +11,8 @@ import type { UnknownObject } from './types'
 
 export type Listener = () => void
 
-export type PropSource = {
-  read(): UnknownObject
+export type PropSource<T extends UnknownObject = UnknownObject> = {
+  read(): T
   write(path: string, value: unknown): void
   subscribe(listener: Listener): () => void
 }
