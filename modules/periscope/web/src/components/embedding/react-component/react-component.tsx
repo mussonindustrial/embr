@@ -5,6 +5,7 @@ import React, {
   Suspense,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from 'react'
 import {
@@ -169,6 +170,10 @@ function resolveComponent(id: string): ComponentType<ReactComponentViewProps> {
   }) as ComponentType<ReactComponentViewProps>
 }
 
+function findLoadedComponent(id: string) {
+  return Embr?.clientResources?.components.get(id)
+}
+
 export function createReactComponent(id: string) {
   const Resolved = resolveComponent(id)
 
@@ -193,6 +198,18 @@ export function createReactComponent(id: string) {
     }
 
     useComponentEvents(props.store, events ?? {}, undefined)
+
+    const [loaded] = useState(() => findLoadedComponent(id))
+
+    if (loaded != null) {
+      return (
+        <ResolvedComponent
+          component={loaded}
+          perspective={props}
+          source={source}
+        />
+      )
+    }
 
     return (
       <Suspense fallback={<div {...rootAttributes(props)} />}>
