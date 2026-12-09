@@ -8,10 +8,18 @@ import React, {
   useRef,
   useSyncExternalStore,
 } from 'react'
+import type { ComponentProps } from '@inductiveautomation/perspective-client'
 import { useIsomorphicLayoutEffect } from '@embr-js/utils'
 
 import { ComponentReactContext } from './context'
-import type { ComponentContext, DefinedComponent } from './periscopeApi'
+import type {
+  Child,
+  ChildSlotProps,
+  ComponentContext,
+  ComponentDelegate,
+  ComponentMode,
+  DefinedComponent,
+} from './periscopeApi'
 import { Root, RootContext, RootHost, RootOptions } from './Root'
 import type { UnknownObject } from './types'
 import { useLatest } from './useLatest'
@@ -25,12 +33,12 @@ export type ComponentHost = {
     attributes(options: RootOptions): RootAttributes
     setElement?(element: Element | null): void
   }
-  context: Pick<
-    ComponentContext,
-    'children' | 'ChildSlot' | 'mode' | 'delegate'
-  >
+  children: Child[]
+  ChildSlot: (props: ChildSlotProps) => ReactElement | null
+  mode: ComponentMode
+  delegate: ComponentDelegate
+  componentProps(): ComponentProps<UnknownObject>
   setJavaScriptProxyTarget?(target: unknown): void
-  componentProps(): ComponentContext['component']
 }
 
 type HostRef = MutableRefObject<ComponentHost>
@@ -104,7 +112,7 @@ function useHostedContext(
   host: ComponentHost,
   latestHost: HostRef
 ): ComponentContext {
-  const { children, ChildSlot, mode, delegate } = host.context
+  const { children, ChildSlot, mode, delegate } = host
 
   const useJavaScriptProxyTarget = useMemo(
     () => createJavaScriptProxyTargetHook(latestHost),
