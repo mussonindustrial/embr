@@ -1,5 +1,13 @@
 # @mussonindustrial/embr-jvm-core-common
 
+## 0.9.1
+
+### Patch Changes
+
+- d059602: Introduce `LruCache`, and the `sha256`, `sha256Delimited` and `toHex` hashing helpers.
+- d059602: Introduce the `ResourcePath.pathString` extension.
+- 5b22f80: (Build) - Rebuilt with Gradle 9. No functional changes.
+
 ## 0.9.0
 
 ### Minor Changes
