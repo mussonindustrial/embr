@@ -151,13 +151,6 @@ export function useElement(
     }),
   }
 
-  const context: ComponentHost['context'] = {
-    children,
-    ChildSlot: ElementSlot,
-    mode: outerContext?.mode ?? 'session',
-    delegate: detachedDelegate,
-  }
-
   const readOuterComponentProps = () => {
     if (outerContext == null) {
       throw new Error(
@@ -174,7 +167,10 @@ export function useElement(
       host={{
         propSource,
         root,
-        context,
+        children,
+        ChildSlot: ElementSlot,
+        mode: outerContext?.mode ?? 'session',
+        delegate: detachedDelegate,
         componentProps: readOuterComponentProps,
       }}
     />
