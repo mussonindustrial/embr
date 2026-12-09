@@ -1,5 +1,11 @@
 # @embr-js/perspective-client
 
+## 0.7.1
+
+### Patch Changes
+
+- aa7be18: Introduce `createPropertyTreeSource`, which makes a property tree readable with `useSyncExternalStore`, and the `isDesigning`, `isPreviewing` and `getSelectedPaths` utilities.
+
 ## 0.7.0
 
 ### Minor Changes

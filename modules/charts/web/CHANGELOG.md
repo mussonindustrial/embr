@@ -1,5 +1,15 @@
 # @mussonindustrial/embr-js-chart-js
 
+## 6.2.6
+
+### Patch Changes
+
+- Updated dependencies [aa7be18]
+- Updated dependencies [aa7be18]
+- Updated dependencies [aa7be18]
+  - @embr-js/perspective-client@0.7.1
+  - @embr-js/utils@0.6.3
+
 ## 6.2.5
 
 ## 6.2.4
