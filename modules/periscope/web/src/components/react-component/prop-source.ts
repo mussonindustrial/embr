@@ -4,37 +4,38 @@ import { DefinedComponent, PropSource, rootWrite, UnknownObject } from '@/api'
 
 export function createComponentPropSource(
   component: DefinedComponent,
-  source: PropSource,
-  eventFunctions: UnknownObject
+  componentPropSource: PropSource,
+  fireEventFunctions: UnknownObject
 ): PropSource {
   const { defaults } = component.periscope
-  let given: UnknownObject | undefined
-  let props: UnknownObject = {}
+  let lastComponentProps: UnknownObject | undefined
+  let hostedProps: UnknownObject = {}
 
   return {
     read() {
-      const current = source.read()
+      const componentProps = componentPropSource.read()
 
-      if (current !== given) {
-        const next = { ...defaults, ...current, ...eventFunctions }
+      if (componentProps !== lastComponentProps) {
+        const next = { ...defaults, ...componentProps, ...fireEventFunctions }
         delete next.events
         delete next.style
 
-        props = replaceEqualDeep(props, next)
-        given = current
+        hostedProps = replaceEqualDeep(hostedProps, next)
+        lastComponentProps = componentProps
       }
 
-      return props
+      return hostedProps
     },
     write(path, value) {
       const [name, written] = rootWrite(defaults, path, value)
+      const isSetOnComponent = name in componentPropSource.read()
 
-      if (name in source.read()) {
-        source.write(path, value)
+      if (isSetOnComponent) {
+        componentPropSource.write(path, value)
       } else {
-        source.write(name, written)
+        componentPropSource.write(name, written)
       }
     },
-    subscribe: source.subscribe,
+    subscribe: componentPropSource.subscribe,
   }
 }

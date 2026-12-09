@@ -1,18 +1,15 @@
-import { ClientResourceStore } from '@/stores'
+import type { ClientResourceStore } from '@/stores'
 
-let storePromise: Promise<ClientResourceStore> | undefined
-export default async function waitForClientResourceStore(): Promise<ClientResourceStore> {
-  if (!storePromise) {
-    storePromise = new Promise((resolve) => {
-      const interval = setInterval(() => {
-        const store = Embr?.clientResources
-        if (store) {
-          clearInterval(interval)
-          resolve(store)
-        }
-      }, 0)
-    })
-  }
+let resolveRegistered: (store: ClientResourceStore) => void = () => {}
 
-  return await storePromise
+const registered = new Promise<ClientResourceStore>((resolve) => {
+  resolveRegistered = resolve
+})
+
+export function announceClientResourceStore(store: ClientResourceStore) {
+  resolveRegistered(store)
+}
+
+export default function waitForClientResourceStore(): Promise<ClientResourceStore> {
+  return registered
 }

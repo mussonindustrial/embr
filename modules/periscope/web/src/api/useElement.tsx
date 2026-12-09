@@ -101,8 +101,8 @@ function useDeepStable<T>(value: T): T {
 
 function useElementPropSource(props: UnknownObject): PropSource {
   const propSource = useMemo(createElementPropSource, [])
-  propSource.deliver(props)
-  useEffect(() => propSource.notify(), [propSource, props])
+  propSource.setGivenProps(props)
+  useEffect(() => propSource.notifyListeners(), [propSource, props])
   return propSource
 }
 
