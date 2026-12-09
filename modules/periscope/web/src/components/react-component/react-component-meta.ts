@@ -11,7 +11,7 @@ import { toComponentId, DefinedComponent, UnknownObject } from '@/api'
 import { createReactComponent, ReactComponentDelegate } from './react-component'
 
 export function findDefinedComponent(type: string): DefinedComponent | null {
-  return Embr?.clientResources?.components.get(toComponentId(type)) ?? null
+  return Embr?.clientResources?.findComponent(toComponentId(type)) ?? null
 }
 
 export class ReactComponentMeta implements ComponentMeta {

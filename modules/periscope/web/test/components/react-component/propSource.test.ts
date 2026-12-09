@@ -4,8 +4,8 @@ import type {
   DefinedComponent,
   PropSource,
   UnknownObject,
-} from '../../../../src/api'
-import { createComponentPropSource } from '../../../../src/components/embedding/react-component/prop-source'
+} from '../../../src/api'
+import { createComponentPropSource } from '../../../src/components/react-component/prop-source'
 
 function createSource(initial: UnknownObject) {
   let props = initial

@@ -1,8 +1,6 @@
 import React, {
-  ComponentType,
-  lazy,
   MutableRefObject,
-  Suspense,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -43,20 +41,19 @@ import './react-component.css'
 
 type PerspectiveRef = MutableRefObject<PerspectiveProps>
 
-type ReactComponentViewProps = {
-  perspective: PerspectiveProps
-  source: PropSource
-}
+type LoadedComponent = DefinedComponent | 'missing'
 
-type ResolvedComponentProps = ReactComponentViewProps & {
+type LoadedReactComponentProps = {
   component: DefinedComponent
+  perspectiveProps: PerspectiveProps
+  source: PropSource
 }
 
 type EventFunctions = Record<string, (event?: PlainObject) => void>
 
 function useEventFunctions(
   component: DefinedComponent,
-  perspective: PerspectiveRef
+  latest: PerspectiveRef
 ): EventFunctions {
   return useMemo(
     () =>
@@ -64,21 +61,21 @@ function useEventFunctions(
         component.periscope.events.map(({ name }) => [
           name,
           (event?: PlainObject) => {
-            const { componentEvents } = perspective.current
+            const { componentEvents } = latest.current
             return componentEvents.fireComponentEvent(name, event ?? {})
           },
         ])
       ),
-    [component, perspective]
+    [component, latest]
   )
 }
 
 function usePerspectiveChildren(
   component: DefinedComponent,
-  perspective: PerspectiveProps
+  perspectiveProps: PerspectiveProps
 ) {
   const children = useChildren(
-    perspective.store,
+    perspectiveProps.store,
     component.periscope.position?.defaults
   )
   const selectedChild = useSelectedChild(children)
@@ -93,9 +90,9 @@ function usePerspectiveChildren(
 }
 
 function findDelegate(
-  perspective: PerspectiveProps
+  perspectiveProps: PerspectiveProps
 ): ReactComponentDelegate | undefined {
-  const delegate = perspective.store.delegate
+  const delegate = perspectiveProps.store.delegate
 
   if (delegate instanceof ReactComponentDelegate) {
     return delegate
@@ -104,15 +101,15 @@ function findDelegate(
   return undefined
 }
 
-function ResolvedComponent({
+function LoadedReactComponent({
   component,
-  perspective,
+  perspectiveProps,
   source,
-}: ResolvedComponentProps) {
-  const latest = useRef(perspective)
-  latest.current = perspective
+}: LoadedReactComponentProps) {
+  const latest = useRef(perspectiveProps)
+  latest.current = perspectiveProps
 
-  const children = usePerspectiveChildren(component, perspective)
+  const children = usePerspectiveChildren(component, perspectiveProps)
   const eventFunctions = useEventFunctions(component, latest)
 
   const props = useMemo(
@@ -120,8 +117,8 @@ function ResolvedComponent({
     [component, source, eventFunctions]
   )
 
-  const attributes = rootAttributes(perspective)
-  const delegate = findDelegate(perspective)
+  const attributes = rootAttributes(perspectiveProps)
+  const delegate = findDelegate(perspectiveProps)
 
   return (
     <HostedComponent
@@ -149,72 +146,87 @@ function ResolvedComponent({
   )
 }
 
-function resolveComponent(id: string): ComponentType<ReactComponentViewProps> {
-  return lazy(async () => {
+async function loadComponent(id: string): Promise<LoadedComponent> {
+  try {
     const store = await waitForClientResourceStore()
-    const component = await store.getComponent(id)
-
-    if (component == null) {
-      return {
-        default: () => {
-          throw new Error(`React Component '${id}' not found.`)
-        },
-      }
-    }
-
-    return {
-      default: (props: ReactComponentViewProps) => (
-        <ResolvedComponent component={component} {...props} />
-      ),
-    }
-  }) as ComponentType<ReactComponentViewProps>
+    return (await store.getComponent(id)) ?? 'missing'
+  } catch {
+    return 'missing'
+  }
 }
 
-function findLoadedComponent(id: string) {
-  return Embr?.clientResources?.components.get(id)
+function useDefinedComponent(id: string): DefinedComponent | undefined {
+  const [component, setComponent] = useState<LoadedComponent | undefined>(() =>
+    Embr?.clientResources?.findComponent(id)
+  )
+  const isLoading = component === undefined
+
+  useEffect(() => {
+    if (!isLoading) {
+      return
+    }
+
+    let isMounted = true
+
+    void loadComponent(id).then((loaded) => {
+      if (isMounted) {
+        setComponent(() => loaded)
+      }
+    })
+
+    return () => {
+      isMounted = false
+    }
+  }, [id, isLoading])
+
+  if (component === 'missing') {
+    throw new Error(`React Component '${id}' not found.`)
+  }
+
+  return component
+}
+
+function usePropSource(perspectiveProps: PerspectiveProps): PropSource {
+  const latest = useRef(perspectiveProps)
+  latest.current = perspectiveProps
+
+  const { store } = perspectiveProps
+
+  return useMemo(
+    () =>
+      createPropertyTreeSource(
+        store.props,
+        (tree) =>
+          transformProps(tree.read(), [
+            getScriptTransform(latest.current, store),
+          ]) as UnknownObject
+      ),
+    [store]
+  )
 }
 
 export function createReactComponent(id: string) {
-  const Resolved = resolveComponent(id)
-
-  return function ProjectViewComponent(props: PerspectiveProps) {
-    const latest = useRef(props)
-    latest.current = props
-
-    const source = useMemo(
-      () =>
-        createPropertyTreeSource(
-          props.store.props,
-          (tree) =>
-            transformProps(tree.read(), [
-              getScriptTransform(latest.current, props.store),
-            ]) as UnknownObject
-        ),
-      [props.store]
-    )
+  return function ReactComponentView(perspectiveProps: PerspectiveProps) {
+    const source = usePropSource(perspectiveProps)
 
     const { events } = useSyncExternalStore(source.subscribe, source.read) as {
       events?: ComponentEvents
     }
 
-    useComponentEvents(props.store, events ?? {}, undefined)
+    useComponentEvents(perspectiveProps.store, events ?? {}, undefined)
 
-    const [loaded] = useState(() => findLoadedComponent(id))
+    const component = useDefinedComponent(id)
 
-    if (loaded != null) {
-      return (
-        <ResolvedComponent
-          component={loaded}
-          perspective={props}
-          source={source}
-        />
-      )
+    if (component == null) {
+      return <div {...rootAttributes(perspectiveProps)} />
     }
 
     return (
-      <Suspense fallback={<div {...rootAttributes(props)} />}>
-        <Resolved perspective={props} source={source} />
-      </Suspense>
+      <LoadedReactComponent
+        component={component}
+        perspectiveProps={perspectiveProps}
+        source={source}
+      />
     )
   }
 }
