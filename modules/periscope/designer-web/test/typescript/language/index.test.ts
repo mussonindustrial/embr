@@ -268,7 +268,7 @@ describe('TypeScript Language Service', () => {
           'resource',
           'RootProps',
           'toast',
-          'useComponent',
+          'useComponentContext',
         ],
         perspective: [
           'context',

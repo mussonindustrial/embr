@@ -27,7 +27,7 @@ import {
   ChildSlotProps,
   ComponentContext,
   slotChildren,
-  useComponent,
+  useComponentContext,
   UnknownObject,
 } from '@/api'
 import { DROP_ZONE, PLACEHOLDER, SlotOptions, slotOptions } from './placement'
@@ -56,7 +56,7 @@ export const ChildSlot = forwardRef<HTMLElement, ChildSlotProps>(
     },
     ref
   ) {
-    const { children, mode } = useComponent()
+    const { children, mode } = useComponentContext()
     const element = useRef<HTMLElement | null>(null)
 
     const attachElement = useCallback(

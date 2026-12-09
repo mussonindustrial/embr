@@ -44,10 +44,10 @@ for (const kind of ['pump', 'valve'] as const) {
 `
 
 const panel = `import * as React from 'react'
-import { defineComponent, prop, useComponent } from 'system:periscope'
+import { defineComponent, prop, useComponentContext } from 'system:periscope'
 
 function Count() {
-  const { children } = useComponent()
+  const { children } = useComponentContext()
   return <i>{children.length}</i>
 }
 
