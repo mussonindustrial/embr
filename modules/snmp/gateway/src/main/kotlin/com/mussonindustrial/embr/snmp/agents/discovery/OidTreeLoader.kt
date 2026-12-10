@@ -48,12 +48,12 @@ class OidTreeLoader(private val channel: AgentChannel, private val tree: OidTree
             result.leaves.forEach { channel.model.observe(it.toOidResult()) }
             val leafOids = result.leaves.map { it.oid }
             when (result.end) {
-                WalkEnd.SubtreeExhausted -> {
+                WalkEnd.SUBTREE_EXHAUSTED -> {
                     tree.replaceSubtree(oid, leafOids)
                     recordOutcome(oid, hasFailed = false)
                     completed(Unit)
                 }
-                WalkEnd.LeafLimitReached -> {
+                WalkEnd.LEAF_LIMIT_REACHED -> {
                     tree.insertLeaves(leafOids)
                     tree.markKnownBefore(oid, leafOids.last())
                     listChildrenAfterWalk(oid, priority)
@@ -67,8 +67,8 @@ class OidTreeLoader(private val channel: AgentChannel, private val tree: OidTree
         }
 
     private fun finishListing(oid: OID, end: ListingEnd) {
-        if (end != ListingEnd.Failed) tree.markChildrenKnown(oid)
-        recordOutcome(oid, hasFailed = end == ListingEnd.Failed)
+        if (end != ListingEnd.FAILED) tree.markChildrenKnown(oid)
+        recordOutcome(oid, hasFailed = end == ListingEnd.FAILED)
     }
 
     private fun recordOutcome(oid: OID, hasFailed: Boolean) {

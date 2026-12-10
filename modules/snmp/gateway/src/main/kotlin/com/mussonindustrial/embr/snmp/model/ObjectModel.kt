@@ -17,5 +17,3 @@ interface ObjectModel {
 
     fun unpin(oids: Collection<Oid>)
 }
-
-data class ObjectDescriptor(val dataType: SnmpDataType, val expectedSize: Int)

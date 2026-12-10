@@ -24,7 +24,7 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.1.1.5.0", OctetString("switch"))
 
                     model.describe(Snmp4jOid("1.3.6.1.2.1.1.5.0")) shouldBe
-                        ObjectDescriptor(SnmpDataType.OctetString, OctetString("switch").berLength)
+                        ObjectDescriptor(SnmpDataType.OCTET_STRING, OctetString("switch").berLength)
                 }
 
                 it("ignores exceptions and failures") {
@@ -56,7 +56,7 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.1.1.5.0", Integer32(1))
 
                     model.describe(Snmp4jOid("1.3.6.1.2.1.1.5.0"))?.dataType shouldBe
-                        SnmpDataType.Int32
+                        SnmpDataType.INT32
                 }
 
                 it("forgets the least recently used OIDs beyond its capacity") {
@@ -88,7 +88,7 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.1.2.2.1.5.2", Gauge32(1000))
 
                     model.siblingDataType(Snmp4jOid("1.3.6.1.2.1.2.2.1.5.3")) shouldBe
-                        SnmpDataType.Gauge32
+                        SnmpDataType.GAUGE32
                 }
 
                 it("reports no sibling data type when siblings disagree") {

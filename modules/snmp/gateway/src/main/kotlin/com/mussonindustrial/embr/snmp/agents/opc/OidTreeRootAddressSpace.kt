@@ -47,6 +47,6 @@ class OidTreeRootAddressSpace(val device: SnmpAgentDevice, composite: AddressSpa
     }
 
     companion object {
-        const val ROOT = "Objects"
+        const val ROOT = "Numeric"
     }
 }

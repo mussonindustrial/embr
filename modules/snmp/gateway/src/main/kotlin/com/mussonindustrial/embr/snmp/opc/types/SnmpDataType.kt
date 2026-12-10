@@ -20,76 +20,87 @@ import org.snmp4j.smi.UnsignedInteger32
 import org.snmp4j.smi.Variable
 
 enum class SnmpDataType(
+    val displayName: String,
     val nodeIdentifier: Int,
     val parentType: NodeId,
     val variableClass: Class<out Variable>,
     private val variantOf: (Variable) -> Variant,
     private val variableOf: (Any?) -> Variable,
 ) {
-    Null(
+    NULL(
+        "Null",
         0,
         NodeIds.BaseDataType,
         SmiNull::class.java,
         { Variant.NULL_VALUE },
         { SmiNull() },
     ),
-    Int32(
+    INT32(
+        "Int32",
         1,
         NodeIds.Int32,
         Integer32::class.java,
         { Variant(it.toInt()) },
         { Integer32(TypeUtilities.toInteger(it)) },
     ),
-    UInt32(
+    UINT32(
+        "UInt32",
         2,
         NodeIds.UInt32,
         UnsignedInteger32::class.java,
         Variable::toUInt32Variant,
         { UnsignedInteger32(TypeUtilities.toLong(it)) },
     ),
-    OctetString(
+    OCTET_STRING(
+        "OctetString",
         3,
         NodeIds.String,
         SmiOctetString::class.java,
         Variable::toStringVariant,
         { SmiOctetString(TypeUtilities.toString(it)) },
     ),
-    Oid(
+    OBJECT_IDENTIFIER(
+        "Oid",
         4,
         NodeIds.String,
         OID::class.java,
         Variable::toStringVariant,
         { OID(TypeUtilities.toString(it)) },
     ),
-    IpAddress(
+    IP_ADDRESS(
+        "IpAddress",
         5,
         NodeIds.String,
         SmiIpAddress::class.java,
         Variable::toStringVariant,
         { SmiIpAddress(TypeUtilities.toString(it)) },
     ),
-    Counter32(
+    COUNTER32(
+        "Counter32",
         6,
         NodeIds.UInt32,
         SmiCounter32::class.java,
         Variable::toUInt32Variant,
         { SmiCounter32(TypeUtilities.toLong(it)) },
     ),
-    Counter64(
+    COUNTER64(
+        "Counter64",
         7,
         NodeIds.UInt64,
         SmiCounter64::class.java,
         { Variant.ofUInt64(ulong(it.toLong())) },
         { SmiCounter64(TypeUtilities.toLong(it)) },
     ),
-    Gauge32(
+    GAUGE32(
+        "Gauge32",
         8,
         NodeIds.UInt32,
         SmiGauge32::class.java,
         Variable::toUInt32Variant,
         { SmiGauge32(TypeUtilities.toLong(it)) },
     ),
-    TimeTicks(
+    TIME_TICKS(
+        "TimeTicks",
         9,
         NodeIds.UInt32,
         SmiTimeTicks::class.java,
@@ -115,8 +126,8 @@ enum class SnmpDataType(
             when (value) {
                 is Int,
                 is Short,
-                is Byte -> Int32
-                else -> OctetString
+                is Byte -> INT32
+                else -> OCTET_STRING
             }
     }
 }

@@ -68,7 +68,7 @@ sealed class DescriptorSuffixNode(val name: String) {
 
         override fun getValueRank(context: Context) = ValueRank.Scalar.value
 
-        override fun getValue(context: Context) = context.descriptor?.dataType?.name
+        override fun getValue(context: Context) = context.descriptor?.dataType?.displayName
     }
 
     companion object {

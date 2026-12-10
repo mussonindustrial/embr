@@ -37,10 +37,10 @@ class OidDiscovery(channel: AgentChannel, reader: SnmpReader, private val clock:
         val snapshot = tree.snapshot(oid)
         if (snapshot != null && !snapshot.isFolder) return completed(Unit)
         if (snapshot?.areChildrenKnown == true) {
-            if (snapshot.isStale()) loader.load(oid, RequestPriority.Background, BROWSE_LEAF_LIMIT)
+            if (snapshot.isStale()) loader.load(oid, RequestPriority.BACKGROUND, BROWSE_LEAF_LIMIT)
             return loadChildrenNeededToPresent(oid, MAX_CHAIN_LOADING_ROUNDS)
         }
-        return loader.load(oid, RequestPriority.Browse, BROWSE_LEAF_LIMIT).thenCompose {
+        return loader.load(oid, RequestPriority.BROWSE, BROWSE_LEAF_LIMIT).thenCompose {
             loadChildrenNeededToPresent(oid, MAX_CHAIN_LOADING_ROUNDS)
         }
     }
@@ -49,7 +49,7 @@ class OidDiscovery(channel: AgentChannel, reader: SnmpReader, private val clock:
         val awaiting = tree.childrenAwaitingChildren(oid).take(CHILDREN_LOADED_PER_ROUND)
         if (awaiting.isEmpty() || roundsLeft == 0) return completed(Unit)
         return awaiting
-            .map { loader.load(it, RequestPriority.Browse, CHILD_LEAF_LIMIT) }
+            .map { loader.load(it, RequestPriority.BROWSE, CHILD_LEAF_LIMIT) }
             .allOf()
             .thenCompose { loadChildrenNeededToPresent(oid, roundsLeft - 1) }
     }

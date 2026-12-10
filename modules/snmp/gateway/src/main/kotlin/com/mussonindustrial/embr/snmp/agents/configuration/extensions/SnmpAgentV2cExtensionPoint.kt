@@ -8,7 +8,6 @@ import com.inductiveautomation.ignition.gateway.config.migration.ExtensionPointR
 import com.inductiveautomation.ignition.gateway.dataroutes.openapi.SchemaUtil
 import com.inductiveautomation.ignition.gateway.opcua.server.api.Device
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
-import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceExtensionPoint
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceProfileConfig
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceSettingsRecord
 import com.inductiveautomation.ignition.gateway.web.nav.ExtensionPointResourceForm
@@ -23,7 +22,7 @@ import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDeviceImpl
 import java.util.*
 
 object SnmpAgentV2cExtensionPoint :
-    DeviceExtensionPoint<SnmpAgentV2cExtensionPoint.Config>(
+    SnmpAgentExtensionPoint<SnmpAgentV2cExtensionPoint.Config>(
         "embr-snmp-agent-v2c",
         "Snmp.device.SnmpAgentV2c.DisplayName",
         "Snmp.device.SnmpAgentV2c.Description",

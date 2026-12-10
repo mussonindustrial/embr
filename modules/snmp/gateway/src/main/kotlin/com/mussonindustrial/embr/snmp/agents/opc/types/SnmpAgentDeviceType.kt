@@ -61,8 +61,8 @@ object SnmpAgentDeviceType {
 
         UaFolderNode(
                 nodeContext,
-                SnmpNamespace.nodeId("${BROWSE_NAME}.Objects"),
-                SnmpNamespace.qualifiedName("Objects"),
+                SnmpNamespace.nodeId("${BROWSE_NAME}.Numeric"),
+                SnmpNamespace.qualifiedName("Numeric"),
                 LocalizedText.english(""),
             )
             .apply {

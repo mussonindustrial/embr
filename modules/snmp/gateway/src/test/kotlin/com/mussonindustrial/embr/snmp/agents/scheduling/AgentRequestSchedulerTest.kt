@@ -48,7 +48,7 @@ class AgentRequestSchedulerTest :
                             scheduler.send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
-                                RequestPriority.Interactive,
+                                RequestPriority.INTERACTIVE,
                             )
                         }
                         .awaitAll()
@@ -66,17 +66,17 @@ class AgentRequestSchedulerTest :
                             scheduler.send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
-                                RequestPriority.Interactive,
+                                RequestPriority.INTERACTIVE,
                             ),
                             scheduler.send(
                                 getRequest("1.3.6.1.3.0"),
                                 agent.readTarget,
-                                RequestPriority.Background,
+                                RequestPriority.BACKGROUND,
                             ),
                             scheduler.send(
                                 getRequest("1.3.6.1.2.0"),
                                 agent.readTarget,
-                                RequestPriority.Interactive,
+                                RequestPriority.INTERACTIVE,
                             ),
                         )
                         .awaitAll()
@@ -96,7 +96,7 @@ class AgentRequestSchedulerTest :
                             scheduler.send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
-                                RequestPriority.Background,
+                                RequestPriority.BACKGROUND,
                             )
                         }
                         .awaitAll()
@@ -109,11 +109,11 @@ class AgentRequestSchedulerTest :
                     agent.isReachable = false
                     val scheduler = scheduler(agent)
 
-                    List(CircuitBreaker.FAILURE_THRESHOLD) {
+                    List(AgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT) {
                             scheduler.send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
-                                RequestPriority.Interactive,
+                                RequestPriority.INTERACTIVE,
                             )
                         }
                         .awaitAll()
@@ -122,13 +122,13 @@ class AgentRequestSchedulerTest :
                             .send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
-                                RequestPriority.Interactive,
+                                RequestPriority.INTERACTIVE,
                             )
                             .get(1, TimeUnit.SECONDS)
 
                     rejected shouldBe null
-                    scheduler.breaker.isOpen shouldBe true
-                    agent.requests.size shouldBe CircuitBreaker.FAILURE_THRESHOLD
+                    scheduler.connection.state shouldBe AgentConnection.State.RECONNECT_WAIT
+                    agent.requests.size shouldBe AgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT
                 }
 
                 it("frees the in-flight slot when the transport fails to send") {
@@ -141,7 +141,7 @@ class AgentRequestSchedulerTest :
                             .send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
-                                RequestPriority.Interactive,
+                                RequestPriority.INTERACTIVE,
                             )
                             .get(5, TimeUnit.SECONDS)
                     agent.failsToSend = false
@@ -150,7 +150,7 @@ class AgentRequestSchedulerTest :
                             .send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
-                                RequestPriority.Interactive,
+                                RequestPriority.INTERACTIVE,
                             )
                             .get(5, TimeUnit.SECONDS)
 

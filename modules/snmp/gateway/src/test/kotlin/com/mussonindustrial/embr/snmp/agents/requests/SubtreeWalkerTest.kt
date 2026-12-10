@@ -27,11 +27,11 @@ class SubtreeWalkerTest :
                 it("returns every leaf of the subtree and nothing beyond it") {
                     val agent = FakeAgent().withSystemGroup().withInterfaceTable(rows = 3)
 
-                    val result = agent.walk(WalkRequest(OID(IF_DESCR), RequestPriority.Interactive))
+                    val result = agent.walk(WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE))
 
                     result.leaves.map { it.oid.toDottedString() } shouldContainExactly
                         listOf("$IF_DESCR.1", "$IF_DESCR.2", "$IF_DESCR.3")
-                    result.end shouldBe WalkEnd.SubtreeExhausted
+                    result.end shouldBe WalkEnd.SUBTREE_EXHAUSTED
                 }
 
                 it("stops at the leaf limit") {
@@ -39,17 +39,17 @@ class SubtreeWalkerTest :
 
                     val result =
                         agent.walk(
-                            WalkRequest(OID(IF_DESCR), RequestPriority.Interactive, leafLimit = 25),
+                            WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE, leafLimit = 25),
                         )
 
                     result.leaves shouldHaveSize 25
-                    result.end shouldBe WalkEnd.LeafLimitReached
+                    result.end shouldBe WalkEnd.LEAF_LIMIT_REACHED
                 }
 
                 it("walks SNMPv1 agents with GETNEXT") {
                     val agent = FakeAgent(SnmpConstants.version1).withSystemGroup()
 
-                    val result = agent.walk(WalkRequest(OID(SYSTEM), RequestPriority.Interactive))
+                    val result = agent.walk(WalkRequest(OID(SYSTEM), RequestPriority.INTERACTIVE))
 
                     result.leaves shouldHaveSize 4
                     agent.requests.map { it.type }.toSet() shouldBe setOf(PDU.GETNEXT)
@@ -59,9 +59,9 @@ class SubtreeWalkerTest :
                     val agent = FakeAgent().withSystemGroup()
                     agent.isReachable = false
 
-                    val result = agent.walk(WalkRequest(OID(SYSTEM), RequestPriority.Interactive))
+                    val result = agent.walk(WalkRequest(OID(SYSTEM), RequestPriority.INTERACTIVE))
 
-                    result.end shouldBe WalkEnd.NoResponse
+                    result.end shouldBe WalkEnd.NO_RESPONSE
                 }
 
                 it("asks for fewer repetitions when an agent leaves large requests unanswered") {
@@ -71,13 +71,13 @@ class SubtreeWalkerTest :
 
                     val result =
                         SubtreeWalker(channel)
-                            .walk(WalkRequest(OID(IF_DESCR), RequestPriority.Interactive))
+                            .walk(WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE))
                             .get(10, TimeUnit.SECONDS)
 
                     result.leaves shouldHaveSize 40
-                    result.end shouldBe WalkEnd.SubtreeExhausted
+                    result.end shouldBe WalkEnd.SUBTREE_EXHAUSTED
                     channel.profile.maxBulkRepetitions shouldBeLessThanOrEqual 5
-                    channel.scheduler.breaker.isOpen shouldBe false
+                    channel.scheduler.connection.state.isWaitingToReconnect shouldBe false
                 }
             }
         },

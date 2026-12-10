@@ -3,6 +3,7 @@ package com.mussonindustrial.embr.snmp.agents.devices
 import com.inductiveautomation.ignition.gateway.opcua.server.api.Device
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
 import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
+import com.mussonindustrial.embr.snmp.agents.scheduling.AgentConnection
 import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
 import com.mussonindustrial.embr.snmp.model.ObjectModel
 import com.mussonindustrial.embr.snmp.model.Oid
@@ -39,14 +40,22 @@ interface SnmpAgentDevice : AddressSpaceFragment, Device {
         return id.substring(id.indexOf(name) + name.length)
     }
 
-    enum class Status(private val value: String) {
-        UNKNOWN("Unknown"),
-        DISCONNECTED("Disconnected"),
-        CONNECTED("Connected"),
-        FAULTED("Faulted");
+    enum class Status(private val value: String, val connectionState: AgentConnection.State?) {
+        CONNECTING("Connecting", AgentConnection.State.CONNECTING),
+        CONNECTED("Connected", AgentConnection.State.CONNECTED),
+        RECONNECT_WAIT("ReconnectWait", AgentConnection.State.RECONNECT_WAIT),
+        RECONNECTING("Reconnecting", AgentConnection.State.RECONNECTING),
+        FAULTED("Faulted", null);
 
-        override fun toString(): String {
-            return value
+        val isHealthy: Boolean
+            get() = this == CONNECTED
+
+        override fun toString(): String = value
+
+        companion object {
+            fun of(state: AgentConnection.State): Status = entries.first {
+                it.connectionState == state
+            }
         }
     }
 }

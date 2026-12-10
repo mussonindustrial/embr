@@ -20,7 +20,7 @@ class AgentRequestScheduler(
     logger: LoggerEx,
     private val limits: SchedulerLimits = SchedulerLimits(),
 ) {
-    val breaker = CircuitBreaker(clock)
+    val connection = AgentConnection(clock)
 
     private val logger = logger.createSubLogger(AgentRequestScheduler::class.java)
 
@@ -56,13 +56,13 @@ class AgentRequestScheduler(
         synchronized(lock) {
             while (inFlight < limits.maxInFlight) {
                 val next = queue.peek() ?: break
-                if (next.priority == RequestPriority.Background && !isBackgroundAllowed()) {
+                if (next.priority == RequestPriority.BACKGROUND && !isBackgroundAllowed()) {
                     scheduleBackgroundWakeUp()
                     break
                 }
                 queue.poll()
-                next.admission = breaker.admit(next.mayProbeBreaker)
-                if (next.admission == CircuitBreaker.Admission.Rejected) {
+                next.admission = connection.admit(next.mayAttemptReconnect)
+                if (next.admission == AgentConnection.Admission.REJECTED) {
                     rejected += next
                 } else {
                     inFlight++
@@ -106,17 +106,17 @@ class AgentRequestScheduler(
     private fun finish(queued: QueuedRequest, response: PDU?, roundTrip: Duration) {
         synchronized(lock) {
             inFlight--
-            if (queued.priority == RequestPriority.Background) {
+            if (queued.priority == RequestPriority.BACKGROUND) {
                 val pause = maxOf(limits.minBackgroundInterval, roundTrip)
                 nextBackgroundStart = clock.instant().plus(pause)
             }
         }
         when {
-            response != null -> breaker.recordResponse()
+            response != null -> connection.recordResponse()
             queued.mayGoUnanswered -> logUnanswered(queued)
             else -> {
                 logUnanswered(queued)
-                breaker.recordNoResponse(queued.admission)
+                connection.recordNoResponse(queued.admission)
             }
         }
         queued.response.completeAsync({ response }, executor)
@@ -139,14 +139,9 @@ class AgentRequestScheduler(
         val sequence: Long,
     ) {
         val response = CompletableFuture<PDU?>()
-        var admission = CircuitBreaker.Admission.Rejected
+        var admission = AgentConnection.Admission.REJECTED
 
-        val mayProbeBreaker: Boolean
-            get() = priority == RequestPriority.Interactive && !mayGoUnanswered
+        val mayAttemptReconnect: Boolean
+            get() = priority == RequestPriority.INTERACTIVE && !mayGoUnanswered
     }
 }
-
-data class SchedulerLimits(
-    val maxInFlight: Int = 2,
-    val minBackgroundInterval: Duration = Duration.ofMillis(100),
-)

@@ -19,6 +19,7 @@ import com.mussonindustrial.embr.snmp.agents.requests.TableReader
 import com.mussonindustrial.embr.snmp.agents.requests.WalkRequest
 import com.mussonindustrial.embr.snmp.agents.requests.allOf
 import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
+import com.mussonindustrial.embr.snmp.agents.scheduling.ReconnectListener
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.session.Snmp4jAgentSession
 import com.mussonindustrial.embr.snmp.model.BoundedObjectModel
@@ -41,8 +42,12 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
 
     val logger: LoggerEx = context.logger.createSubLogger(this::class.java)
 
-    override var status: SnmpAgentDevice.Status = SnmpAgentDevice.Status.DISCONNECTED
-        private set
+    @Volatile private var hasFaulted = false
+
+    override val status: SnmpAgentDevice.Status
+        get() =
+            if (hasFaulted) SnmpAgentDevice.Status.FAULTED
+            else SnmpAgentDevice.Status.of(scheduler.connection.state)
 
     override val model = BoundedObjectModel()
     override val profile by lazy { SnmpAgentProfile(context.readTarget.maxSizeRequestPDU) }
@@ -113,10 +118,13 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
 
     private fun createScheduler() =
         AgentRequestScheduler(session, server.scheduledExecutorService, Clock.systemUTC(), logger)
+            .apply { connection.addReconnectListener(PrepareAgentOnReconnect()) }
 
-    override fun getStatus(): String {
-        return status.toString()
+    private inner class PrepareAgentOnReconnect : ReconnectListener {
+        override fun onReconnected() = prepareAgent()
     }
+
+    override fun getStatus(): String = status.toString()
 
     override fun startup() {
         logger.debug("Starting up...")
@@ -124,7 +132,7 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
             lifecycleManager.startup()
             SnmpGatewayContext.instance.agentRegistry.register(this)
         } catch (e: Throwable) {
-            status = SnmpAgentDevice.Status.FAULTED
+            hasFaulted = true
             logger.error("Failed to start device [${context.deviceContext.name}]", e)
         }
     }
@@ -149,7 +157,7 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
 
     override fun walk(roots: List<Oid>): List<OidValue<DataValue>> {
         val walks = roots.map {
-            walker.walk(WalkRequest(it.toSnmp4j(), RequestPriority.Interactive))
+            walker.walk(WalkRequest(it.toSnmp4j(), RequestPriority.INTERACTIVE))
         }
         val leaves = walks.allOf().join().flatMap { it.leaves }
         return leaves.map { model.observe(it.toOidResult()) }
@@ -162,11 +170,5 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     ): List<List<OidValue<DataValue>>> {
         val rows = tableReader.read(columns, lowerBoundIndex, upperBoundIndex).join()
         return rows.map { row -> row.map { model.observe(it) } }
-    }
-
-    fun recordHealth(newStatus: SnmpAgentDevice.Status) {
-        val wasConnected = status == SnmpAgentDevice.Status.CONNECTED
-        status = newStatus
-        if (newStatus == SnmpAgentDevice.Status.CONNECTED && !wasConnected) prepareAgent()
     }
 }

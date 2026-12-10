@@ -41,7 +41,7 @@ class DiscoveryWarmUp(
         }
 
     private companion object {
-        val PRIORITY = RequestPriority.Background
+        val PRIORITY = RequestPriority.BACKGROUND
         const val LEAF_LIMIT = 256
         val ENTERPRISES = OID("1.3.6.1.4.1")
         val TOP_LEVEL_NODES =

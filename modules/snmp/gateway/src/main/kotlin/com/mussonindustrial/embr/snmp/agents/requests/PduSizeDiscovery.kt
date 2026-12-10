@@ -78,7 +78,7 @@ class PduSizeDiscovery(private val channel: AgentChannel) {
     private fun send(probe: PDU): CompletableFuture<ProbeOutcome> {
         val probeTarget = channel.readTarget.duplicate().apply { retries = 0 }
         return channel
-            .send(probe, probeTarget, RequestPriority.Background, mayGoUnanswered = true)
+            .send(probe, probeTarget, RequestPriority.BACKGROUND, mayGoUnanswered = true)
             .thenApply { response ->
                 if (response == null || response.errorStatus != PDU.noError) {
                     ProbeOutcome.Rejected

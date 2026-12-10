@@ -79,14 +79,3 @@ class OidTreeNode internal constructor(val oid: OID, val parent: OidTreeNode?) {
             presentedParent = presentedParent()?.oid,
         )
 }
-
-data class OidTreeSnapshot(
-    val oid: OID,
-    val isFolder: Boolean,
-    val areChildrenKnown: Boolean,
-    val loadedAt: Instant?,
-    val displayName: String,
-    val presentedParent: OID?,
-)
-
-data class PresentedChild(val oid: OID, val displayName: String, val isFolder: Boolean)

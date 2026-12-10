@@ -19,8 +19,8 @@ object SnmpDataTypeNodes {
         UaDataTypeNode(
                 nodeContext,
                 dataType.nodeId,
-                SnmpNamespace.qualifiedName(dataType.name),
-                LocalizedText.english(dataType.name),
+                SnmpNamespace.qualifiedName(dataType.displayName),
+                LocalizedText.english(dataType.displayName),
                 LocalizedText.english(""),
                 uint(0),
                 uint(0),

@@ -55,7 +55,7 @@ class PduSizeDiscoveryTest :
 
                     discovery.isComplete shouldBe true
                     channel.profile.maxResponsePduSize shouldBeGreaterThan 900
-                    channel.scheduler.breaker.isOpen shouldBe false
+                    channel.scheduler.connection.state.isWaitingToReconnect shouldBe false
                 }
             }
         },

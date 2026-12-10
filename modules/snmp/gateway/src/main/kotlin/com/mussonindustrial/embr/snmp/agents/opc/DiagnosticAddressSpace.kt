@@ -120,12 +120,6 @@ class DiagnosticAddressSpace(val device: SnmpAgentDevice, composite: AddressSpac
         )
         addDiagnosticNode(
             folder.nodeId,
-            "CircuitBreakerOpen",
-            NodeIds.Boolean,
-            AttributeFilters.getValue { DataValue(Variant(device.scheduler.breaker.isOpen)) },
-        )
-        addDiagnosticNode(
-            folder.nodeId,
             "DiscoveredOids",
             NodeIds.Int32,
             AttributeFilters.getValue { DataValue(Variant(device.discovery.tree.size)) },

@@ -86,7 +86,7 @@ class LiveAgentTest :
 
                 it("reads every interface description at once") {
                     val channel = channel()
-                    val walk = WalkRequest(OID(IF_DESCR), RequestPriority.Interactive)
+                    val walk = WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE)
                     val oids =
                         SubtreeWalker(channel).walk(walk).get(30, TimeUnit.SECONDS).leaves.map {
                             it.oid.toOid()

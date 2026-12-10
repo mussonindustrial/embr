@@ -17,7 +17,6 @@ class SnmpAgentHealthcheck(private val device: SnmpAgentDeviceImpl<*>) : Lifecyc
     override fun startup() {
         if (!isEnabled) {
             logger.debug("Health check disabled, skipping scheduling...")
-            device.recordHealth(SnmpAgentDevice.Status.UNKNOWN)
             return
         }
 
@@ -37,17 +36,9 @@ class SnmpAgentHealthcheck(private val device: SnmpAgentDeviceImpl<*>) : Lifecyc
     }
 
     private fun check() {
-        if (!isEnabled) {
-            device.recordHealth(SnmpAgentDevice.Status.UNKNOWN)
-            return
-        }
-
+        if (!isEnabled) return
         val response = device.read(listOf(Snmp4jOid(config.oid!!))).first()
-        val isGood = response.value.statusCode.isGood
-        logger.trace("Health check result: $isGood")
-        device.recordHealth(
-            if (isGood) SnmpAgentDevice.Status.CONNECTED else SnmpAgentDevice.Status.DISCONNECTED,
-        )
+        logger.trace("Health check result: ${response.value.statusCode}")
     }
 
     private companion object {

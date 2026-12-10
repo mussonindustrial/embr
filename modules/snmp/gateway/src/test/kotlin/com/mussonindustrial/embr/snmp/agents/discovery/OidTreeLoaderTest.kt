@@ -25,7 +25,7 @@ class OidTreeLoaderTest :
                     tree.insertLeaves(listOf(OID("1.3.6.1.4.1.248.11.2.1.0")))
 
                     OidTreeLoader(agent.channel(), tree)
-                        .listChildren(OID("1.3.6.1"), RequestPriority.Interactive)
+                        .listChildren(OID("1.3.6.1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 
                     tree.presentedChildren(OID("1.3.6.1")).map { it.oid } shouldContainExactly
@@ -40,10 +40,10 @@ class OidTreeLoaderTest :
                     val loader = OidTreeLoader(agent.channel(), tree)
 
                     loader
-                        .listChildren(OID(), RequestPriority.Interactive)
+                        .listChildren(OID(), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
                     loader
-                        .listChildren(OID("1"), RequestPriority.Interactive)
+                        .listChildren(OID("1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 
                     loader.failedLoadCount shouldBe 0
@@ -55,7 +55,7 @@ class OidTreeLoaderTest :
                     val agent = FakeAgent().withSystemGroup().withVendorSubtree()
 
                     OidTreeLoader(agent.channel(), OidTree(Clock.systemUTC()))
-                        .listChildren(OID("1.3.6.1"), RequestPriority.Interactive)
+                        .listChildren(OID("1.3.6.1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 
                     agent.requests

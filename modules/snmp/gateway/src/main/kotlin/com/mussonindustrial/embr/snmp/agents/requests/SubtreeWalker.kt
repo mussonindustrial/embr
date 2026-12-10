@@ -37,21 +37,21 @@ class SubtreeWalker(private val channel: AgentChannel) {
         response: PDU?,
         leaves: MutableList<VariableBinding>,
     ): WalkEnd? {
-        if (response == null) return WalkEnd.NoResponse
-        if (response.errorStatus == PDU.noSuchName) return WalkEnd.SubtreeExhausted
-        if (response.errorStatus != PDU.noError) return WalkEnd.AgentError
-        if (response.variableBindings.isEmpty()) return WalkEnd.SubtreeExhausted
+        if (response == null) return WalkEnd.NO_RESPONSE
+        if (response.errorStatus == PDU.noSuchName) return WalkEnd.SUBTREE_EXHAUSTED
+        if (response.errorStatus != PDU.noError) return WalkEnd.AGENT_ERROR
+        if (response.variableBindings.isEmpty()) return WalkEnd.SUBTREE_EXHAUSTED
 
         var previous = cursor
         response.variableBindings.forEach { binding ->
             when {
                 binding.isException || !binding.oid.startsWith(request.root) ->
-                    return WalkEnd.SubtreeExhausted
-                binding.oid <= previous -> return WalkEnd.OutOfOrder
+                    return WalkEnd.SUBTREE_EXHAUSTED
+                binding.oid <= previous -> return WalkEnd.OUT_OF_ORDER
             }
             leaves += binding
             previous = binding.oid
-            if (leaves.size >= request.leafLimit) return WalkEnd.LeafLimitReached
+            if (leaves.size >= request.leafLimit) return WalkEnd.LEAF_LIMIT_REACHED
         }
         return null
     }

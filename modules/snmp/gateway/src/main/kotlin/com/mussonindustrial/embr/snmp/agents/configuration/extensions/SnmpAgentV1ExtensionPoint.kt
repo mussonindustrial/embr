@@ -18,7 +18,7 @@ import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDeviceImpl
 import java.util.*
 
 object SnmpAgentV1ExtensionPoint :
-    DeviceExtensionPoint<SnmpAgentV1ExtensionPoint.Config>(
+    SnmpAgentExtensionPoint<SnmpAgentV1ExtensionPoint.Config>(
         "embr-snmp-agent-v1",
         "Snmp.device.SnmpAgentV1.DisplayName",
         "Snmp.device.SnmpAgentV1.Description",

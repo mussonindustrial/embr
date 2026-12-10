@@ -113,7 +113,7 @@ class SnmpWriter(private val channel: AgentChannel, reader: SnmpReader) {
     ): CompletableFuture<PDU?> {
         val request =
             channel.session.createPdu(target, PDU.SET).apply { bindings.forEach { add(it) } }
-        return channel.send(request, target, RequestPriority.Interactive)
+        return channel.send(request, target, RequestPriority.INTERACTIVE)
     }
 
     private fun List<VariableBinding>.withStatus(status: StatusCode) = map { it.key to status }

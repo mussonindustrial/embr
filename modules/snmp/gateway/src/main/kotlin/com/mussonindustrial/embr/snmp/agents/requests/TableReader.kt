@@ -38,7 +38,7 @@ class TableReader(private val walker: SubtreeWalker) {
         lowerBoundIndex: OID?,
     ): CompletableFuture<Map<OID, Variable>> {
         val startAfter = lowerBoundIndex?.let { column.extendedBy(it) } ?: column
-        val request = WalkRequest(column, RequestPriority.Interactive, startAfter)
+        val request = WalkRequest(column, RequestPriority.INTERACTIVE, startAfter)
         return walker.walk(request).thenApply { result ->
             result.leaves.associate { it.oid.arcsAfter(column) to it.variable }
         }

@@ -17,7 +17,7 @@ class SnmpReader(private val channel: AgentChannel) {
 
     fun get(
         oids: List<Oid>,
-        priority: RequestPriority = RequestPriority.Interactive,
+        priority: RequestPriority = RequestPriority.INTERACTIVE,
     ): CompletableFuture<List<OidValue<SnmpResult>>> {
         val batches = planner.plan(oids.distinct(), emptyGetPduSize())
         return batches

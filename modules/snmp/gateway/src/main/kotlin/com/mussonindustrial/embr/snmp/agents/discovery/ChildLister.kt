@@ -19,7 +19,7 @@ class ChildLister(private val channel: AgentChannel, private val tree: OidTree) 
     ): CompletableFuture<ListingEnd> {
         val cursor =
             if (afterChildArc == null) firstCursorUnder(parent)
-            else pastSubtreeOf(parent, afterChildArc) ?: return completed(ListingEnd.Complete)
+            else pastSubtreeOf(parent, afterChildArc) ?: return completed(ListingEnd.COMPLETE)
         return step(parent, cursor, priority)
     }
 
@@ -31,13 +31,13 @@ class ChildLister(private val channel: AgentChannel, private val tree: OidTree) 
         getNext(cursor, priority).thenCompose { response ->
             val binding = response?.variableBindings?.singleOrNull()
             when {
-                response == null -> completed(ListingEnd.Failed)
-                response.errorStatus == PDU.noSuchName -> completed(ListingEnd.Complete)
+                response == null -> completed(ListingEnd.FAILED)
+                response.errorStatus == PDU.noSuchName -> completed(ListingEnd.COMPLETE)
                 response.errorStatus != PDU.noError || binding == null ->
-                    completed(ListingEnd.Failed)
+                    completed(ListingEnd.FAILED)
                 binding.isException || !binding.isChildLeafOf(parent) ->
-                    completed(ListingEnd.Complete)
-                binding.oid <= cursor -> completed(ListingEnd.Failed)
+                    completed(ListingEnd.COMPLETE)
+                binding.oid <= cursor -> completed(ListingEnd.FAILED)
                 else -> recordChild(parent, binding, priority)
             }
         }
@@ -50,9 +50,9 @@ class ChildLister(private val channel: AgentChannel, private val tree: OidTree) 
         tree.insertLeaves(listOf(binding.oid))
         channel.model.observe(binding.toOidResult())
 
-        if (tree.childCount(parent) >= MAX_CHILDREN) return completed(ListingEnd.Truncated)
+        if (tree.childCount(parent) >= MAX_CHILDREN) return completed(ListingEnd.TRUNCATED)
         val childArc = binding.oid[parent.size()]
-        val next = pastSubtreeOf(parent, childArc) ?: return completed(ListingEnd.Complete)
+        val next = pastSubtreeOf(parent, childArc) ?: return completed(ListingEnd.COMPLETE)
         return step(parent, next, priority)
     }
 
@@ -86,10 +86,4 @@ class ChildLister(private val channel: AgentChannel, private val tree: OidTree) 
         private const val LAST_TOP_LEVEL_ARC = 2
         private const val MINIMUM_ENCODABLE_ARCS = 2
     }
-}
-
-enum class ListingEnd {
-    Complete,
-    Truncated,
-    Failed,
 }
