@@ -1,11 +1,12 @@
 package com.mussonindustrial.embr.snmp.agents.devices
 
 import com.inductiveautomation.ignition.gateway.opcua.server.api.Device
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
 import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
+import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
 import com.mussonindustrial.embr.snmp.agents.scheduling.AgentConnection
 import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
-import com.mussonindustrial.embr.snmp.model.ObjectModel
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceFragment

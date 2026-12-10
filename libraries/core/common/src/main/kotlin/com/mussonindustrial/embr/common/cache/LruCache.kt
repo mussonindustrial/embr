@@ -6,12 +6,15 @@ class LruCache<K, V>(private val capacity: Int) {
 
     private val entries =
         Collections.synchronizedMap(
-            object : LinkedHashMap<K, V>(capacity, 0.75f, true) {
+            object : LinkedHashMap<K, V>(INITIAL_CAPACITY, LOAD_FACTOR, ACCESS_ORDER) {
                 override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>): Boolean {
                     return size > capacity
                 }
             },
         )
+
+    val size: Int
+        get() = entries.size
 
     operator fun get(key: K): V? {
         return entries[key]
@@ -19,5 +22,24 @@ class LruCache<K, V>(private val capacity: Int) {
 
     operator fun set(key: K, value: V) {
         entries[key] = value
+    }
+
+    operator fun contains(key: K): Boolean = entries.containsKey(key)
+
+    fun getOrPut(key: K, defaultValue: () -> V): V =
+        synchronized(entries) { entries.getOrPut(key, defaultValue) }
+
+    fun remove(key: K): V? = entries.remove(key)
+
+    fun markRecentlyUsed(key: K) {
+        entries[key]
+    }
+
+    fun valuesLeastRecentFirst(): List<V> = synchronized(entries) { entries.values.toList() }
+
+    private companion object {
+        const val INITIAL_CAPACITY = 16
+        const val LOAD_FACTOR = 0.75f
+        const val ACCESS_ORDER = true
     }
 }

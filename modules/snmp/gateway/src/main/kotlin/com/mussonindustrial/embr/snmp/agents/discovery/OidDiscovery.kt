@@ -1,11 +1,11 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.requests.AgentChannel
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
-import com.mussonindustrial.embr.snmp.agents.requests.allOf
-import com.mussonindustrial.embr.snmp.agents.requests.awaitAtMost
-import com.mussonindustrial.embr.snmp.agents.requests.completed
+import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.util.allOf
+import com.mussonindustrial.embr.snmp.util.awaitAtMost
+import com.mussonindustrial.embr.snmp.util.completed
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.CompletableFuture

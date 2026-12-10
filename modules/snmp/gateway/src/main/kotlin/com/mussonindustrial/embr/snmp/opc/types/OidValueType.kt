@@ -2,6 +2,7 @@ package com.mussonindustrial.embr.snmp.opc.types
 
 import com.google.common.base.MoreObjects
 import com.google.common.base.Objects
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
 import com.mussonindustrial.embr.snmp.opc.addHasEncoding

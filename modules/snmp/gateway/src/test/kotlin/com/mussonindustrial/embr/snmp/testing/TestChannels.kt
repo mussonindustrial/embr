@@ -1,12 +1,12 @@
 package com.mussonindustrial.embr.snmp.testing
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentProfile
-import com.mussonindustrial.embr.snmp.agents.requests.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentProfile
+import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
+import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
 import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
 import com.mussonindustrial.embr.snmp.agents.scheduling.SchedulerLimits
-import com.mussonindustrial.embr.snmp.model.BoundedObjectModel
-import com.mussonindustrial.embr.snmp.model.ObjectModel
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.Executors

@@ -1,11 +1,11 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
-import com.mussonindustrial.embr.snmp.agents.requests.completed
+import com.mussonindustrial.embr.snmp.agents.objects.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
-import com.mussonindustrial.embr.snmp.model.SnmpResult
-import com.mussonindustrial.embr.snmp.model.extendedBy
 import com.mussonindustrial.embr.snmp.model.toOid
+import com.mussonindustrial.embr.snmp.util.completed
+import com.mussonindustrial.embr.snmp.util.extendedBy
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.OID

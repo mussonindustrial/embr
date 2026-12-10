@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.model.arcsAfter
+import com.mussonindustrial.embr.snmp.util.arcsAfter
 import java.time.Instant
 import java.util.TreeMap
 import org.snmp4j.smi.OID

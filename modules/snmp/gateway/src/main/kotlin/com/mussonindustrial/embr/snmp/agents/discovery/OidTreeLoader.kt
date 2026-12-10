@@ -1,12 +1,12 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.requests.AgentChannel
-import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
-import com.mussonindustrial.embr.snmp.agents.requests.WalkEnd
-import com.mussonindustrial.embr.snmp.agents.requests.WalkRequest
-import com.mussonindustrial.embr.snmp.agents.requests.completed
+import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
+import com.mussonindustrial.embr.snmp.agents.requests.walk.SubtreeWalker
+import com.mussonindustrial.embr.snmp.agents.requests.walk.WalkEnd
+import com.mussonindustrial.embr.snmp.agents.requests.walk.WalkRequest
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
-import com.mussonindustrial.embr.snmp.model.toOidResult
+import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong

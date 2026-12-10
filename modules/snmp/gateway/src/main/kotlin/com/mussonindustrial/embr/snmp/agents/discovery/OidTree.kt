@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.model.LruMap
-import com.mussonindustrial.embr.snmp.model.extendedBy
+import com.mussonindustrial.embr.common.cache.LruCache
+import com.mussonindustrial.embr.snmp.util.extendedBy
 import java.time.Clock
 import java.time.Duration
 import org.snmp4j.smi.OID
@@ -9,7 +9,7 @@ import org.snmp4j.smi.OID
 class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPACITY) {
 
     private val root = OidTreeNode(OID(), null)
-    private val loadedNodes = LruMap<OID, OidTreeNode>(capacity = Int.MAX_VALUE)
+    private val loadedNodes = LruCache<OID, OidTreeNode>(capacity = Int.MAX_VALUE)
 
     var size = 0
         @Synchronized get
@@ -82,7 +82,8 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
     @Synchronized
     fun evictIdle(idleFor: Duration) {
         val idleSince = clock.instant().minus(idleFor)
-        loadedNodes.values
+        loadedNodes
+            .valuesLeastRecentFirst()
             .filter { it.lastBrowsedAt.isBefore(idleSince) }
             .forEach { if (it.isEvictable) forgetChildren(it) }
     }
@@ -93,7 +94,7 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
     }
 
     private fun evictToCapacity() {
-        val leastRecentlyUsedFirst = loadedNodes.values.toList()
+        val leastRecentlyUsedFirst = loadedNodes.valuesLeastRecentFirst()
         for (node in leastRecentlyUsedFirst) {
             if (size <= capacity) return
             if (node.isEvictable) forgetChildren(node)
