@@ -4,6 +4,10 @@
         "embedded_view_config": {
             "type": "object",
             "properties": {
+                "key": {
+                    "type": "string",
+                    "description": "Identifies the instance across insertions and deletions. A random UUID is assigned when it is empty."
+                },
                 "viewPath": {
                     "type": "string",
                     "format": "view-path",
@@ -21,6 +25,7 @@
                 },
                 "viewStyle": {
                     "$ref": "urn:ignition-schema:schemas/style-properties.schema.json",
+                    "description": "Styles applied to the view.",
                     "default": {
                         "classes": ""
                     }
@@ -69,7 +74,7 @@
                 },
                 "useDefaultMinWidth": {
                     "type": "boolean",
-                    "description": "Use default minimum view height."
+                    "description": "Use default minimum view width."
                 },
                 "useDefaultWidth": {
                     "type": "boolean",
@@ -101,6 +106,7 @@
             }
         },
         "settings": {
+            "description": "Layout of the repeated views.",
             "type": "object",
             "properties": {
                 "direction": {
@@ -166,6 +172,7 @@
         },
         "style": {
             "$ref": "urn:ignition-schema:schemas/style-properties.schema.json",
+            "description": "Styles applied to the component. Accepts any CSS property and a list of style classes.",
             "default": {
                 "classes": "",
                 "overflow": "auto"
