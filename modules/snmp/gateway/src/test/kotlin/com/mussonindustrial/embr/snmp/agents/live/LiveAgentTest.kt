@@ -12,11 +12,11 @@ import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
-import com.mussonindustrial.embr.snmp.model.Snmp4jOid
-import com.mussonindustrial.embr.snmp.model.toOid
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.LiveAgentSession
 import com.mussonindustrial.embr.snmp.testing.client
+import com.mussonindustrial.embr.snmp.util.toOid
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -50,7 +50,7 @@ class LiveAgentTest :
             describe("A live SNMP agent at $address").config(enabled = address != null) {
                 it("reads system values as their OPC UA types") {
                     val client = client()
-                    val sysUpTime = Snmp4jOid("1.3.6.1.2.1.1.3.0")
+                    val sysUpTime = Oid.parse("1.3.6.1.2.1.1.3.0")
 
                     val result = SnmpReader(client).get(listOf(sysUpTime)).get(10, TimeUnit.SECONDS)
 
@@ -108,8 +108,8 @@ class LiveAgentTest :
                         writer
                             .set(
                                 listOf(
-                                    Snmp4jOid("$playpen.2.1.0") to 11,
-                                    Snmp4jOid("$playpen.2.2.0") to "embr",
+                                    Oid.parse("$playpen.2.1.0") to 11,
+                                    Oid.parse("$playpen.2.2.0") to "embr",
                                 ),
                             )
                             .get(10, TimeUnit.SECONDS)

@@ -3,12 +3,12 @@ package com.mussonindustrial.embr.snmp.agents.opc.browse
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
 import com.mussonindustrial.embr.snmp.model.ExtendedOid
-import com.mussonindustrial.embr.snmp.model.toSnmp4j
 import com.mussonindustrial.embr.snmp.opc.hasProperty
 import com.mussonindustrial.embr.snmp.opc.hasTypeDefinition
 import com.mussonindustrial.embr.snmp.opc.organizedBy
 import com.mussonindustrial.embr.snmp.opc.organizes
 import com.mussonindustrial.embr.snmp.opc.propertyOf
+import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import org.eclipse.milo.opcua.sdk.core.Reference
 import org.eclipse.milo.opcua.stack.core.NodeIds
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId

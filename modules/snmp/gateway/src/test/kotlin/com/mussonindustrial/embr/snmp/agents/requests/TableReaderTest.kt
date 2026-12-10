@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
-import com.mussonindustrial.embr.snmp.model.Snmp4jOid
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.IF_SPEED
@@ -19,9 +19,9 @@ class TableReaderTest :
             fun FakeAgent.readTable(lower: String? = null, upper: String? = null) =
                 TableReader(SubtreeWalker(client()))
                     .read(
-                        listOf(Snmp4jOid(IF_DESCR), Snmp4jOid(IF_SPEED)),
-                        lower?.let { Snmp4jOid(it) },
-                        upper?.let { Snmp4jOid(it) },
+                        listOf(Oid.parse(IF_DESCR), Oid.parse(IF_SPEED)),
+                        lower?.let { Oid.parse(it) },
+                        upper?.let { Oid.parse(it) },
                     )
                     .get(10, TimeUnit.SECONDS)
 

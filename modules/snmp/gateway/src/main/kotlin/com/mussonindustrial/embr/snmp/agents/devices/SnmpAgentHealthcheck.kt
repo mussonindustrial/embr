@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.devices
 
 import com.mussonindustrial.embr.snmp.SnmpGatewayContext
-import com.mussonindustrial.embr.snmp.model.Snmp4jOid
+import com.mussonindustrial.embr.snmp.model.Oid
 import java.util.concurrent.TimeUnit
 import org.eclipse.milo.opcua.sdk.server.Lifecycle
 
@@ -37,7 +37,7 @@ class SnmpAgentHealthcheck(private val device: SnmpAgentDeviceImpl<*>) : Lifecyc
 
     private fun check() {
         if (!isEnabled) return
-        val response = device.client.read(listOf(Snmp4jOid(config.oid!!))).join().first()
+        val response = device.client.read(listOf(Oid.parse(config.oid!!))).join().first()
         logger.trace("Health check result: ${response.value.statusCode}")
     }
 

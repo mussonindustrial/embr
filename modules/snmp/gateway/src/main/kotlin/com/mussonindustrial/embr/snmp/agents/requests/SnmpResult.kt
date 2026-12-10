@@ -2,9 +2,9 @@ package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.model.toOid
 import com.mussonindustrial.embr.snmp.opc.SnmpErrorStatus
 import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
+import com.mussonindustrial.embr.snmp.util.toOid
 import org.eclipse.milo.opcua.stack.core.StatusCodes
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 import org.eclipse.milo.opcua.stack.core.types.builtin.Variant

@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
-import com.mussonindustrial.embr.snmp.model.Snmp4jOid
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.client
 import io.kotest.core.spec.style.DescribeSpec
@@ -35,7 +35,7 @@ class SnmpWriterTest :
                 val client = client()
                 val writer = SnmpWriter(client, SnmpReader(client))
                 return writer
-                    .set(writes.map { (oid, value) -> Snmp4jOid(oid) to value })
+                    .set(writes.map { (oid, value) -> Oid.parse(oid) to value })
                     .get(10, TimeUnit.SECONDS)
                     .map { it.value }
             }
@@ -87,12 +87,12 @@ class SnmpWriterTest :
                     listOf("1.3.6.1.4.1.8072.9999.9999.4.1.1", "1.3.6.1.4.1.8072.9999.9999.4.1.2")
                         .forEach {
                             client.model.observe(
-                                BasicOidValue(Snmp4jOid(it), SnmpResult.Value(Gauge32(5))),
+                                BasicOidValue(Oid.parse(it), SnmpResult.Value(Gauge32(5))),
                             )
                         }
 
                     SnmpWriter(client, SnmpReader(client))
-                        .set(listOf(Snmp4jOid(newRow) to 9))
+                        .set(listOf(Oid.parse(newRow) to 9))
                         .get(10, TimeUnit.SECONDS)
 
                     agent.mib[OID(newRow)] shouldBe Gauge32(9)

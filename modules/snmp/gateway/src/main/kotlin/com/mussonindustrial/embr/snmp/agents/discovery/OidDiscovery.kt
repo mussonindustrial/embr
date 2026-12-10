@@ -4,11 +4,11 @@ import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
-import com.mussonindustrial.embr.snmp.model.toOid
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.awaitAtMost
 import com.mussonindustrial.embr.snmp.util.completed
 import com.mussonindustrial.embr.snmp.util.extendedBy
+import com.mussonindustrial.embr.snmp.util.toOid
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.CompletableFuture

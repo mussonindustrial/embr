@@ -5,8 +5,8 @@ import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.model.asExtendedOid
 import com.mussonindustrial.embr.snmp.model.isOid
-import com.mussonindustrial.embr.snmp.model.toSnmp4j
 import com.mussonindustrial.embr.snmp.opc.DeviceContextManagedAddressSpaceFragment
+import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import kotlin.jvm.optionals.getOrNull
 import org.eclipse.milo.opcua.sdk.server.AddressSpace
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite

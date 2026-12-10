@@ -5,11 +5,11 @@ import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.model.toSnmp4j
 import com.mussonindustrial.embr.snmp.opc.SnmpErrorStatus
 import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.completed
+import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import java.util.concurrent.CompletableFuture
 import org.eclipse.milo.opcua.stack.core.StatusCodes
 import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode

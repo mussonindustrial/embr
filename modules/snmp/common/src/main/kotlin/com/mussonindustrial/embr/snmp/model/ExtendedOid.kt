@@ -1,9 +1,5 @@
 package com.mussonindustrial.embr.snmp.model
 
-import java.text.ParseException
-import org.snmp4j.SNMP4JSettings
-import org.snmp4j.smi.OID
-
 interface ExtendedOid : Oid {
     val suffix: String?
 
@@ -16,27 +12,18 @@ interface ExtendedOid : Oid {
     }
 }
 
-fun String.isOid(): Boolean {
-    return try {
-        this.asExtendedOid()
+fun String.isOid(): Boolean =
+    try {
+        asExtendedOid()
         true
-    } catch (_: ParseException) {
+    } catch (_: IllegalArgumentException) {
         false
     }
-}
 
 fun String.asExtendedOid(): ExtendedOid {
-    val parts = this.split("/", limit = 2)
-    val maybeOid = parts[0]
+    val parts = split("/", limit = 2)
     val suffix = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
-
-    val oid = SNMP4JSettings.getOIDTextFormat().parse(maybeOid)
-    return Snmp4jExtendedOid(OID(oid), suffix)
+    return NumericExtendedOid(NumericOid.parseArcs(parts[0]), suffix)
 }
 
-fun String?.nullOrExtendedOid(): ExtendedOid? {
-    this?.let {
-        return this.asExtendedOid()
-    }
-    return null
-}
+fun String?.nullOrExtendedOid(): ExtendedOid? = this?.asExtendedOid()

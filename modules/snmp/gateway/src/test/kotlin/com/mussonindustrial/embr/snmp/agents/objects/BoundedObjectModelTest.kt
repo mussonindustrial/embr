@@ -2,7 +2,7 @@ package com.mussonindustrial.embr.snmp.agents.objects
 
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
-import com.mussonindustrial.embr.snmp.model.Snmp4jOid
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.nulls.shouldBeNull
@@ -18,7 +18,7 @@ class BoundedObjectModelTest :
     DescribeSpec(
         {
             fun BoundedObjectModel.observeValue(oid: String, variable: Variable) =
-                observe(BasicOidValue(Snmp4jOid(oid), SnmpResult.Value(variable)))
+                observe(BasicOidValue(Oid.parse(oid), SnmpResult.Value(variable)))
 
             describe("BoundedObjectModel") {
                 it("learns the data type and size of observed values") {
@@ -26,7 +26,7 @@ class BoundedObjectModelTest :
 
                     model.observeValue("1.3.6.1.2.1.1.5.0", OctetString("switch"))
 
-                    model.describe(Snmp4jOid("1.3.6.1.2.1.1.5.0")) shouldBe
+                    model.describe(Oid.parse("1.3.6.1.2.1.1.5.0")) shouldBe
                         ObjectModel.Descriptor(
                             SnmpDataType.OCTET_STRING,
                             OctetString("switch").berLength,
@@ -38,7 +38,7 @@ class BoundedObjectModelTest :
 
                     model.observeValue("1.3.6.1.2.1.1.5.0", Null.noSuchInstance)
                     model.observe(
-                        BasicOidValue(Snmp4jOid("1.3.6.1.2.1.1.6.0"), SnmpResult.NoResponse),
+                        BasicOidValue(Oid.parse("1.3.6.1.2.1.1.6.0"), SnmpResult.NoResponse),
                     )
 
                     model.size shouldBe 0
@@ -51,7 +51,7 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.1.1.5.0", long)
                     model.observeValue("1.3.6.1.2.1.1.5.0", OctetString("x"))
 
-                    model.describe(Snmp4jOid("1.3.6.1.2.1.1.5.0"))?.expectedSize shouldBe
+                    model.describe(Oid.parse("1.3.6.1.2.1.1.5.0"))?.expectedSize shouldBe
                         long.berLength
                 }
 
@@ -61,7 +61,7 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.1.1.5.0", OctetString("x"))
                     model.observeValue("1.3.6.1.2.1.1.5.0", Integer32(1))
 
-                    model.describe(Snmp4jOid("1.3.6.1.2.1.1.5.0"))?.dataType shouldBe
+                    model.describe(Oid.parse("1.3.6.1.2.1.1.5.0"))?.dataType shouldBe
                         SnmpDataType.INT32
                 }
 
@@ -72,19 +72,19 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.0", Integer32(1))
                     model.observeValue("1.3.6.1.3.0", Integer32(1))
 
-                    model.describe(Snmp4jOid("1.3.6.1.1.0")).shouldBeNull()
+                    model.describe(Oid.parse("1.3.6.1.1.0")).shouldBeNull()
                     model.size shouldBe 2
                 }
 
                 it("never forgets pinned OIDs") {
                     val model = BoundedObjectModel(capacity = 1)
-                    model.pin(listOf(Snmp4jOid("1.3.6.1.1.0")))
+                    model.pin(listOf(Oid.parse("1.3.6.1.1.0")))
 
                     model.observeValue("1.3.6.1.1.0", Integer32(1))
                     model.observeValue("1.3.6.1.2.0", Integer32(1))
                     model.observeValue("1.3.6.1.3.0", Integer32(1))
 
-                    model.describe(Snmp4jOid("1.3.6.1.1.0")).shouldNotBeNull()
+                    model.describe(Oid.parse("1.3.6.1.1.0")).shouldNotBeNull()
                     model.size shouldBe 2
                 }
 
@@ -93,7 +93,7 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.1.2.2.1.5.1", Gauge32(1000))
                     model.observeValue("1.3.6.1.2.1.2.2.1.5.2", Gauge32(1000))
 
-                    model.siblingDataType(Snmp4jOid("1.3.6.1.2.1.2.2.1.5.3")) shouldBe
+                    model.siblingDataType(Oid.parse("1.3.6.1.2.1.2.2.1.5.3")) shouldBe
                         SnmpDataType.GAUGE32
                 }
 
@@ -102,7 +102,7 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.1.1.1.0", OctetString("x"))
                     model.observeValue("1.3.6.1.2.1.1.3.0", Gauge32(1))
 
-                    model.siblingDataType(Snmp4jOid("1.3.6.1.2.1.1.9.0")).shouldBeNull()
+                    model.siblingDataType(Oid.parse("1.3.6.1.2.1.1.9.0")).shouldBeNull()
                 }
             }
         },

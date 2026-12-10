@@ -3,7 +3,7 @@ package com.mussonindustrial.embr.snmp.agents.requests
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
 import com.mussonindustrial.embr.snmp.model.Oid
-import com.mussonindustrial.embr.snmp.model.toSnmp4j
+import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import org.snmp4j.smi.Null
 import org.snmp4j.smi.VariableBinding
 

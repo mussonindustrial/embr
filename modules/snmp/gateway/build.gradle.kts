@@ -9,7 +9,7 @@ dependencies {
     compileOnly(projects.libraries.core.common)
     modlImplementation(projects.libraries.core.gateway)
     compileOnly(projects.modules.snmp.common)
-    compileOnly(libs.snmp4j)
+    modlImplementation(libs.snmp4j)
     testImplementation(libs.bundles.gateway)
     testImplementation(projects.libraries.core.common)
     testImplementation(projects.modules.snmp.common)

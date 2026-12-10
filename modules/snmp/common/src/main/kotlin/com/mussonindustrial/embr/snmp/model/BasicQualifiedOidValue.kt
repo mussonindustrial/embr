@@ -41,7 +41,7 @@ data class BasicQualifiedOidValue(
                 1 ->
                     BasicQualifiedOidValue(
                         value = payload["value"],
-                        oid = Snmp4jOid(payload["oid"] as String),
+                        oid = Oid.parse(payload["oid"] as String),
                         quality = QualityCode((payload["quality"] as Number).toInt()),
                         timeStamp = Date((payload["timestamp"] as Number).toLong()),
                     )
