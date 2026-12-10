@@ -35,6 +35,8 @@ dependencies { referenceExtractor(project(":libraries:reference")) }
 
 evaluationDependsOnChildren()
 
+val moduleReference = extensions.create<ModuleReferenceExtension>("moduleReference")
+
 val referencedProjects = listOf("common", "gateway").mapNotNull { findProject(it) }
 val referencedJars = referencedProjects.map { scope ->
     scope.tasks.named<Jar>("jar").flatMap { it.archiveFile }
@@ -62,6 +64,7 @@ val generateModuleReference =
             )
         }
         inputs.files(referencedJars)
+        inputs.files(moduleReference.javascript)
         inputs.property("moduleId", ignitionModule.id)
         inputs.property("moduleName", ignitionModule.name)
         inputs.property("moduleVersion", version.toString())
@@ -84,7 +87,11 @@ val generateModuleReference =
                     ignitionModule.moduleDescription.get(),
                     "--required-ignition-version",
                     ignitionModule.requiredIgnitionVersion.get(),
-                ) + referencedJars.flatMap { listOf("--module-jar", it.get().asFile.path) }
+                ) +
+                    referencedJars.flatMap { listOf("--module-jar", it.get().asFile.path) } +
+                    moduleReference.javascript.files.flatMap {
+                        listOf("--javascript-reference", it.path)
+                    }
             },
         )
     }

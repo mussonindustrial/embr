@@ -1,6 +1,7 @@
 package com.mussonindustrial.embr.reference
 
 import com.inductiveautomation.ignition.common.gson.GsonBuilder
+import com.inductiveautomation.ignition.common.gson.JsonParser
 import java.io.File
 
 private const val REFERENCE_FILE = "reference.json"
@@ -18,6 +19,8 @@ fun main(args: Array<String>) {
             components = loader.findComponentReferences(classNames),
             scriptModules = loader.findScriptModuleReferences(classNames),
             expressionFunctions = loader.findExpressionFunctionReferences(classNames),
+            javascript =
+                arguments.javascriptReference?.reader()?.use { JsonParser.parseReader(it) },
         )
 
     val gson = GsonBuilder().setPrettyPrinting().serializeNulls().create()
@@ -37,6 +40,7 @@ data class ReferenceArguments(
     val docsUrl: String,
     val module: ModuleInfo,
     val moduleJars: List<File>,
+    val javascriptReference: File?,
 ) {
     companion object {
         fun parse(args: Array<String>): ReferenceArguments {
@@ -53,6 +57,7 @@ data class ReferenceArguments(
                         requiredIgnitionVersion = options.single("--required-ignition-version"),
                     ),
                 moduleJars = options["--module-jar"].orEmpty().map { File(it) },
+                javascriptReference = options["--javascript-reference"]?.single()?.let { File(it) },
             )
         }
 
