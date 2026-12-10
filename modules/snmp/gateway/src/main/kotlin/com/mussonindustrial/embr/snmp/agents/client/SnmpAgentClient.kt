@@ -8,7 +8,6 @@ import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.requests.TableReader
-import com.mussonindustrial.embr.snmp.agents.requests.WalkRequest
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
@@ -63,7 +62,7 @@ class SnmpAgentClient(
 
     fun walk(roots: List<Oid>): CompletableFuture<List<OidValue<DataValue>>> =
         roots
-            .map { walker.walk(WalkRequest(it.toSnmp4j(), RequestPriority.INTERACTIVE)) }
+            .map { walker.walk(SubtreeWalker.Request(it.toSnmp4j(), RequestPriority.INTERACTIVE)) }
             .allOf()
             .thenApply { walks ->
                 walks.flatMap { it.leaves }.map { model.observe(it.toOidResult()) }

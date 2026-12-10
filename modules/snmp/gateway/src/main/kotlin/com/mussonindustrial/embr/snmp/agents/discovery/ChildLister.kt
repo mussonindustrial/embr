@@ -3,7 +3,6 @@ package com.mussonindustrial.embr.snmp.agents.discovery
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
 import com.mussonindustrial.embr.snmp.agents.requests.OidTraversal
-import com.mussonindustrial.embr.snmp.agents.requests.TraversalEnd
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import com.mussonindustrial.embr.snmp.util.extendedBy
@@ -19,10 +18,11 @@ class ChildLister(client: SnmpAgentClient, private val tree: OidTree) :
         parent: OID,
         priority: RequestPriority,
         afterChildArc: Int? = null,
-    ): CompletableFuture<TraversalEnd> {
+    ): CompletableFuture<OidTraversal.End> {
         val cursor =
             if (afterChildArc == null) firstCursorUnder(parent)
-            else pastSubtreeOf(parent, afterChildArc) ?: return completed(TraversalEnd.EXHAUSTED)
+            else
+                pastSubtreeOf(parent, afterChildArc) ?: return completed(OidTraversal.End.EXHAUSTED)
         return traverse(cursor, Listing(parent, priority))
     }
 

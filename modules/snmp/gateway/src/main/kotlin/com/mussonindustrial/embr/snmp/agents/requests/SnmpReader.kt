@@ -61,7 +61,8 @@ class SnmpReader(client: SnmpAgentClient) :
         logger.debug("GET failed at OID $item: ${response.errorStatusText}, retrying others.")
     }
 
-    private fun bindingSize(oid: Oid): BindingSize = BindingSize.of(oid, client.model.describe(oid))
+    private fun bindingSize(oid: Oid): PduPacker.BindingSize =
+        PduPacker.BindingSize.of(oid, client.model.describe(oid))
 
     private fun emptyGetPduSize(): Int = createGetPdu().berLength
 

@@ -26,7 +26,10 @@ class BoundedObjectModelTest :
                     model.observeValue("1.3.6.1.2.1.1.5.0", OctetString("switch"))
 
                     model.describe(Snmp4jOid("1.3.6.1.2.1.1.5.0")) shouldBe
-                        ObjectDescriptor(SnmpDataType.OCTET_STRING, OctetString("switch").berLength)
+                        ObjectModel.Descriptor(
+                            SnmpDataType.OCTET_STRING,
+                            OctetString("switch").berLength,
+                        )
                 }
 
                 it("ignores exceptions and failures") {

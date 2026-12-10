@@ -20,18 +20,21 @@ import org.snmp4j.smi.OID
 class SubtreeWalkerTest :
     DescribeSpec(
         {
-            fun FakeAgent.walk(request: WalkRequest): WalkResult =
+            fun FakeAgent.walk(request: SubtreeWalker.Request): SubtreeWalker.Result =
                 SubtreeWalker(client()).walk(request).get(10, TimeUnit.SECONDS)
 
             describe("SubtreeWalker") {
                 it("returns every leaf of the subtree and nothing beyond it") {
                     val agent = FakeAgent().withSystemGroup().withInterfaceTable(rows = 3)
 
-                    val result = agent.walk(WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE))
+                    val result =
+                        agent.walk(
+                            SubtreeWalker.Request(OID(IF_DESCR), RequestPriority.INTERACTIVE),
+                        )
 
                     result.leaves.map { it.oid.toDottedString() } shouldContainExactly
                         listOf("$IF_DESCR.1", "$IF_DESCR.2", "$IF_DESCR.3")
-                    result.end shouldBe TraversalEnd.EXHAUSTED
+                    result.end shouldBe OidTraversal.End.EXHAUSTED
                 }
 
                 it("stops at the leaf limit") {
@@ -39,17 +42,22 @@ class SubtreeWalkerTest :
 
                     val result =
                         agent.walk(
-                            WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE, leafLimit = 25),
+                            SubtreeWalker.Request(
+                                OID(IF_DESCR),
+                                RequestPriority.INTERACTIVE,
+                                leafLimit = 25,
+                            ),
                         )
 
                     result.leaves shouldHaveSize 25
-                    result.end shouldBe TraversalEnd.LIMIT_REACHED
+                    result.end shouldBe OidTraversal.End.LIMIT_REACHED
                 }
 
                 it("walks SNMPv1 agents with GETNEXT") {
                     val agent = FakeAgent(SnmpConstants.version1).withSystemGroup()
 
-                    val result = agent.walk(WalkRequest(OID(SYSTEM), RequestPriority.INTERACTIVE))
+                    val result =
+                        agent.walk(SubtreeWalker.Request(OID(SYSTEM), RequestPriority.INTERACTIVE))
 
                     result.leaves shouldHaveSize 4
                     agent.requests.map { it.type }.toSet() shouldBe setOf(PDU.GETNEXT)
@@ -59,9 +67,10 @@ class SubtreeWalkerTest :
                     val agent = FakeAgent().withSystemGroup()
                     agent.isReachable = false
 
-                    val result = agent.walk(WalkRequest(OID(SYSTEM), RequestPriority.INTERACTIVE))
+                    val result =
+                        agent.walk(SubtreeWalker.Request(OID(SYSTEM), RequestPriority.INTERACTIVE))
 
-                    result.end shouldBe TraversalEnd.NO_RESPONSE
+                    result.end shouldBe OidTraversal.End.NO_RESPONSE
                 }
 
                 it("asks for fewer repetitions when an agent leaves large requests unanswered") {
@@ -71,11 +80,11 @@ class SubtreeWalkerTest :
 
                     val result =
                         SubtreeWalker(client)
-                            .walk(WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE))
+                            .walk(SubtreeWalker.Request(OID(IF_DESCR), RequestPriority.INTERACTIVE))
                             .get(10, TimeUnit.SECONDS)
 
                     result.leaves shouldHaveSize 40
-                    result.end shouldBe TraversalEnd.EXHAUSTED
+                    result.end shouldBe OidTraversal.End.EXHAUSTED
                     client.profile.maxBulkRepetitions shouldBeLessThanOrEqual 5
                     client.scheduler.connection.state.isWaitingToReconnect shouldBe false
                 }

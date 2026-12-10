@@ -1,8 +1,8 @@
 package com.mussonindustrial.embr.snmp.testing
 
-import com.mussonindustrial.embr.snmp.agents.scheduling.ReconnectListener
+import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
 
-class CountingReconnectListener : ReconnectListener {
+class CountingReconnectListener : SnmpAgentConnection.ReconnectListener {
     var reconnections = 0
 
     override fun onReconnected() {

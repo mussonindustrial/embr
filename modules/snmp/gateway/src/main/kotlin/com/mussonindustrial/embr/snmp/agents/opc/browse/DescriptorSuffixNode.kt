@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.opc.browse
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
-import com.mussonindustrial.embr.snmp.agents.objects.ObjectDescriptor
+import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
 import org.eclipse.milo.opcua.sdk.core.AccessLevel
 import org.eclipse.milo.opcua.sdk.core.ValueRank
 import org.eclipse.milo.opcua.stack.core.AttributeId
@@ -20,7 +20,7 @@ sealed class DescriptorSuffixNode(val name: String) {
     data class Context(
         val nodeId: NodeId,
         val device: SnmpAgentDevice,
-        val descriptor: ObjectDescriptor?,
+        val descriptor: ObjectModel.Descriptor?,
     )
 
     open fun getBrowseName(context: Context): QualifiedName = QualifiedName(0, name)

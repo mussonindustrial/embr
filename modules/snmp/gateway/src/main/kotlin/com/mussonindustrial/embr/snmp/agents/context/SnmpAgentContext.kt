@@ -5,6 +5,8 @@ import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceProfileConfig
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.snmp.agents.configuration.SnmpAgentConfig
+import com.mussonindustrial.embr.snmp.util.completed
+import com.mussonindustrial.embr.snmp.util.sendAsync
 import java.util.concurrent.CompletableFuture
 import org.eclipse.milo.opcua.sdk.server.Lifecycle
 import org.snmp4j.PDU
@@ -65,16 +67,13 @@ abstract class SnmpAgentContext<C : SnmpAgentConfig>(
     override fun createPdu(target: Target<Address>, type: Int): PDU =
         pduFactory.createPDU(target).apply { this.type = type }
 
-    override fun send(request: PDU, target: Target<Address>): CompletableFuture<PDU?> {
-        val response = CompletableFuture<PDU?>()
+    override fun send(request: PDU, target: Target<Address>): CompletableFuture<PDU?> =
         try {
-            snmp.send(request, target, null, ResponseCompleter(response))
+            snmp.sendAsync(request, target)
         } catch (e: Exception) {
             logger.debug("Sending ${PDU.getTypeString(request.type)} failed: ${e.message}", e)
-            response.complete(null)
+            completed(null)
         }
-        return response
-    }
 
     private fun agentAddress(): Address =
         GenericAddress.parse(snmpConfig.connectivity.address)

@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.testing
 
-import com.mussonindustrial.embr.snmp.agents.context.ResponseCompleter
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
+import com.mussonindustrial.embr.snmp.util.sendAsync
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.CommunityTarget
 import org.snmp4j.PDU
@@ -24,11 +24,8 @@ class LiveAgentSession(address: String) : SnmpAgentSession {
     override fun createPdu(target: Target<Address>, type: Int): PDU =
         PDU().apply { this.type = type }
 
-    override fun send(request: PDU, target: Target<Address>): CompletableFuture<PDU?> {
-        val response = CompletableFuture<PDU?>()
-        snmp.send(request, target, null, ResponseCompleter(response))
-        return response
-    }
+    override fun send(request: PDU, target: Target<Address>): CompletableFuture<PDU?> =
+        snmp.sendAsync(request, target)
 
     private fun communityTarget(community: String): Target<Address> =
         CommunityTarget(agentAddress, OctetString(community)).apply {

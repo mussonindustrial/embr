@@ -99,4 +99,8 @@ class SnmpAgentConnection(private val clock: Clock) {
         val INITIAL_RECONNECT_WAIT: Duration = Duration.ofSeconds(5)
         val MAXIMUM_RECONNECT_WAIT: Duration = Duration.ofSeconds(60)
     }
+
+    interface ReconnectListener {
+        fun onReconnected()
+    }
 }

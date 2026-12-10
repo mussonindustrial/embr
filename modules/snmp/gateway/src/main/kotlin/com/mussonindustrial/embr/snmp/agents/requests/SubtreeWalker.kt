@@ -10,9 +10,9 @@ import org.snmp4j.smi.VariableBinding
 
 class SubtreeWalker(client: SnmpAgentClient) : OidTraversal<SubtreeWalker.Walk>(client) {
 
-    fun walk(request: WalkRequest): CompletableFuture<WalkResult> {
+    fun walk(request: Request): CompletableFuture<Result> {
         val walk = Walk(request)
-        return traverse(request.startAfter, walk).thenApply { end -> WalkResult(walk.leaves, end) }
+        return traverse(request.startAfter, walk).thenApply { end -> Result(walk.leaves, end) }
     }
 
     override fun createRequest(cursor: OID, state: Walk): PDU {
@@ -47,7 +47,7 @@ class SubtreeWalker(client: SnmpAgentClient) : OidTraversal<SubtreeWalker.Walk>(
         return fitting.coerceIn(1, client.profile.maxBulkRepetitions).coerceAtMost(remainingLeaves)
     }
 
-    class Walk(val request: WalkRequest) {
+    class Walk(val request: Request) {
         val leaves = mutableListOf<VariableBinding>()
 
         val remainingLeaves: Int
@@ -57,4 +57,13 @@ class SubtreeWalker(client: SnmpAgentClient) : OidTraversal<SubtreeWalker.Walk>(
     private companion object {
         const val ESTIMATED_BINDING_OVERHEAD = 24
     }
+
+    data class Request(
+        val root: OID,
+        val priority: RequestPriority,
+        val startAfter: OID = root,
+        val leafLimit: Int = Int.MAX_VALUE,
+    )
+
+    data class Result(val leaves: List<VariableBinding>, val end: OidTraversal.End)
 }

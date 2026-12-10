@@ -10,7 +10,6 @@ import com.mussonindustrial.embr.snmp.agents.objects.SnmpResult
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
-import com.mussonindustrial.embr.snmp.agents.requests.WalkRequest
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
 import com.mussonindustrial.embr.snmp.model.Snmp4jOid
@@ -86,7 +85,7 @@ class LiveAgentTest :
 
                 it("reads every interface description at once") {
                     val client = client()
-                    val walk = WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE)
+                    val walk = SubtreeWalker.Request(OID(IF_DESCR), RequestPriority.INTERACTIVE)
                     val oids =
                         SubtreeWalker(client).walk(walk).get(30, TimeUnit.SECONDS).leaves.map {
                             it.oid.toOid()

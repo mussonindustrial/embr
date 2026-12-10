@@ -24,7 +24,7 @@ abstract class OidTraversal<S>(protected val client: SnmpAgentClient) {
 
     protected open fun adaptToUnanswered(request: PDU) {}
 
-    protected fun traverse(cursor: OID, state: S): CompletableFuture<TraversalEnd> {
+    protected fun traverse(cursor: OID, state: S): CompletableFuture<End> {
         val request = createRequest(cursor, state)
         val mayRetry = mayRetryUnanswered(request)
         return client
@@ -43,23 +43,31 @@ abstract class OidTraversal<S>(protected val client: SnmpAgentClient) {
         response: PDU?,
         cursor: OID,
         state: S,
-    ): CompletableFuture<TraversalEnd> {
-        if (response == null) return completed(TraversalEnd.NO_RESPONSE)
-        if (response.errorStatus == PDU.noSuchName) return completed(TraversalEnd.EXHAUSTED)
-        if (response.errorStatus != PDU.noError) return completed(TraversalEnd.AGENT_ERROR)
+    ): CompletableFuture<End> {
+        if (response == null) return completed(End.NO_RESPONSE)
+        if (response.errorStatus == PDU.noSuchName) return completed(End.EXHAUSTED)
+        if (response.errorStatus != PDU.noError) return completed(End.AGENT_ERROR)
 
         var previous = cursor
         for (binding in response.variableBindings) {
             when {
                 binding.isException || !isInScope(binding.oid, state) ->
-                    return completed(TraversalEnd.EXHAUSTED)
-                binding.oid <= previous -> return completed(TraversalEnd.OUT_OF_ORDER)
-                recordReachesLimit(binding, state) -> return completed(TraversalEnd.LIMIT_REACHED)
+                    return completed(End.EXHAUSTED)
+                binding.oid <= previous -> return completed(End.OUT_OF_ORDER)
+                recordReachesLimit(binding, state) -> return completed(End.LIMIT_REACHED)
             }
             previous = binding.oid
         }
-        if (previous == cursor) return completed(TraversalEnd.EXHAUSTED)
-        val next = cursorAfter(previous, state) ?: return completed(TraversalEnd.EXHAUSTED)
+        if (previous == cursor) return completed(End.EXHAUSTED)
+        val next = cursorAfter(previous, state) ?: return completed(End.EXHAUSTED)
         return traverse(next, state)
+    }
+
+    enum class End(val isFailure: Boolean) {
+        EXHAUSTED(false),
+        LIMIT_REACHED(false),
+        NO_RESPONSE(true),
+        AGENT_ERROR(true),
+        OUT_OF_ORDER(true),
     }
 }

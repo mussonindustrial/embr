@@ -14,8 +14,8 @@ import org.snmp4j.smi.Variable
 class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
 
     private val pinnedOids = HashSet<String>()
-    private val pinned = HashMap<String, ObjectDescriptor>()
-    private val recent = LruCache<String, ObjectDescriptor>(capacity)
+    private val pinned = HashMap<String, ObjectModel.Descriptor>()
+    private val recent = LruCache<String, ObjectModel.Descriptor>(capacity)
     private val childDataTypes = LruCache<String, EnumSet<SnmpDataType>>(capacity)
 
     override val size: Int
@@ -29,7 +29,8 @@ class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
         return BasicOidValue(result.oid, observed.toDataValue())
     }
 
-    @Synchronized override fun describe(oid: Oid): ObjectDescriptor? = descriptorOf(oid.numeric)
+    @Synchronized
+    override fun describe(oid: Oid): ObjectModel.Descriptor? = descriptorOf(oid.numeric)
 
     @Synchronized
     override fun siblingDataType(oid: Oid): SnmpDataType? =
@@ -60,14 +61,14 @@ class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
         val dataType = SnmpDataType.of(variable) ?: return
         val known = descriptorOf(key)?.takeIf { it.dataType == dataType }
         val descriptor =
-            ObjectDescriptor(dataType, max(variable.berLength, known?.expectedSize ?: 0))
+            ObjectModel.Descriptor(dataType, max(variable.berLength, known?.expectedSize ?: 0))
 
         if (key in pinnedOids) pinned[key] = descriptor else recent[key] = descriptor
         childDataTypes.getOrPut(key.parentKey()) { EnumSet.noneOf(SnmpDataType::class.java) } +=
             dataType
     }
 
-    private fun descriptorOf(key: String): ObjectDescriptor? = pinned[key] ?: recent[key]
+    private fun descriptorOf(key: String): ObjectModel.Descriptor? = pinned[key] ?: recent[key]
 
     private fun String.parentKey(): String = substringBeforeLast('.')
 

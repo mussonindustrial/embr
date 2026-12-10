@@ -4,6 +4,7 @@ import com.mussonindustrial.embr.common.cache.LruCache
 import com.mussonindustrial.embr.snmp.util.extendedBy
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import org.snmp4j.smi.OID
 
 class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPACITY) {
@@ -15,14 +16,14 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
         @Synchronized get
         private set
 
-    @Synchronized fun snapshot(oid: OID): OidTreeSnapshot? = find(oid)?.snapshot()
+    @Synchronized fun snapshot(oid: OID): Snapshot? = find(oid)?.snapshot()
 
     @Synchronized fun childCount(oid: OID): Int = find(oid)?.children?.size ?: 0
 
     @Synchronized fun lastChildArc(oid: OID): Int? = find(oid)?.children?.lastEntry()?.key
 
     @Synchronized
-    fun presentedChildren(oid: OID): List<OidTreeSnapshot> {
+    fun presentedChildren(oid: OID): List<Snapshot> {
         val node = find(oid) ?: return emptyList()
         recordBrowse(node)
         return node.children.values.map { it.presentedDescendant().snapshot() }
@@ -143,4 +144,13 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
     companion object {
         const val DEFAULT_CAPACITY = 20_000
     }
+
+    data class Snapshot(
+        val oid: OID,
+        val isFolder: Boolean,
+        val areChildrenKnown: Boolean,
+        val loadedAt: Instant?,
+        val displayName: String,
+        val presentedParent: OID?,
+    )
 }

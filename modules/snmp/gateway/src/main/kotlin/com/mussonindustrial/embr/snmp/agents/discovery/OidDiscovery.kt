@@ -1,8 +1,8 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
-import com.mussonindustrial.embr.snmp.agents.scheduling.ReconnectListener
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.awaitAtMost
 import com.mussonindustrial.embr.snmp.util.completed
@@ -52,11 +52,11 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
             }
     }
 
-    private inner class PrepareOnReconnect : ReconnectListener {
+    private inner class PrepareOnReconnect : SnmpAgentConnection.ReconnectListener {
         override fun onReconnected() = prepare()
     }
 
-    fun browse(oid: OID): List<OidTreeSnapshot> {
+    fun browse(oid: OID): List<OidTree.Snapshot> {
         prepareToBrowse(listOf(oid))
         return tree.presentedChildren(oid)
     }
@@ -86,7 +86,7 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
             .thenCompose { loadChildrenNeededToPresent(oid, roundsLeft - 1) }
     }
 
-    private fun OidTreeSnapshot.isStale(): Boolean {
+    private fun OidTree.Snapshot.isStale(): Boolean {
         val loaded = loadedAt ?: return false
         return loaded.plus(STALE_AFTER).isBefore(clock.instant())
     }

@@ -70,7 +70,7 @@ class OidTreeNode internal constructor(val oid: OID, val parent: OidTreeNode?) {
         children.values.asSequence().flatMap { sequenceOf(it) + it.descendants() }
 
     internal fun snapshot() =
-        OidTreeSnapshot(
+        OidTree.Snapshot(
             oid = oid,
             isFolder = isFolder,
             areChildrenKnown = areChildrenKnown,

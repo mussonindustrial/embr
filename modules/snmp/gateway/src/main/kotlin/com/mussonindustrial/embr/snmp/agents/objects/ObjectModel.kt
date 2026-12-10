@@ -11,11 +11,13 @@ interface ObjectModel {
 
     fun observe(result: OidValue<SnmpResult>): OidValue<DataValue>
 
-    fun describe(oid: Oid): ObjectDescriptor?
+    fun describe(oid: Oid): Descriptor?
 
     fun siblingDataType(oid: Oid): SnmpDataType?
 
     fun pin(oids: Collection<Oid>)
 
     fun unpin(oids: Collection<Oid>)
+
+    data class Descriptor(val dataType: SnmpDataType, val expectedSize: Int)
 }

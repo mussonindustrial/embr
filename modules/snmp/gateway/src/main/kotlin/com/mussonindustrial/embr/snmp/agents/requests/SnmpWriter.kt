@@ -77,7 +77,7 @@ class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
         target: Target<Address>,
     ): CompletableFuture<Map<String, StatusCode>> =
         packer
-            .pack(bindings, createSetPdu(target).berLength) { BindingSize.of(it) }
+            .pack(bindings, createSetPdu(target).berLength) { PduPacker.BindingSize.of(it) }
             .map { execute(it, target) }
             .allOf()
             .thenApply { results ->

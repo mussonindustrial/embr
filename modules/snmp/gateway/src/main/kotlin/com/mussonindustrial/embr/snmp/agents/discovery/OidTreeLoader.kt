@@ -2,9 +2,8 @@ package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
+import com.mussonindustrial.embr.snmp.agents.requests.OidTraversal
 import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
-import com.mussonindustrial.embr.snmp.agents.requests.TraversalEnd
-import com.mussonindustrial.embr.snmp.agents.requests.WalkRequest
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
@@ -44,16 +43,17 @@ class OidTreeLoader(private val client: SnmpAgentClient, private val tree: OidTr
         priority: RequestPriority,
         leafLimit: Int,
     ): CompletableFuture<Unit> =
-        walker.walk(WalkRequest(oid, priority, leafLimit = leafLimit)).thenCompose { result ->
+        walker.walk(SubtreeWalker.Request(oid, priority, leafLimit = leafLimit)).thenCompose {
+            result ->
             result.leaves.forEach { client.model.observe(it.toOidResult()) }
             val leafOids = result.leaves.map { it.oid }
             when (result.end) {
-                TraversalEnd.EXHAUSTED -> {
+                OidTraversal.End.EXHAUSTED -> {
                     tree.replaceSubtree(oid, leafOids)
                     recordOutcome(oid, hasFailed = false)
                     completed(Unit)
                 }
-                TraversalEnd.LIMIT_REACHED -> {
+                OidTraversal.End.LIMIT_REACHED -> {
                     tree.insertLeaves(leafOids)
                     tree.markKnownBefore(oid, leafOids.last())
                     listChildrenAfterWalk(oid, priority)
@@ -66,7 +66,7 @@ class OidTreeLoader(private val client: SnmpAgentClient, private val tree: OidTr
             }
         }
 
-    private fun finishListing(oid: OID, end: TraversalEnd) {
+    private fun finishListing(oid: OID, end: OidTraversal.End) {
         if (!end.isFailure) tree.markChildrenKnown(oid)
         recordOutcome(oid, hasFailed = end.isFailure)
     }
