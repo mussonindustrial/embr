@@ -4,15 +4,19 @@ import java.io.File
 import java.util.jar.JarFile
 
 private const val CLASS_SUFFIX = ".class"
+private val DESCRIPTOR_CLASSES = setOf("module-info.class", "package-info.class")
 
-fun listClassNames(moduleJars: List<File>): List<String> = moduleJars.flatMap { jar ->
-    JarFile(jar).use { file ->
-        file
-            .entries()
+fun File.listClassNames(): List<String> {
+    JarFile(this).use { jar ->
+        return jar.entries()
             .asSequence()
             .map { it.name }
-            .filter { it.endsWith(CLASS_SUFFIX) && !it.contains('-') }
+            .filter { it.isLoadableClass() }
             .map { it.removeSuffix(CLASS_SUFFIX).replace('/', '.') }
             .toList()
     }
+}
+
+private fun String.isLoadableClass(): Boolean {
+    return this.endsWith(CLASS_SUFFIX) && DESCRIPTOR_CLASSES.none { this.endsWith(it) }
 }

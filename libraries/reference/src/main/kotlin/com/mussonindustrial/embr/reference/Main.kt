@@ -3,24 +3,28 @@ package com.mussonindustrial.embr.reference
 import com.inductiveautomation.ignition.common.gson.GsonBuilder
 import java.io.File
 
+private const val REFERENCE_FILE = "reference.json"
+private const val DOCUMENTATION_INDEX_FILE = "index.html"
+
 fun main(args: Array<String>) {
     val arguments = ReferenceArguments.parse(args)
     val loader = Thread.currentThread().contextClassLoader
+    val classNames = arguments.moduleJars.flatMap { it.listClassNames() }
 
     val reference =
         ModuleReference(
             formatVersion = REFERENCE_FORMAT_VERSION,
             module = arguments.module,
-            components = findComponentReferences(listClassNames(arguments.moduleJars), loader),
+            components = loader.findComponentReferences(classNames),
         )
 
+    val gson = GsonBuilder().setPrettyPrinting().serializeNulls().create()
     arguments.outputDirectory.mkdirs()
+    arguments.outputDirectory.resolve(REFERENCE_FILE).writeText(gson.toJson(reference))
     arguments.outputDirectory
-        .resolve("reference.json")
-        .writeText(GsonBuilder().setPrettyPrinting().serializeNulls().create().toJson(reference))
-    arguments.outputDirectory
-        .resolve("index.html")
+        .resolve(DOCUMENTATION_INDEX_FILE)
         .writeText(documentationIndexHtml(arguments.module, arguments.docsUrl))
+
     println("Wrote ${reference.components.size} components to ${arguments.outputDirectory}")
 }
 
@@ -33,21 +37,23 @@ data class ReferenceArguments(
     companion object {
         fun parse(args: Array<String>): ReferenceArguments {
             val options = args.toList().chunked(2).groupBy({ it[0] }, { it[1] })
-            fun single(name: String) =
-                options[name]?.single() ?: error("Missing required argument $name")
             return ReferenceArguments(
-                outputDirectory = File(single("--output-directory")),
-                docsUrl = single("--docs-url"),
+                outputDirectory = File(options.single("--output-directory")),
+                docsUrl = options.single("--docs-url"),
                 module =
                     ModuleInfo(
-                        id = single("--id"),
-                        name = single("--name"),
-                        version = single("--version"),
-                        description = single("--description"),
-                        requiredIgnitionVersion = single("--required-ignition-version"),
+                        id = options.single("--id"),
+                        name = options.single("--name"),
+                        version = options.single("--version"),
+                        description = options.single("--description"),
+                        requiredIgnitionVersion = options.single("--required-ignition-version"),
                     ),
-                moduleJars = options["--module-jar"].orEmpty().map(::File),
+                moduleJars = options["--module-jar"].orEmpty().map { File(it) },
             )
+        }
+
+        private fun Map<String, List<String>>.single(name: String): String {
+            return this[name]?.single() ?: throw IllegalArgumentException("missing argument $name")
         }
     }
 }
