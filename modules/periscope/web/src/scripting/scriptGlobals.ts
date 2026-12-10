@@ -1,6 +1,14 @@
 import type { PerspectiveApi } from '@embr-js/perspective-client/api'
 import type { toast } from 'react-toastify'
 
+export type {
+  CreateView,
+  MessageScope,
+  PerspectiveApi,
+  PerspectiveApiContext,
+  SendMessage,
+} from '@embr-js/perspective-client/api'
+
 export type PeriscopeGlobal = {
   /**
    * Shows a toast notification on the page.

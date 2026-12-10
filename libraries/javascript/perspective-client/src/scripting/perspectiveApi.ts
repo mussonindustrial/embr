@@ -4,6 +4,9 @@ import type { CallingContext } from '../stores/ScriptingStore'
 import { type CreateView, createViewFunction } from './createView'
 import { makeSendMessage, type SendMessage } from './sendMessage'
 
+export type { CreateView } from './createView'
+export type { MessageScope, SendMessage } from './sendMessage'
+
 export type PerspectiveApiContext = CallingContext & { client: ClientStore }
 
 export type PerspectiveApi = {
