@@ -17,6 +17,9 @@ class PyArgOverload<T>(
     private val functions: Map<FunctionSignature, (args: Map<String, Any?>) -> T>,
 ) {
 
+    val signatures: Set<FunctionSignature>
+        get() = functions.keys
+
     fun call(args: Array<PyObject>, keywords: Array<String>): T {
         val signatures = functions.keys.flatMap { signature -> signature.parameters }.toSet()
 

@@ -2,4 +2,4 @@
 '@embr-modules/thermo': patch
 ---
 
-(Scripting) Each `system.thermo.if97` hint explains the property it calculates, and the `compressibility` hint lists the `(p, h)` overload instead of `(p, s)` twice.
+(Scripting) Each `system.thermo.if97` hint explains the property it calculates, and lists its accepted parameters straight from the function's overloads. The `compressibility` hint listed `(p, s)` twice and left out `(p, h)`.

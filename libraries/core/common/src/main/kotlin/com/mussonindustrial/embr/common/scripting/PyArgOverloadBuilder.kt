@@ -2,10 +2,6 @@ package com.mussonindustrial.embr.common.scripting
 
 import kotlin.reflect.KType
 
-data class FunctionParameter(val name: String, val type: KType)
-
-data class FunctionSignature(val parameters: List<FunctionParameter>)
-
 class PyArgOverloadBuilder<T> {
     private var name = "anonymous"
     private val functions = mutableMapOf<FunctionSignature, (args: Map<String, Any?>) -> T>()

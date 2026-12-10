@@ -9,4 +9,5 @@ data class ScriptModule(
     val functions: KClass<*>,
     val scopes: Set<IgnitionScope>,
     val docs: DocBundle,
+    val overloads: List<PyArgOverload<*>> = emptyList(),
 )
