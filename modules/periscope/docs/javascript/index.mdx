@@ -1,4 +1,12 @@
-# JavaScript Functions
+# JavaScript API
 
+JavaScript run with `system.perspective.runJavaScriptAsync`, `system.perspective.runJavaScriptBlocking` or a component's JavaScript proxy can use two globals:
+
+- `perspective`, with functions for the page the JavaScript runs in, such as `sendMessage` and `createView`.
+- `periscope`, with Periscope's own functions, such as `toast`.
+
+```js
+() => periscope.toast('Saved')
+```
 
 <DocCardList />
