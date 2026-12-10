@@ -6,7 +6,7 @@ import com.inductiveautomation.ignition.common.licensing.LicenseState
 import com.inductiveautomation.ignition.common.script.ScriptManager
 import com.inductiveautomation.vision.api.client.AbstractClientModuleHook
 import com.mussonindustrial.embr.common.Embr
-import com.mussonindustrial.embr.common.scripting.ScriptScope
+import com.mussonindustrial.embr.common.IgnitionScope
 import com.mussonindustrial.embr.common.scripting.addScriptModule
 import com.mussonindustrial.embr.common.scripting.asPyScriptExecutor
 import com.mussonindustrial.embr.snmp.agents.expressions.SnmpAgentExpressionFunctions
@@ -36,7 +36,7 @@ class SnmpClientHook : AbstractClientModuleHook() {
         scriptManager.addScriptModule(
             SnmpScriptModules.agent,
             SnmpAgentClientScriptModule(context.agentRpc, scriptManager),
-            ScriptScope.CLIENT,
+            IgnitionScope.CLIENT,
         )
     }
 
@@ -45,7 +45,7 @@ class SnmpClientHook : AbstractClientModuleHook() {
                 RpcDelegateMethods(context.agentRpc),
                 SnmpClientScriptMethodExecutor(context.scriptManager.asPyScriptExecutor()),
             )
-            .configureFactory(factory)
+            .configureFactory(factory, IgnitionScope.CLIENT)
         super.configureFunctionFactory(factory)
     }
 }

@@ -7,7 +7,7 @@ import com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup
 import com.inductiveautomation.ignition.gateway.model.AbstractGatewayModuleHook
 import com.inductiveautomation.ignition.gateway.model.GatewayContext
 import com.mussonindustrial.embr.common.Embr
-import com.mussonindustrial.embr.common.scripting.ScriptScope
+import com.mussonindustrial.embr.common.IgnitionScope
 import com.mussonindustrial.embr.common.scripting.addScriptModule
 import com.mussonindustrial.ignition.embr.periscope.Meta.SHORT_MODULE_ID
 import com.mussonindustrial.ignition.embr.periscope.handlers.ClientBundleHandler
@@ -100,12 +100,12 @@ class PeriscopeGatewayHook : AbstractGatewayModuleHook() {
         manager.addScriptModule(
             PeriscopeScriptModules.javaScript,
             JavaScriptFunctions(this.context),
-            ScriptScope.GATEWAY,
+            IgnitionScope.GATEWAY,
         )
         manager.addScriptModule(
             PeriscopeScriptModules.queue,
             QueueFunctions(this.context),
-            ScriptScope.GATEWAY,
+            IgnitionScope.GATEWAY,
         )
     }
 

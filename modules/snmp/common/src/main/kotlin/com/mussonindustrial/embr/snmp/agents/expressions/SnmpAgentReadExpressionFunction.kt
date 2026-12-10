@@ -15,21 +15,16 @@ class SnmpAgentReadExpressionFunction(
     val executor: SnmpScriptMethodExecutor,
 ) : AbstractFunction() {
 
-    companion object {
-        const val NAME = "snmpRead"
-        const val CATEGORY = "SNMP"
-    }
-
     override fun getType(): Class<*> {
         return Any::class.java
     }
 
     override fun getArgDocString(): String {
-        return "agent, oid1, [oid2, ...]"
+        return SnmpExpressionFunctions.read.arguments
     }
 
     override fun getFunctionDisplayName(): String {
-        return NAME
+        return SnmpExpressionFunctions.read.name
     }
 
     override fun validateNumArgs(num: Int): Boolean {

@@ -7,4 +7,5 @@ data class ModuleReference(
     val module: ModuleInfo,
     val components: List<ComponentReference>,
     val scriptModules: List<ScriptModuleReference>,
+    val expressionFunctions: List<ExpressionFunctionReference>,
 )

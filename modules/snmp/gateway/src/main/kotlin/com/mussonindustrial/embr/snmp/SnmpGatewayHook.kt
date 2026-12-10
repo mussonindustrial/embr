@@ -11,7 +11,7 @@ import com.inductiveautomation.ignition.gateway.opcua.server.api.AbstractDeviceM
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceExtensionPoint
 import com.inductiveautomation.ignition.gateway.rpc.GatewayRpcImplementation
 import com.mussonindustrial.embr.common.Embr
-import com.mussonindustrial.embr.common.scripting.ScriptScope
+import com.mussonindustrial.embr.common.IgnitionScope
 import com.mussonindustrial.embr.common.scripting.addScriptModule
 import com.mussonindustrial.embr.common.scripting.asPyScriptExecutor
 import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV1ExtensionPoint
@@ -82,7 +82,7 @@ class SnmpGatewayHook : AbstractDeviceModuleHook() {
         scriptManager.addScriptModule(
             SnmpScriptModules.agent,
             SnmpAgentGatewayScriptModule(snmpContext.agentRpc, scriptManager),
-            ScriptScope.GATEWAY,
+            IgnitionScope.GATEWAY,
         )
     }
 
@@ -91,7 +91,7 @@ class SnmpGatewayHook : AbstractDeviceModuleHook() {
                 RpcDelegateMethods(snmpContext.agentRpc),
                 SnmpGatewayScriptMethodExecutor(snmpContext.scriptManager.asPyScriptExecutor()),
             )
-            .configureFactory(factory)
+            .configureFactory(factory, IgnitionScope.GATEWAY)
         super.configureFunctionFactory(factory)
     }
 

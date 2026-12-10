@@ -1,6 +1,6 @@
-package com.mussonindustrial.embr.common.scripting
+package com.mussonindustrial.embr.common
 
-enum class ScriptScope {
+enum class IgnitionScope {
     GATEWAY,
     CLIENT,
     DESIGNER;

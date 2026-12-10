@@ -17,6 +17,7 @@ fun main(args: Array<String>) {
             module = arguments.module,
             components = loader.findComponentReferences(classNames),
             scriptModules = loader.findScriptModuleReferences(classNames),
+            expressionFunctions = loader.findExpressionFunctionReferences(classNames),
         )
 
     val gson = GsonBuilder().setPrettyPrinting().serializeNulls().create()
@@ -27,7 +28,7 @@ fun main(args: Array<String>) {
         .writeText(documentationIndexHtml(arguments.module, arguments.docsUrl))
 
     println(
-        "Wrote ${reference.components.size} components and ${reference.scriptModules.size} script modules to ${arguments.outputDirectory}",
+        "Wrote ${reference.components.size} components, ${reference.scriptModules.size} script modules and ${reference.expressionFunctions.size} expression functions to ${arguments.outputDirectory}",
     )
 }
 

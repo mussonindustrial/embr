@@ -6,7 +6,7 @@ import com.inductiveautomation.ignition.common.script.ScriptManager
 import com.inductiveautomation.ignition.designer.model.AbstractDesignerModuleHook
 import com.inductiveautomation.ignition.designer.model.DesignerContext
 import com.mussonindustrial.embr.common.Embr
-import com.mussonindustrial.embr.common.scripting.ScriptScope
+import com.mussonindustrial.embr.common.IgnitionScope
 import com.mussonindustrial.embr.common.scripting.addScriptModule
 import com.mussonindustrial.embr.common.scripting.asPyScriptExecutor
 import com.mussonindustrial.embr.snmp.agents.expressions.SnmpAgentExpressionFunctions
@@ -36,7 +36,7 @@ class SnmpDesignerHook : AbstractDesignerModuleHook() {
         scriptManager.addScriptModule(
             SnmpScriptModules.agent,
             SnmpAgentClientScriptModule(context.agentRpc, scriptManager),
-            ScriptScope.DESIGNER,
+            IgnitionScope.DESIGNER,
         )
     }
 
@@ -45,7 +45,7 @@ class SnmpDesignerHook : AbstractDesignerModuleHook() {
                 RpcDelegateMethods(context.agentRpc),
                 SnmpClientScriptMethodExecutor(context.scriptManager.asPyScriptExecutor()),
             )
-            .configureFactory(factory)
+            .configureFactory(factory, IgnitionScope.DESIGNER)
         super.configureFunctionFactory(factory)
     }
 }

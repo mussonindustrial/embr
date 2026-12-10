@@ -15,21 +15,16 @@ class SnmpAgentReadTableExpressionFunction(
     val executor: SnmpScriptMethodExecutor,
 ) : AbstractFunction() {
 
-    companion object {
-        const val NAME = "snmpReadTable"
-        const val CATEGORY = "SNMP"
-    }
-
     override fun getType(): Class<*> {
         return Dataset::class.java
     }
 
     override fun getArgDocString(): String {
-        return "agent, column1, [column2, ...]"
+        return SnmpExpressionFunctions.readTable.arguments
     }
 
     override fun getFunctionDisplayName(): String {
-        return NAME
+        return SnmpExpressionFunctions.readTable.name
     }
 
     override fun validateNumArgs(num: Int): Boolean {
