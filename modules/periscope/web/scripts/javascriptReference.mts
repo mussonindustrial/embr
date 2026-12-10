@@ -29,6 +29,7 @@ const app = await Application.bootstrap({
   excludeInternal: true,
   skipErrorChecking: true,
   readme: 'none',
+  disableSources: true,
 })
 
 const project = await app.convert()
