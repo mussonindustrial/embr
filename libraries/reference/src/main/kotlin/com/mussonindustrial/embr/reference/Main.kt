@@ -16,6 +16,7 @@ fun main(args: Array<String>) {
             formatVersion = REFERENCE_FORMAT_VERSION,
             module = arguments.module,
             components = loader.findComponentReferences(classNames),
+            scriptModules = loader.findScriptModuleReferences(classNames),
         )
 
     val gson = GsonBuilder().setPrettyPrinting().serializeNulls().create()
@@ -25,7 +26,9 @@ fun main(args: Array<String>) {
         .resolve(DOCUMENTATION_INDEX_FILE)
         .writeText(documentationIndexHtml(arguments.module, arguments.docsUrl))
 
-    println("Wrote ${reference.components.size} components to ${arguments.outputDirectory}")
+    println(
+        "Wrote ${reference.components.size} components and ${reference.scriptModules.size} script modules to ${arguments.outputDirectory}",
+    )
 }
 
 data class ReferenceArguments(

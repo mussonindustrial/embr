@@ -35,8 +35,10 @@ dependencies { referenceExtractor(project(":libraries:reference")) }
 
 evaluationDependsOnChildren()
 
-val commonProject = project("common")
-val commonJar = commonProject.tasks.named<Jar>("jar").flatMap { it.archiveFile }
+val referencedProjects = listOf("common", "gateway").mapNotNull { findProject(it) }
+val referencedJars = referencedProjects.map { scope ->
+    scope.tasks.named<Jar>("jar").flatMap { it.archiveFile }
+}
 val moduleReferenceDirectory = layout.buildDirectory.dir("reference")
 val ignitionLine =
     ignitionModule.requiredIgnitionVersion.map { version ->
@@ -52,12 +54,14 @@ val generateModuleReference =
         group = "ignition module"
         description = "Writes reference.json describing the module, and its documentation index."
         mainClass.set("com.mussonindustrial.embr.reference.MainKt")
-        classpath(
-            referenceExtractor,
-            commonProject.configurations.named("runtimeClasspath"),
-            commonJar,
-        )
-        inputs.file(commonJar)
+        classpath(referenceExtractor, referencedJars)
+        referencedProjects.forEach { scope ->
+            classpath(
+                scope.configurations.named("runtimeClasspath"),
+                scope.configurations.named("compileClasspath"),
+            )
+        }
+        inputs.files(referencedJars)
         inputs.property("moduleId", ignitionModule.id)
         inputs.property("moduleName", ignitionModule.name)
         inputs.property("moduleVersion", version.toString())
@@ -80,9 +84,7 @@ val generateModuleReference =
                     ignitionModule.moduleDescription.get(),
                     "--required-ignition-version",
                     ignitionModule.requiredIgnitionVersion.get(),
-                    "--module-jar",
-                    commonJar.get().asFile.path,
-                )
+                ) + referencedJars.flatMap { listOf("--module-jar", it.get().asFile.path) }
             },
         )
     }

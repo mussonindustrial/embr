@@ -6,4 +6,4 @@
 '@embr-modules/thermo': patch
 ---
 
-(Build) Link each module to its online documentation from the Gateway, and include a machine-readable reference of the module's components.
+(Build) Link each module to its online documentation from the Gateway, and include a machine-readable reference of the module's components and scripting functions.
