@@ -1,6 +1,8 @@
 package com.mussonindustrial.embr.snmp.agents.requests.set
 
 import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.requests.BatchedRequest
+import com.mussonindustrial.embr.snmp.agents.requests.BindingSize
 import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
@@ -19,11 +21,11 @@ import org.snmp4j.Target
 import org.snmp4j.smi.Address
 import org.snmp4j.smi.VariableBinding
 
-class SnmpWriter(private val channel: AgentChannel, reader: SnmpReader) {
+class SnmpWriter(channel: AgentChannel, reader: SnmpReader) :
+    BatchedRequest<VariableBinding, StatusCode, Target<Address>>(channel) {
 
     private val logger = channel.logger.createSubLogger(SnmpWriter::class.java)
     private val typeResolver = WriteTypeResolver(channel.model, reader)
-    private val planner = SetBatchPlanner(channel.profile)
 
     fun set(writes: List<Pair<Oid, Any?>>): CompletableFuture<List<OidValue<StatusCode>>> {
         val target =
@@ -36,26 +38,56 @@ class SnmpWriter(private val channel: AgentChannel, reader: SnmpReader) {
 
         return typeResolver.resolve(writes).thenCompose { dataTypes ->
             val conversions =
-                writes.zip(dataTypes) { (oid, value), type ->
-                    convert(oid, value, type)
-                }
+                writes.zip(dataTypes) { (oid, value), type -> convert(oid, value, type) }
             setAll(conversions.mapNotNull { it.binding }, target).thenApply { statuses ->
                 conversions.map { BasicOidValue(it.oid, it.failure ?: statuses.getValue(it.key)) }
             }
         }
     }
 
+    override fun send(
+        items: List<VariableBinding>,
+        options: Target<Address>,
+    ): CompletableFuture<PDU?> {
+        val request = createSetPdu(options).apply { items.forEach { add(it) } }
+        return channel.send(request, options, RequestPriority.INTERACTIVE)
+    }
+
+    override fun answered(
+        items: List<VariableBinding>,
+        response: PDU,
+    ): List<Pair<VariableBinding, StatusCode>> = items.map { it to StatusCode.GOOD }
+
+    override fun failed(
+        items: List<VariableBinding>,
+        errorStatus: Int?,
+    ): List<Pair<VariableBinding, StatusCode>> {
+        val status =
+            errorStatus?.let { SnmpErrorStatus.toStatusCode(it) }
+                ?: StatusCode(StatusCodes.Bad_CommunicationError)
+        return items.map { it to status }
+    }
+
+    override fun mayRetryWithout(errorStatus: Int): Boolean =
+        SnmpErrorStatus.isRejectedBeforeApplying(errorStatus)
+
+    override fun onRejected(item: VariableBinding, response: PDU) {
+        logger.warn("SET of ${item.oid} failed: ${response.errorStatusText}")
+    }
+
     private fun setAll(
         bindings: List<VariableBinding>,
         target: Target<Address>,
-    ): CompletableFuture<Map<String, StatusCode>> {
-        val emptyPduSize = channel.session.createPdu(target, PDU.SET).berLength
-        return planner
-            .plan(bindings, emptyPduSize)
-            .map { setBatch(it, target) }
+    ): CompletableFuture<Map<String, StatusCode>> =
+        packer
+            .pack(bindings, createSetPdu(target).berLength) { BindingSize.of(it) }
+            .map { execute(it, target) }
             .allOf()
-            .thenApply { it.flatten().toMap() }
-    }
+            .thenApply { results ->
+                results.flatten().associate { (binding, status) ->
+                    binding.oid.toDottedString() to status
+                }
+            }
 
     private fun convert(oid: Oid, value: Any?, dataType: SnmpDataType): Conversion =
         try {
@@ -65,65 +97,8 @@ class SnmpWriter(private val channel: AgentChannel, reader: SnmpReader) {
             Conversion(oid, null, StatusCode(StatusCodes.Bad_TypeMismatch))
         }
 
-    private fun setBatch(bindings: List<VariableBinding>, target: Target<Address>): BatchStatuses {
-        if (bindings.isEmpty()) return completed(emptyList())
-
-        return send(bindings, target).thenCompose { response ->
-            when {
-                response == null ->
-                    completed(bindings.withStatus(StatusCode(StatusCodes.Bad_CommunicationError)))
-                response.errorStatus == PDU.noError ->
-                    completed(bindings.withStatus(StatusCode.GOOD))
-                response.errorStatus == PDU.tooBig && bindings.size > 1 ->
-                    setHalves(bindings, target)
-                response.isRejectionOf(bindings) -> setWithoutRejected(bindings, response, target)
-                else ->
-                    completed(
-                        bindings.withStatus(SnmpErrorStatus.toStatusCode(response.errorStatus)),
-                    )
-            }
-        }
-    }
-
-    private fun setHalves(bindings: List<VariableBinding>, target: Target<Address>): BatchStatuses {
-        val firstHalfSize = (bindings.size + 1) / 2
-        return listOf(
-                setBatch(bindings.take(firstHalfSize), target),
-                setBatch(bindings.drop(firstHalfSize), target),
-            )
-            .allOf()
-            .thenApply { it.flatten() }
-    }
-
-    private fun setWithoutRejected(
-        bindings: List<VariableBinding>,
-        response: PDU,
-        target: Target<Address>,
-    ): BatchStatuses {
-        val rejected = bindings[response.errorIndex - 1]
-        logger.warn("SET of ${rejected.oid} failed: ${response.errorStatusText}")
-        val status = SnmpErrorStatus.toStatusCode(response.errorStatus)
-        return setBatch(bindings - rejected, target).thenApply {
-            listOf(rejected.key to status) + it
-        }
-    }
-
-    private fun PDU.isRejectionOf(bindings: List<VariableBinding>): Boolean =
-        errorIndex in 1..bindings.size && SnmpErrorStatus.isRejectedBeforeApplying(errorStatus)
-
-    private fun send(
-        bindings: List<VariableBinding>,
-        target: Target<Address>,
-    ): CompletableFuture<PDU?> {
-        val request =
-            channel.session.createPdu(target, PDU.SET).apply { bindings.forEach { add(it) } }
-        return channel.send(request, target, RequestPriority.INTERACTIVE)
-    }
-
-    private fun List<VariableBinding>.withStatus(status: StatusCode) = map { it.key to status }
-
-    private val VariableBinding.key: String
-        get() = oid.toDottedString()
+    private fun createSetPdu(target: Target<Address>): PDU =
+        channel.session.createPdu(target, PDU.SET)
 
     private class Conversion(
         val oid: Oid,
@@ -134,5 +109,3 @@ class SnmpWriter(private val channel: AgentChannel, reader: SnmpReader) {
             get() = oid.numeric
     }
 }
-
-private typealias BatchStatuses = CompletableFuture<List<Pair<String, StatusCode>>>

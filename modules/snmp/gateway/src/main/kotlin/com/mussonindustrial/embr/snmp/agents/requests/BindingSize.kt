@@ -17,5 +17,8 @@ data class BindingSize(val requestSize: Int, val estimatedResponseSize: Int) {
             val valueSize = descriptor?.expectedSize ?: UNKNOWN_VALUE_SIZE_ESTIMATE
             return BindingSize(requestSize, requestSize - NULL_VALUE_SIZE + valueSize)
         }
+
+        fun of(binding: VariableBinding): BindingSize =
+            BindingSize(binding.berLength, binding.berLength)
     }
 }

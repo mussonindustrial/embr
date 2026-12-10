@@ -1,0 +1,68 @@
+package com.mussonindustrial.embr.snmp.agents.requests
+
+import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.util.allOf
+import com.mussonindustrial.embr.snmp.util.completed
+import java.util.concurrent.CompletableFuture
+import org.snmp4j.PDU
+
+abstract class BatchedRequest<T, R, O>(protected val channel: AgentChannel) {
+
+    protected val packer = PduPacker(channel.profile)
+
+    protected abstract fun send(items: List<T>, options: O): CompletableFuture<PDU?>
+
+    protected abstract fun answered(items: List<T>, response: PDU): List<Pair<T, R>>
+
+    protected abstract fun failed(items: List<T>, errorStatus: Int?): List<Pair<T, R>>
+
+    protected open fun mayRetryWithout(errorStatus: Int): Boolean = true
+
+    protected open fun onTooBig(items: List<T>) {}
+
+    protected open fun onRejected(item: T, response: PDU) {}
+
+    protected fun execute(items: List<T>, options: O): CompletableFuture<List<Pair<T, R>>> {
+        if (items.isEmpty()) return completed(emptyList())
+        return send(items, options).thenCompose { response ->
+            when {
+                response == null -> completed(failed(items, null))
+                response.errorStatus == PDU.noError -> completed(answered(items, response))
+                response.errorStatus == PDU.tooBig -> executeAfterTooBig(items, options)
+                response.rejectsOneOf(items) -> executeWithoutRejected(items, response, options)
+                else -> completed(failed(items, response.errorStatus))
+            }
+        }
+    }
+
+    private fun executeAfterTooBig(
+        items: List<T>,
+        options: O,
+    ): CompletableFuture<List<Pair<T, R>>> {
+        onTooBig(items)
+        if (items.size == 1) return completed(failed(items, PDU.tooBig))
+
+        val firstHalfSize = (items.size + 1) / 2
+        return listOf(
+                execute(items.take(firstHalfSize), options),
+                execute(items.drop(firstHalfSize), options),
+            )
+            .allOf()
+            .thenApply { it.flatten() }
+    }
+
+    private fun executeWithoutRejected(
+        items: List<T>,
+        response: PDU,
+        options: O,
+    ): CompletableFuture<List<Pair<T, R>>> {
+        val rejected = items[response.errorIndex - 1]
+        onRejected(rejected, response)
+        return execute(items - rejected, options).thenApply {
+            failed(listOf(rejected), response.errorStatus) + it
+        }
+    }
+
+    private fun PDU.rejectsOneOf(items: List<T>): Boolean =
+        errorIndex in 1..items.size && mayRetryWithout(errorStatus)
+}
