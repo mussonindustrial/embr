@@ -1,0 +1,5 @@
+services:
+  snmp-test-agent:
+    build: .
+    ports:
+      - "1161:161/udp"
