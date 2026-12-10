@@ -13,7 +13,7 @@ import java.util.*
 import org.snmp4j.mp.SnmpConstants
 
 object SnmpAgentV2cExtensionPoint :
-    CommunityAgentExtensionPoint<SnmpAgentV2cExtensionPoint.Config>(
+    SnmpAgentCommunityExtensionPoint<SnmpAgentV2cExtensionPoint.Config>(
         "embr-snmp-agent-v2c",
         "Snmp.device.SnmpAgentV2c.DisplayName",
         "Snmp.device.SnmpAgentV2c.Description",

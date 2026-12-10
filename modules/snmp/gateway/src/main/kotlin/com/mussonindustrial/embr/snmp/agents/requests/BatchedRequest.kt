@@ -1,12 +1,12 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
 
-abstract class BatchedRequest<T, R, O>(protected val channel: AgentChannel) {
+abstract class BatchedRequest<T, R, O>(protected val channel: SnmpAgentChannel) {
 
     protected val packer = PduPacker(channel.profile)
 

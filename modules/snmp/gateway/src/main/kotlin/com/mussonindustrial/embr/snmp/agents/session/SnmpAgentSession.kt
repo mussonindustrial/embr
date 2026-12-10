@@ -5,7 +5,7 @@ import org.snmp4j.PDU
 import org.snmp4j.Target
 import org.snmp4j.smi.Address
 
-interface AgentSession {
+interface SnmpAgentSession {
     val readTarget: Target<Address>
     val writeTarget: Target<Address>?
 

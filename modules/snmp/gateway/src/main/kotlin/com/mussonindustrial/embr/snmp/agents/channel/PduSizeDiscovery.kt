@@ -8,7 +8,7 @@ import org.snmp4j.PDU
 import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.VariableBinding
 
-class PduSizeDiscovery(private val channel: AgentChannel) {
+class PduSizeDiscovery(private val channel: SnmpAgentChannel) {
 
     private val logger = channel.logger.createSubLogger(PduSizeDiscovery::class.java)
     private val running = AtomicReference<CompletableFuture<Unit>?>()

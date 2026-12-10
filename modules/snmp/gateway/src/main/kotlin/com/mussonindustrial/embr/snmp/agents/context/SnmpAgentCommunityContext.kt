@@ -8,7 +8,7 @@ import org.snmp4j.Target
 import org.snmp4j.smi.Address
 import org.snmp4j.smi.OctetString
 
-class CommunityAgentContext<C : SnmpCommunityAgentConfig>(
+class SnmpAgentCommunityContext<C : SnmpCommunityAgentConfig>(
     deviceContext: DeviceContext,
     deviceConfig: DeviceProfileConfig,
     snmpConfig: C,

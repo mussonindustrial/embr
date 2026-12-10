@@ -5,7 +5,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 
-class AgentConnection(private val clock: Clock) {
+class SnmpAgentConnection(private val clock: Clock) {
 
     private var consecutiveUnansweredRequests = 0
     private var waitUntil: Instant? = null

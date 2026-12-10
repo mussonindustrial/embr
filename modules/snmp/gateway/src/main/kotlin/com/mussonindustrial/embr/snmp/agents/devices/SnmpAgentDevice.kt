@@ -5,8 +5,8 @@ import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
 import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
 import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
-import com.mussonindustrial.embr.snmp.agents.scheduling.AgentConnection
-import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
+import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
+import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceFragment
@@ -21,7 +21,7 @@ interface SnmpAgentDevice : AddressSpaceFragment, Device {
     val model: ObjectModel
     val profile: SnmpAgentProfile
     val discovery: OidDiscovery
-    val scheduler: AgentRequestScheduler
+    val scheduler: SnmpAgentRequestScheduler
 
     fun read(reads: List<Oid>): List<OidValue<DataValue>>
 
@@ -41,11 +41,11 @@ interface SnmpAgentDevice : AddressSpaceFragment, Device {
         return id.substring(id.indexOf(name) + name.length)
     }
 
-    enum class Status(private val value: String, val connectionState: AgentConnection.State?) {
-        CONNECTING("Connecting", AgentConnection.State.CONNECTING),
-        CONNECTED("Connected", AgentConnection.State.CONNECTED),
-        RECONNECT_WAIT("ReconnectWait", AgentConnection.State.RECONNECT_WAIT),
-        RECONNECTING("Reconnecting", AgentConnection.State.RECONNECTING),
+    enum class Status(private val value: String, val connectionState: SnmpAgentConnection.State?) {
+        CONNECTING("Connecting", SnmpAgentConnection.State.CONNECTING),
+        CONNECTED("Connected", SnmpAgentConnection.State.CONNECTED),
+        RECONNECT_WAIT("ReconnectWait", SnmpAgentConnection.State.RECONNECT_WAIT),
+        RECONNECTING("Reconnecting", SnmpAgentConnection.State.RECONNECTING),
         FAULTED("Faulted", null);
 
         val isHealthy: Boolean
@@ -54,7 +54,7 @@ interface SnmpAgentDevice : AddressSpaceFragment, Device {
         override fun toString(): String = value
 
         companion object {
-            fun of(state: AgentConnection.State): Status = entries.first {
+            fun of(state: SnmpAgentConnection.State): Status = entries.first {
                 it.connectionState == state
             }
         }

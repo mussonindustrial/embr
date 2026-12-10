@@ -11,7 +11,7 @@ class WalkMethodNode(
     nodeId: NodeId,
     private val device: SnmpAgentDevice,
 ) :
-    AgentMethodNode(
+    SnmpAgentMethodNode(
         context,
         nodeId,
         "Walk",

@@ -20,7 +20,7 @@ class DiagnosticAddressSpace(val device: SnmpAgentDevice, composite: AddressSpac
 
     override fun addNodes() {
         val folder = addFolder()
-        AgentDiagnostic.entries.forEach { addDiagnostic(folder, it) }
+        SnmpAgentDiagnostic.entries.forEach { addDiagnostic(folder, it) }
     }
 
     private fun addFolder(): NodeId =
@@ -39,7 +39,7 @@ class DiagnosticAddressSpace(val device: SnmpAgentDevice, composite: AddressSpac
             }
             .nodeId
 
-    private fun addDiagnostic(folder: NodeId, diagnostic: AgentDiagnostic) {
+    private fun addDiagnostic(folder: NodeId, diagnostic: SnmpAgentDiagnostic) {
         val name = diagnostic.nodeName
         UaVariableNode(
                 nodeContext,

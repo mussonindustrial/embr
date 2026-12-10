@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
 import com.mussonindustrial.embr.snmp.agents.requests.walk.OidTraversal
 import com.mussonindustrial.embr.snmp.agents.requests.walk.TraversalEnd
@@ -12,7 +12,7 @@ import org.snmp4j.PDU
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class ChildLister(channel: AgentChannel, private val tree: OidTree) :
+class ChildLister(channel: SnmpAgentChannel, private val tree: OidTree) :
     OidTraversal<ChildLister.Listing>(channel) {
 
     fun listChildren(

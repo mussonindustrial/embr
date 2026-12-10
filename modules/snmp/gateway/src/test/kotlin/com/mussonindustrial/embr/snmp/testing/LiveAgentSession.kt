@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.testing
 
-import com.mussonindustrial.embr.snmp.agents.session.AgentSession
 import com.mussonindustrial.embr.snmp.agents.session.ResponseCompleter
+import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSession
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.CommunityTarget
 import org.snmp4j.PDU
@@ -13,7 +13,7 @@ import org.snmp4j.smi.GenericAddress
 import org.snmp4j.smi.OctetString
 import org.snmp4j.transport.DefaultUdpTransportMapping
 
-class LiveAgentSession(address: String) : AgentSession {
+class LiveAgentSession(address: String) : SnmpAgentSession {
 
     private val snmp = Snmp(DefaultUdpTransportMapping()).apply { listen() }
     private val agentAddress: Address = GenericAddress.parse(address)

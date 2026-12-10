@@ -13,7 +13,7 @@ class ReadTableMethodNode(
     nodeId: NodeId,
     private val device: SnmpAgentDevice,
 ) :
-    AgentMethodNode(
+    SnmpAgentMethodNode(
         context,
         nodeId,
         "ReadTable",

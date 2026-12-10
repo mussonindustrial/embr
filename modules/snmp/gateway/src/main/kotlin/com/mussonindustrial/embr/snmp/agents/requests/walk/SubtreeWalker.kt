@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests.walk
 
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
@@ -8,7 +8,7 @@ import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class SubtreeWalker(channel: AgentChannel) : OidTraversal<SubtreeWalker.Walk>(channel) {
+class SubtreeWalker(channel: SnmpAgentChannel) : OidTraversal<SubtreeWalker.Walk>(channel) {
 
     fun walk(request: WalkRequest): CompletableFuture<WalkResult> {
         val walk = Walk(request)

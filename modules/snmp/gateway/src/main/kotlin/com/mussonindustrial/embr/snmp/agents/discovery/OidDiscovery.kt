@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.allOf
@@ -11,7 +11,7 @@ import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.smi.OID
 
-class OidDiscovery(channel: AgentChannel, reader: SnmpReader, private val clock: Clock) {
+class OidDiscovery(channel: SnmpAgentChannel, reader: SnmpReader, private val clock: Clock) {
 
     val tree = OidTree(clock)
     private val loader = OidTreeLoader(channel, tree)

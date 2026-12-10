@@ -21,7 +21,7 @@ import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint
 import org.eclipse.milo.opcua.stack.core.types.structured.Argument
 import org.eclipse.milo.opcua.stack.core.types.structured.CallMethodResult
 
-abstract class AgentMethodNode(
+abstract class SnmpAgentMethodNode(
     context: UaNodeContext,
     nodeId: NodeId,
     name: String,

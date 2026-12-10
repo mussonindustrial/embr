@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests.walk
 
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
@@ -8,7 +8,7 @@ import org.snmp4j.PDU
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-abstract class OidTraversal<S>(protected val channel: AgentChannel) {
+abstract class OidTraversal<S>(protected val channel: SnmpAgentChannel) {
 
     protected abstract fun createRequest(cursor: OID, state: S): PDU
 

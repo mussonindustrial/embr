@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.session.AgentSession
+import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSession
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -13,16 +13,16 @@ import org.snmp4j.PDU
 import org.snmp4j.Target
 import org.snmp4j.smi.Address
 
-class AgentRequestScheduler(
-    private val session: AgentSession,
+class SnmpAgentRequestScheduler(
+    private val session: SnmpAgentSession,
     private val executor: ScheduledExecutorService,
     private val clock: Clock,
     logger: LoggerEx,
     private val limits: SchedulerLimits = SchedulerLimits(),
 ) {
-    val connection = AgentConnection(clock)
+    val connection = SnmpAgentConnection(clock)
 
-    private val logger = logger.createSubLogger(AgentRequestScheduler::class.java)
+    private val logger = logger.createSubLogger(SnmpAgentRequestScheduler::class.java)
 
     private val lock = Any()
     private val queue = PriorityQueue(compareBy<QueuedRequest>({ it.priority }, { it.sequence }))
@@ -62,7 +62,7 @@ class AgentRequestScheduler(
                 }
                 queue.poll()
                 next.admission = connection.admit(next.mayAttemptReconnect)
-                if (next.admission == AgentConnection.Admission.REJECTED) {
+                if (next.admission == SnmpAgentConnection.Admission.REJECTED) {
                     rejected += next
                 } else {
                     inFlight++
@@ -139,7 +139,7 @@ class AgentRequestScheduler(
         val sequence: Long,
     ) {
         val response = CompletableFuture<PDU?>()
-        var admission = AgentConnection.Admission.REJECTED
+        var admission = SnmpAgentConnection.Admission.REJECTED
 
         val mayAttemptReconnect: Boolean
             get() = priority == RequestPriority.INTERACTIVE && !mayGoUnanswered

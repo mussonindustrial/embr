@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.testing
 
-import com.mussonindustrial.embr.snmp.agents.session.AgentSession
+import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSession
 import java.time.Duration
 import java.util.TreeMap
 import java.util.concurrent.CompletableFuture
@@ -18,7 +18,7 @@ import org.snmp4j.smi.OctetString
 import org.snmp4j.smi.UdpAddress
 import org.snmp4j.smi.Variable
 
-class FakeAgent(snmpVersion: Int = SnmpConstants.version2c) : AgentSession {
+class FakeAgent(snmpVersion: Int = SnmpConstants.version2c) : SnmpAgentSession {
 
     val mib = TreeMap<OID, Variable>()
     val writable = mutableSetOf<OID>()

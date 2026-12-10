@@ -1,8 +1,8 @@
 package com.mussonindustrial.embr.snmp.agents.live
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
 import com.mussonindustrial.embr.snmp.agents.channel.PduSizeDiscovery
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
 import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
@@ -11,8 +11,8 @@ import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.requests.set.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.walk.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.requests.walk.WalkRequest
-import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
 import com.mussonindustrial.embr.snmp.model.Snmp4jOid
 import com.mussonindustrial.embr.snmp.model.toOid
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
@@ -36,12 +36,12 @@ class LiveAgentTest :
             val address = LiveAgentSession.configuredAddress
             val executor = Executors.newScheduledThreadPool(2)
 
-            fun channel(): AgentChannel {
+            fun channel(): SnmpAgentChannel {
                 val session = LiveAgentSession(address!!)
                 val logger = LoggerEx.newBuilder().build("live-agent")
-                return AgentChannel(
+                return SnmpAgentChannel(
                     session,
-                    AgentRequestScheduler(session, executor, Clock.systemUTC(), logger),
+                    SnmpAgentRequestScheduler(session, executor, Clock.systemUTC(), logger),
                     SnmpAgentProfile(session.readTarget.maxSizeRequestPDU),
                     BoundedObjectModel(),
                     logger,

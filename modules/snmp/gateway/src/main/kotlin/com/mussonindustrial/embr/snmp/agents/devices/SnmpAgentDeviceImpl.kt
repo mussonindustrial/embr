@@ -2,8 +2,8 @@ package com.mussonindustrial.embr.snmp.agents.devices
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
 import com.mussonindustrial.embr.snmp.SnmpGatewayContext
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
 import com.mussonindustrial.embr.snmp.agents.channel.PduSizeDiscovery
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.configuration.SnmpAgentConfig
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
@@ -19,10 +19,10 @@ import com.mussonindustrial.embr.snmp.agents.requests.set.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.walk.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.requests.walk.TableReader
 import com.mussonindustrial.embr.snmp.agents.requests.walk.WalkRequest
-import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
 import com.mussonindustrial.embr.snmp.agents.scheduling.ReconnectListener
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
-import com.mussonindustrial.embr.snmp.agents.session.Snmp4jAgentSession
+import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
+import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSessionImpl
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.model.toSnmp4j
@@ -51,9 +51,9 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
 
     override val model = BoundedObjectModel()
     override val profile by lazy { SnmpAgentProfile(context.readTarget.maxSizeRequestPDU) }
-    private val session = Snmp4jAgentSession(context)
+    private val session = SnmpAgentSessionImpl(context)
     private val channel by lazy {
-        AgentChannel(session, createScheduler(), profile, model, logger)
+        SnmpAgentChannel(session, createScheduler(), profile, model, logger)
     }
     private val reader by lazy { SnmpReader(channel) }
     private val writer by lazy { SnmpWriter(channel, reader) }
@@ -61,7 +61,7 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     private val walker by lazy { SubtreeWalker(channel) }
     private val tableReader by lazy { TableReader(walker) }
     override val discovery by lazy { OidDiscovery(channel, reader, Clock.systemUTC()) }
-    override val scheduler: AgentRequestScheduler
+    override val scheduler: SnmpAgentRequestScheduler
         get() = channel.scheduler
 
     val healthcheck = SnmpAgentHealthcheck(this)
@@ -115,7 +115,12 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     }
 
     private fun createScheduler() =
-        AgentRequestScheduler(session, server.scheduledExecutorService, Clock.systemUTC(), logger)
+        SnmpAgentRequestScheduler(
+                session,
+                server.scheduledExecutorService,
+                Clock.systemUTC(),
+                logger,
+            )
             .apply { connection.addReconnectListener(PrepareAgentOnReconnect()) }
 
     private inner class PrepareAgentOnReconnect : ReconnectListener {

@@ -6,9 +6,9 @@ import org.snmp4j.PDU
 import org.snmp4j.Target
 import org.snmp4j.smi.Address
 
-class Snmp4jAgentSession(private val context: SnmpAgentContext<*>) : AgentSession {
+class SnmpAgentSessionImpl(private val context: SnmpAgentContext<*>) : SnmpAgentSession {
 
-    private val logger = context.logger.createSubLogger(Snmp4jAgentSession::class.java)
+    private val logger = context.logger.createSubLogger(SnmpAgentSessionImpl::class.java)
 
     override val readTarget: Target<Address>
         get() = context.readTarget

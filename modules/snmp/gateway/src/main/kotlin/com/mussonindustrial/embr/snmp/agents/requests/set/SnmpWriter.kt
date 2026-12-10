@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests.set
 
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.requests.BatchedRequest
 import com.mussonindustrial.embr.snmp.agents.requests.BindingSize
 import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
@@ -21,7 +21,7 @@ import org.snmp4j.Target
 import org.snmp4j.smi.Address
 import org.snmp4j.smi.VariableBinding
 
-class SnmpWriter(channel: AgentChannel, reader: SnmpReader) :
+class SnmpWriter(channel: SnmpAgentChannel, reader: SnmpReader) :
     BatchedRequest<VariableBinding, StatusCode, Target<Address>>(channel) {
 
     private val logger = channel.logger.createSubLogger(SnmpWriter::class.java)

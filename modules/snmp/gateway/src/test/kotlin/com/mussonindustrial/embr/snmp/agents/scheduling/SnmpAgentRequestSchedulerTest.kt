@@ -18,13 +18,13 @@ import org.snmp4j.smi.Integer32
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class AgentRequestSchedulerTest :
+class SnmpAgentRequestSchedulerTest :
     DescribeSpec(
         {
             val executor = Executors.newScheduledThreadPool(2)
 
             fun scheduler(agent: FakeAgent, limits: SchedulerLimits = SchedulerLimits()) =
-                AgentRequestScheduler(agent, executor, Clock.systemUTC(), TEST_LOGGER, limits)
+                SnmpAgentRequestScheduler(agent, executor, Clock.systemUTC(), TEST_LOGGER, limits)
 
             fun getRequest(oid: String) =
                 PDU().apply {
@@ -39,7 +39,7 @@ class AgentRequestSchedulerTest :
             fun List<CompletableFuture<PDU?>>.awaitAll() =
                 CompletableFuture.allOf(*toTypedArray()).get(10, TimeUnit.SECONDS)
 
-            describe("AgentRequestScheduler") {
+            describe("SnmpAgentRequestScheduler") {
                 it("never exceeds the in-flight limit") {
                     val agent = FakeAgent().withValues("1.3.6.1.1.0")
                     agent.responseDelay = Duration.ofMillis(20)
@@ -110,7 +110,7 @@ class AgentRequestSchedulerTest :
                     agent.isReachable = false
                     val scheduler = scheduler(agent)
 
-                    List(AgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT) {
+                    List(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT) {
                             scheduler.send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
@@ -128,8 +128,8 @@ class AgentRequestSchedulerTest :
                             .get(1, TimeUnit.SECONDS)
 
                     rejected shouldBe null
-                    scheduler.connection.state shouldBe AgentConnection.State.RECONNECT_WAIT
-                    agent.requests.size shouldBe AgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT
+                    scheduler.connection.state shouldBe SnmpAgentConnection.State.RECONNECT_WAIT
+                    agent.requests.size shouldBe SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT
                 }
 
                 it("frees the in-flight slot when the transport fails to send") {

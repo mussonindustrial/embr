@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests.get
 
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.objects.SnmpResult
 import com.mussonindustrial.embr.snmp.agents.requests.BatchedRequest
 import com.mussonindustrial.embr.snmp.agents.requests.BindingSize
@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
 import org.snmp4j.smi.VariableBinding
 
-class SnmpReader(channel: AgentChannel) :
+class SnmpReader(channel: SnmpAgentChannel) :
     BatchedRequest<Oid, SnmpResult, RequestPriority>(channel) {
 
     private val logger = channel.logger.createSubLogger(SnmpReader::class.java)

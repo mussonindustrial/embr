@@ -5,7 +5,7 @@ import org.eclipse.milo.opcua.stack.core.NodeIds
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint
 
-enum class AgentDiagnostic(
+enum class SnmpAgentDiagnostic(
     val nodeName: String,
     val dataType: NodeId,
     val read: (SnmpAgentDevice) -> Any?,

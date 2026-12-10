@@ -13,7 +13,7 @@ import com.mussonindustrial.embr.snmp.agents.configuration.SnmpV3AuthenticationC
 import com.mussonindustrial.embr.snmp.agents.configuration.SnmpV3PrivacyConfig
 import com.mussonindustrial.embr.snmp.agents.configuration.records.SnmpAgentV3DeviceRecord
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
-import com.mussonindustrial.embr.snmp.agents.context.UserAgentContext
+import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentUserContext
 import java.util.*
 
 object SnmpAgentV3ExtensionPoint :
@@ -49,7 +49,7 @@ object SnmpAgentV3ExtensionPoint :
         context: DeviceContext,
         deviceConfig: DeviceProfileConfig,
         snmpConfig: Config,
-    ): SnmpAgentContext<Config> = UserAgentContext(context, deviceConfig, snmpConfig)
+    ): SnmpAgentContext<Config> = SnmpAgentUserContext(context, deviceConfig, snmpConfig)
 
     class Config(
         override val connectivity: SnmpConnectivityConfig,

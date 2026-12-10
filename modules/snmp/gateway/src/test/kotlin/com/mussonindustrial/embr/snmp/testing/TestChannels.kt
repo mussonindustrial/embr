@@ -1,12 +1,12 @@
 package com.mussonindustrial.embr.snmp.testing
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
+import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
 import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
 import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
-import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
 import com.mussonindustrial.embr.snmp.agents.scheduling.SchedulerLimits
+import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.Executors
@@ -23,10 +23,10 @@ fun FakeAgent.channel(
     model: ObjectModel = BoundedObjectModel(),
     profile: SnmpAgentProfile = SnmpAgentProfile(readTarget.maxSizeRequestPDU),
     limits: SchedulerLimits = FAST_SCHEDULER_LIMITS,
-): AgentChannel =
-    AgentChannel(
+): SnmpAgentChannel =
+    SnmpAgentChannel(
         this,
-        AgentRequestScheduler(this, testExecutor, Clock.systemUTC(), TEST_LOGGER, limits),
+        SnmpAgentRequestScheduler(this, testExecutor, Clock.systemUTC(), TEST_LOGGER, limits),
         profile,
         model,
         TEST_LOGGER,

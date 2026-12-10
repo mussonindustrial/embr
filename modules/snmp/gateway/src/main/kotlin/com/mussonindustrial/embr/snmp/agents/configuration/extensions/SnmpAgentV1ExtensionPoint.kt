@@ -14,7 +14,7 @@ import java.util.*
 import org.snmp4j.mp.SnmpConstants
 
 object SnmpAgentV1ExtensionPoint :
-    CommunityAgentExtensionPoint<SnmpAgentV1ExtensionPoint.Config>(
+    SnmpAgentCommunityExtensionPoint<SnmpAgentV1ExtensionPoint.Config>(
         "embr-snmp-agent-v1",
         "Snmp.device.SnmpAgentV1.DisplayName",
         "Snmp.device.SnmpAgentV1.Description",

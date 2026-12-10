@@ -12,7 +12,7 @@ import org.snmp4j.Target
 import org.snmp4j.smi.Address
 import org.snmp4j.smi.OctetString
 
-class UserAgentContext(
+class SnmpAgentUserContext(
     deviceContext: DeviceContext,
     deviceConfig: DeviceProfileConfig,
     snmpConfig: SnmpAgentV3ExtensionPoint.Config,
