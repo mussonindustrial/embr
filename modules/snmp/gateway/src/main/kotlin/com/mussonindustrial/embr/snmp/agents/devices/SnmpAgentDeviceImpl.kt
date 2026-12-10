@@ -4,11 +4,12 @@ import com.inductiveautomation.ignition.common.util.LoggerEx
 import com.mussonindustrial.embr.snmp.SnmpGatewayContext
 import com.mussonindustrial.embr.snmp.agents.configuration.SnmpAgentConfig
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
+import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
 import com.mussonindustrial.embr.snmp.agents.opc.DeviceAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.DiagnosticAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.MethodAddressSpace
-import com.mussonindustrial.embr.snmp.agents.opc.ObjectModelAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.OidAddressSpace
+import com.mussonindustrial.embr.snmp.agents.opc.OidTreeRootAddressSpace
 import com.mussonindustrial.embr.snmp.agents.requests.AgentChannel
 import com.mussonindustrial.embr.snmp.agents.requests.PduSizeDiscovery
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
@@ -23,13 +24,12 @@ import com.mussonindustrial.embr.snmp.agents.session.Snmp4jAgentSession
 import com.mussonindustrial.embr.snmp.model.BoundedObjectModel
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.model.Snmp4jOid
 import com.mussonindustrial.embr.snmp.model.toOidResult
 import com.mussonindustrial.embr.snmp.model.toSnmp4j
 import java.time.Clock
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
-import org.eclipse.milo.opcua.sdk.server.Lifecycle
 import org.eclipse.milo.opcua.sdk.server.LifecycleManager
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
@@ -55,13 +55,16 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     private val pduSizeDiscovery by lazy { PduSizeDiscovery(channel) }
     private val walker by lazy { SubtreeWalker(channel) }
     private val tableReader by lazy { TableReader(walker) }
+    override val discovery by lazy { OidDiscovery(channel, reader, Clock.systemUTC()) }
+    override val scheduler: AgentRequestScheduler
+        get() = channel.scheduler
 
-    val healthcheck = Healthcheck()
+    val healthcheck = SnmpAgentHealthcheck(this)
 
     val deviceAddressSpace = DeviceAddressSpace(context.deviceContext, this)
     val diagnosticAddressSpace = DiagnosticAddressSpace(this, this)
     val oidAddressSpace = OidAddressSpace(this, this)
-    val objectModelAddressSpace = ObjectModelAddressSpace(this, this)
+    val oidTreeRootAddressSpace = OidTreeRootAddressSpace(this, this)
     val methodAddressSpace = MethodAddressSpace(this, this)
 
     init {
@@ -70,19 +73,42 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
         lifecycleManager.addLifecycle(deviceAddressSpace)
         lifecycleManager.addLifecycle(diagnosticAddressSpace)
         lifecycleManager.addLifecycle(methodAddressSpace)
-        lifecycleManager.addLifecycle(objectModelAddressSpace)
+        lifecycleManager.addLifecycle(oidTreeRootAddressSpace)
         lifecycleManager.addLifecycle(oidAddressSpace)
         lifecycleManager.addLifecycle(healthcheck)
         lifecycleManager.addStartupTask {
             context.deviceContext.gatewayContext.executionManager.executeOnce {
-                pduSizeDiscovery.discoverIfNeeded().join()
                 onDataItemsCreated(
                     context.deviceContext.subscriptionModel.getDataItems(
                         context.deviceContext.name,
                     ),
                 )
             }
+            prepareAgent()
         }
+        lifecycleManager.addStartupTask { scheduleIdleSubtreeEviction() }
+        lifecycleManager.addShutdownTask { idleSubtreeEviction?.cancel(false) }
+    }
+
+    private var idleSubtreeEviction: ScheduledFuture<*>? = null
+
+    private fun scheduleIdleSubtreeEviction() {
+        idleSubtreeEviction =
+            server.scheduledExecutorService.scheduleAtFixedRate(
+                { discovery.forgetIdleSubtrees() },
+                1,
+                1,
+                TimeUnit.MINUTES,
+            )
+    }
+
+    private fun prepareAgent() {
+        pduSizeDiscovery
+            .discoverIfNeeded()
+            .thenCompose { discovery.warmUp() }
+            .whenComplete { _, error ->
+                error?.let { logger.warn("Preparing the agent for browsing failed.", it) }
+            }
     }
 
     private fun createScheduler() =
@@ -138,67 +164,9 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
         return rows.map { row -> row.map { model.observe(it) } }
     }
 
-    inner class Healthcheck : Lifecycle {
-
-        private val taskOwner = "healthcheck"
-        private val taskName = context.deviceContext.name
-
-        override fun startup() {
-            if (!canDoHealthCheck()) {
-                logger.debug("Health check disabled, skipping scheduling...")
-                status = SnmpAgentDevice.Status.UNKNOWN
-                return
-            }
-
-            logger.debug("Starting health check...")
-            SnmpGatewayContext.instance.snmpExecutionManager.registerAtFixedRateWithInitialDelay(
-                taskOwner,
-                taskName,
-                this::doHealthcheck,
-                context.snmpConfig.healthcheck.frequency ?: 10000,
-                TimeUnit.MILLISECONDS,
-                1000,
-            )
-        }
-
-        override fun shutdown() {
-            SnmpGatewayContext.instance.snmpExecutionManager.unRegister(taskOwner, taskName)
-        }
-
-        fun canDoHealthCheck(): Boolean {
-            context.snmpConfig.healthcheck.frequency.let {
-                if (it == null || it <= 0) {
-                    return false
-                }
-            }
-
-            context.snmpConfig.healthcheck.oid.let {
-                if (it == null || it.isEmpty()) {
-                    return false
-                }
-            }
-
-            return true
-        }
-
-        private fun doHealthcheck() {
-            logger.trace("Starting health check.")
-            if (!canDoHealthCheck()) {
-                status = SnmpAgentDevice.Status.UNKNOWN
-                return
-            }
-
-            val response = read(listOf(Snmp4jOid(context.snmpConfig.healthcheck.oid!!))).first()
-            val isGood = response.value.statusCode.isGood
-            logger.trace("Health check result: $isGood")
-
-            status =
-                if (isGood) {
-                    pduSizeDiscovery.discoverIfNeeded()
-                    SnmpAgentDevice.Status.CONNECTED
-                } else {
-                    SnmpAgentDevice.Status.DISCONNECTED
-                }
-        }
+    fun recordHealth(newStatus: SnmpAgentDevice.Status) {
+        val wasConnected = status == SnmpAgentDevice.Status.CONNECTED
+        status = newStatus
+        if (newStatus == SnmpAgentDevice.Status.CONNECTED && !wasConnected) prepareAgent()
     }
 }

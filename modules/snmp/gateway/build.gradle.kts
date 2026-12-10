@@ -21,4 +21,5 @@ dependencies {
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     environment("EMBR_SNMP_TEST_AGENT", System.getenv("EMBR_SNMP_TEST_AGENT") ?: "")
+    environment("EMBR_SNMP_TEST_AGENT_WRITES", System.getenv("EMBR_SNMP_TEST_AGENT_WRITES") ?: "")
 }

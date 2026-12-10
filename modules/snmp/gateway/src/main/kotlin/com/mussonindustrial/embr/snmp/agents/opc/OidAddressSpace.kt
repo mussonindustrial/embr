@@ -1,32 +1,23 @@
 package com.mussonindustrial.embr.snmp.agents.opc
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
-import com.mussonindustrial.embr.snmp.agents.opc.nodes.DescriptorSuffixNode
-import com.mussonindustrial.embr.snmp.model.ExtendedOid
-import com.mussonindustrial.embr.snmp.model.ObjectDescriptor
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.model.Snmp4jExtendedOid
 import com.mussonindustrial.embr.snmp.model.asExtendedOid
 import com.mussonindustrial.embr.snmp.model.isOid
+import com.mussonindustrial.embr.snmp.model.toSnmp4j
 import com.mussonindustrial.embr.snmp.opc.DeviceContextManagedAddressSpaceFragment
-import com.mussonindustrial.embr.snmp.opc.hasProperty
-import com.mussonindustrial.embr.snmp.opc.hasTypeDefinition
-import com.mussonindustrial.embr.snmp.opc.organizedBy
-import com.mussonindustrial.embr.snmp.opc.propertyOf
 import kotlin.jvm.optionals.getOrNull
-import org.eclipse.milo.opcua.sdk.core.AccessLevel
-import org.eclipse.milo.opcua.sdk.core.Reference
-import org.eclipse.milo.opcua.sdk.core.ValueRank
 import org.eclipse.milo.opcua.sdk.server.AddressSpace
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceFilter
 import org.eclipse.milo.opcua.sdk.server.SimpleAddressSpaceFilter
 import org.eclipse.milo.opcua.sdk.server.items.DataItem
-import org.eclipse.milo.opcua.stack.core.*
-import org.eclipse.milo.opcua.stack.core.types.builtin.*
-import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger
-import org.eclipse.milo.opcua.stack.core.types.enumerated.NodeClass
+import org.eclipse.milo.opcua.stack.core.AttributeId
+import org.eclipse.milo.opcua.stack.core.StatusCodes
+import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
+import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
+import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn
 import org.eclipse.milo.opcua.stack.core.types.structured.ReadValueId
 import org.eclipse.milo.opcua.stack.core.types.structured.ViewDescription
@@ -36,6 +27,8 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     DeviceContextManagedAddressSpaceFragment(device.context.deviceContext, composite) {
 
     private val filter = SimpleAddressSpaceFilter.create { it.getPath().isOid() }
+    private val attributes = OidNodeAttributes(device, deviceContext)
+    private val references by lazy { OidNodeReferences(device, deviceContext) }
 
     override fun read(
         context: AddressSpace.ReadContext,
@@ -45,139 +38,33 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     ): List<DataValue> {
         val requests = readValueIds.map { ReadRequest(it) }
 
-        val directReads = requests.filter { !it.oid.hasSuffix }
-        val valueReads = directReads.filter {
-            AttributeId.from(it.readValueId.attributeId).get() == AttributeId.Value
-        }
-        readValueAttributes(valueReads).zip(valueReads).forEach { (value, result) ->
-            result.value = value
+        val agentValueReads = requests.filter { it.isAgentValueRead() }
+        device.read(agentValueReads.map { it.oid }).zip(agentValueReads).forEach { (result, request)
+            ->
+            request.value = result.value
         }
 
-        val nonValueReads = directReads.filter {
-            AttributeId.from(it.readValueId.attributeId).get() != AttributeId.Value
-        }
-        readNonValueAttributes(nonValueReads).zip(nonValueReads).forEach { (value, result) ->
-            result.value = value
-        }
+        requests
+            .filter { it.value == null }
+            .forEach { it.value = attributes.read(it.readValueId.nodeId, it.oid, it.attributeId) }
 
-        val suffixReads = requests.filter { it.oid.hasSuffix }
-        readSuffixAttributes(suffixReads).zip(suffixReads).forEach { (value, result) ->
-            result.value = value
-        }
-
-        return requests.map { it.value ?: DataValue(Variant.of(null)) }
-    }
-
-    fun readValueAttributes(requests: List<ReadRequest>): List<DataValue> {
-        return device.read(requests.map { it.oid }).map { it.value }
-    }
-
-    fun readNonValueAttributes(requests: List<ReadRequest>): List<DataValue> {
-        return requests.map { request ->
-            val nodeId = request.readValueId.nodeId
-            val attributeId = AttributeId.from(request.readValueId.attributeId).getOrNull()
-            val descriptor = device.model.describe(request.oid)
-
-            attributeId
-                .runCatching { resolveAttributeValue(attributeId, nodeId, request.oid, descriptor) }
-                .fold(
-                    onSuccess = { DataValue(Variant(it)) },
-                    onFailure = { DataValue((it as UaException).statusCode) },
-                )
-        }
-    }
-
-    @Throws(UaException::class)
-    fun resolveAttributeValue(
-        attributeId: AttributeId?,
-        nodeId: NodeId,
-        oid: Oid,
-        descriptor: ObjectDescriptor?,
-    ): Any? {
-        return when (attributeId) {
-            AttributeId.NodeId -> nodeId
-            AttributeId.NodeClass -> NodeClass.Variable
-
-            AttributeId.BrowseName -> qualifiedName(oid.numeric)
-            AttributeId.DisplayName -> LocalizedText.english(oid.numeric)
-            AttributeId.Description -> LocalizedText.english("")
-
-            AttributeId.WriteMask,
-            AttributeId.UserWriteMask -> UInteger.valueOf(0)
-
-            AttributeId.EventNotifier -> null
-
-            AttributeId.DataType -> descriptor?.dataType?.nodeId ?: OpcUaDataType.String.nodeId
-            AttributeId.ValueRank -> ValueRank.Scalar.value
-            AttributeId.ArrayDimensions -> null
-
-            AttributeId.AccessLevel,
-            AttributeId.UserAccessLevel -> AccessLevel.toValue(AccessLevel.READ_WRITE)
-
-            AttributeId.Historizing -> false
-
-            AttributeId.Value ->
-                throw UaException(StatusCodes.Bad_InternalError, "attributeId: $attributeId")
-
-            else ->
-                throw UaException(StatusCodes.Bad_AttributeIdInvalid, "attributeId: $attributeId")
-        }
-    }
-
-    fun readSuffixAttributes(requests: List<ReadRequest>): List<DataValue> {
-        return requests.map { request ->
-            val nodeId = request.readValueId.nodeId
-            val attributeId = AttributeId.from(request.readValueId.attributeId).getOrNull()
-            val descriptor = device.model.describe(request.oid)
-
-            attributeId
-                .runCatching {
-                    resolveSuffixAttribute(attributeId, nodeId, descriptor, request.oid.suffix!!)
-                }
-                .fold(
-                    onSuccess = { DataValue(Variant(it)) },
-                    onFailure = { DataValue((it as UaException).statusCode) },
-                )
-        }
-    }
-
-    fun resolveSuffixAttribute(
-        attributeId: AttributeId?,
-        nodeId: NodeId,
-        descriptor: ObjectDescriptor?,
-        suffix: String,
-    ): Any? {
-        val suffixNode =
-            DescriptorSuffixNode.from(suffix) ?: throw UaException(StatusCodes.Bad_NodeIdUnknown)
-        val context = DescriptorSuffixNode.Context(nodeId, device, descriptor)
-        return suffixNode.readAttribute(context, attributeId)
+        return requests.map { it.value!! }
     }
 
     override fun write(
         context: AddressSpace.WriteContext,
         writeValues: List<WriteValue>,
     ): List<StatusCode?> {
-        val results = writeValues.map { WriteRequest(it) }
+        val requests = writeValues.map { WriteRequest(it) }
+        requests.forEach { it.value = it.rejection() }
 
-        results.forEach {
-            if (it.writeValue.attributeId == null) {
-                it.value = StatusCode(StatusCodes.Bad_AttributeIdInvalid)
-            }
-            if (it.writeValue.indexRange != null && it.writeValue.indexRange.isNotEmpty()) {
-                it.value = StatusCode(StatusCodes.Bad_NotImplemented)
-            }
-            if (AttributeId.from(it.writeValue.attributeId).getOrNull() != AttributeId.Value) {
-                it.value = StatusCode(StatusCodes.Bad_NotImplemented)
-            }
-        }
-
-        val valueWrites = results.filter { it.value == null }
+        val valueWrites = requests.filter { it.value == null }
         device
             .write(valueWrites.map { it.oid to it.writeValue.value.value.value })
             .zip(valueWrites)
-            .forEach { (value, result) -> result.value = value.value }
+            .forEach { (result, request) -> request.value = result.value }
 
-        return results.map { it.value }
+        return requests.map { it.value }
     }
 
     override fun browse(
@@ -185,35 +72,16 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
         view: ViewDescription,
         nodeIds: List<NodeId>,
     ): List<AddressSpace.ReferenceResult> {
-        return nodeIds.map { nodeId ->
-            val references = mutableListOf<Reference>()
-            val oidPath = nodeId.getPath().asExtendedOid()
-            references +=
-                if (oidPath.suffix == null) {
-                    browseDirect(oidPath, nodeId)
-                } else {
-                    browseSuffix(oidPath, nodeId)
-                }
-            AddressSpace.ReferenceResult.of(references)
+        val oids = nodeIds.map { it.getPath().asExtendedOid() }
+        if (!context.isClientBrowse()) {
+            return nodeIds.zip(oids).map { (nodeId, oid) ->
+                AddressSpace.ReferenceResult.of(references.typeDefinition(nodeId, oid))
+            }
         }
-    }
-
-    fun browseDirect(oid: ExtendedOid, nodeId: NodeId): List<Reference> {
-        val references = mutableListOf<Reference>()
-        references += nodeId.organizedBy(nodeId("Objects/Numeric").expanded())
-
-        DescriptorSuffixNode.ALL.forEach { suffix ->
-            val extendedOid = Snmp4jExtendedOid(oid.numeric, suffix.name)
-            references += nodeId.hasProperty(nodeId(extendedOid.toIdentifier()).expanded())
+        device.discovery.prepareToBrowse(oids.filter { !it.hasSuffix }.map { it.toSnmp4j() })
+        return nodeIds.zip(oids).map { (nodeId, oid) ->
+            AddressSpace.ReferenceResult.of(references.browse(nodeId, oid))
         }
-        return references
-    }
-
-    fun browseSuffix(oid: ExtendedOid, nodeId: NodeId): List<Reference> {
-        val references = mutableListOf<Reference>()
-        references += nodeId.hasTypeDefinition(NodeIds.PropertyType.expanded())
-        references += nodeId.propertyOf(nodeId(oid.numeric).expanded())
-        return references
     }
 
     override fun onDataItemsCreated(items: List<DataItem>) {
@@ -226,6 +94,8 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
         super.onDataItemsDeleted(items)
     }
 
+    override fun getFilter(): AddressSpaceFilter = filter
+
     private fun List<DataItem>.subscribedOids(): List<Oid> = map {
         it.readValueId.nodeId.getPath()
     }
@@ -233,21 +103,30 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
         .map { it.asExtendedOid() }
         .filter { !it.hasSuffix }
 
-    override fun getFilter(): AddressSpaceFilter {
-        return filter
-    }
+    private fun NodeId.getPath(): String = device.stripDeviceName(this)
 
-    fun NodeId.getPath(): String {
-        return device.stripDeviceName(this)
-    }
+    private fun AddressSpace.BrowseContext.isClientBrowse(): Boolean = session.isPresent
 
-    inner class ReadRequest(val readValueId: ReadValueId) : OidValue<DataValue?> {
+    private inner class ReadRequest(val readValueId: ReadValueId) : OidValue<DataValue?> {
         override val oid = readValueId.nodeId.getPath().asExtendedOid()
         override var value: DataValue? = null
+        val attributeId: AttributeId? = AttributeId.from(readValueId.attributeId).getOrNull()
+
+        fun isAgentValueRead(): Boolean =
+            attributeId == AttributeId.Value && !oid.hasSuffix && !attributes.isFolder(oid)
     }
 
-    inner class WriteRequest(val writeValue: WriteValue) : OidValue<StatusCode?> {
+    private inner class WriteRequest(val writeValue: WriteValue) : OidValue<StatusCode?> {
         override val oid = writeValue.nodeId.getPath().asExtendedOid()
         override var value: StatusCode? = null
+
+        fun rejection(): StatusCode? =
+            when {
+                AttributeId.from(writeValue.attributeId).getOrNull() != AttributeId.Value ->
+                    StatusCode(StatusCodes.Bad_NotImplemented)
+                !writeValue.indexRange.isNullOrEmpty() -> StatusCode(StatusCodes.Bad_NotImplemented)
+                oid.hasSuffix || attributes.isFolder(oid) -> StatusCode(StatusCodes.Bad_NotWritable)
+                else -> null
+            }
     }
 }

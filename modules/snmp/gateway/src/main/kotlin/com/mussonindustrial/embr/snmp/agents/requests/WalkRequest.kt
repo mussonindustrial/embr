@@ -11,10 +11,7 @@ data class WalkRequest(
     val leafLimit: Int = Int.MAX_VALUE,
 )
 
-data class WalkResult(val leaves: List<VariableBinding>, val end: WalkEnd) {
-    val isSubtreeExhausted: Boolean
-        get() = end == WalkEnd.SubtreeExhausted
-}
+data class WalkResult(val leaves: List<VariableBinding>, val end: WalkEnd)
 
 enum class WalkEnd {
     SubtreeExhausted,

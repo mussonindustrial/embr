@@ -2,6 +2,8 @@ package com.mussonindustrial.embr.snmp.agents.devices
 
 import com.inductiveautomation.ignition.gateway.opcua.server.api.Device
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
+import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
+import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
 import com.mussonindustrial.embr.snmp.model.ObjectModel
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
@@ -16,6 +18,8 @@ interface SnmpAgentDevice : AddressSpaceFragment, Device {
     val status: Status
     val model: ObjectModel
     val profile: SnmpAgentProfile
+    val discovery: OidDiscovery
+    val scheduler: AgentRequestScheduler
 
     fun read(reads: List<Oid>): List<OidValue<DataValue>>
 

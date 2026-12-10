@@ -112,6 +112,30 @@ class DiagnosticAddressSpace(val device: SnmpAgentDevice, composite: AddressSpac
             NodeIds.UInt32,
             AttributeFilters.getValue { DataValue(Variant(device.model.size)) },
         )
+        addDiagnosticNode(
+            folder.nodeId,
+            "QueuedRequests",
+            NodeIds.Int32,
+            AttributeFilters.getValue { DataValue(Variant(device.scheduler.queuedCount)) },
+        )
+        addDiagnosticNode(
+            folder.nodeId,
+            "CircuitBreakerOpen",
+            NodeIds.Boolean,
+            AttributeFilters.getValue { DataValue(Variant(device.scheduler.breaker.isOpen)) },
+        )
+        addDiagnosticNode(
+            folder.nodeId,
+            "DiscoveredOids",
+            NodeIds.Int32,
+            AttributeFilters.getValue { DataValue(Variant(device.discovery.tree.size)) },
+        )
+        addDiagnosticNode(
+            folder.nodeId,
+            "FailedDiscoveries",
+            NodeIds.Int64,
+            AttributeFilters.getValue { DataValue(Variant(device.discovery.failedLoadCount)) },
+        )
     }
 
     fun addDiagnosticNode(

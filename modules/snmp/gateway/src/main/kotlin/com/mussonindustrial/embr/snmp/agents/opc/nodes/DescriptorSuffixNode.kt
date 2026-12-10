@@ -72,8 +72,7 @@ sealed class DescriptorSuffixNode(val name: String) {
     }
 
     companion object {
-        val ALL = listOf(DataType)
-        private val byName = ALL.associateBy { it.name }
+        private val byName by lazy { listOf(DataType).associateBy { it.name } }
 
         fun from(name: String): DescriptorSuffixNode? = byName[name]
     }

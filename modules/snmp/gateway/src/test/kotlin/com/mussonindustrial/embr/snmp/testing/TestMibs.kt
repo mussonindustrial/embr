@@ -26,3 +26,11 @@ fun FakeAgent.withInterfaceTable(rows: Int) = apply {
         mib[OID("$IF_OPER_STATUS.$index")] = Integer32(1)
     }
 }
+
+const val VENDOR = "1.3.6.1.4.1.248"
+
+fun FakeAgent.withVendorSubtree() = apply {
+    mib[OID("$VENDOR.11.2.1.0")] = OctetString("firmware 9.0")
+    mib[OID("$VENDOR.11.2.2.0")] = Integer32(1)
+    mib[OID("$VENDOR.14.1.1.0")] = OctetString("ring manager")
+}
