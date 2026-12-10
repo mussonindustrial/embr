@@ -5,29 +5,43 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 
-class SnmpAgentConnection(private val clock: Clock) {
+class SnmpAgentConnection(
+    private val clock: Clock,
+    private val initialReconnectWait: Duration,
+    private val maximumReconnectWait: Duration,
+) {
 
     private var consecutiveUnansweredRequests = 0
     private var waitUntil: Instant? = null
     private var isReconnecting = false
     private var hasAnswered = false
-    private var reconnectWait = INITIAL_RECONNECT_WAIT
+    private var reconnectWait = initialReconnectWait
     private val reconnectListeners = CopyOnWriteArrayList<ReconnectListener>()
 
     val state: State
         @Synchronized get() = currentState()
 
+    val isAdmittingRequests: Boolean
+        @Synchronized get() = waitUntil == null
+
     fun addReconnectListener(listener: ReconnectListener) {
         reconnectListeners += listener
     }
 
-    fun admit(mayReconnect: Boolean): Admission = transition {
-        val until = waitUntil ?: return@transition Admission.ADMITTED
-        if (!mayReconnect || isReconnecting || clock.instant().isBefore(until)) {
-            return@transition Admission.REJECTED
+    @Synchronized
+    fun timeUntilReconnect(): Duration? {
+        val until = waitUntil ?: return null
+        if (isReconnecting) return null
+        return maxOf(Duration.ZERO, Duration.between(clock.instant(), until))
+    }
+
+    fun beginReconnect(): Boolean = transition {
+        val until = waitUntil
+        if (until == null || isReconnecting || clock.instant().isBefore(until)) {
+            return@transition false
         }
         isReconnecting = true
-        Admission.RECONNECT_ATTEMPT
+        true
     }
 
     fun recordResponse() = transition {
@@ -35,20 +49,20 @@ class SnmpAgentConnection(private val clock: Clock) {
         consecutiveUnansweredRequests = 0
         waitUntil = null
         isReconnecting = false
-        reconnectWait = INITIAL_RECONNECT_WAIT
+        reconnectWait = initialReconnectWait
     }
 
-    fun recordNoResponse(admission: Admission) = transition {
-        if (admission == Admission.RECONNECT_ATTEMPT) {
-            isReconnecting = false
-            reconnectWait = minOf(reconnectWait.multipliedBy(2), MAXIMUM_RECONNECT_WAIT)
-            startReconnectWait()
-            return@transition
-        }
+    fun recordNoResponse() = transition {
         consecutiveUnansweredRequests++
         if (waitUntil == null && consecutiveUnansweredRequests >= UNANSWERED_REQUESTS_BEFORE_WAIT) {
             startReconnectWait()
         }
+    }
+
+    fun recordReconnectFailed() = transition {
+        isReconnecting = false
+        reconnectWait = minOf(reconnectWait.multipliedBy(2), maximumReconnectWait)
+        startReconnectWait()
     }
 
     private fun <T> transition(change: () -> T): T {
@@ -88,19 +102,11 @@ class SnmpAgentConnection(private val clock: Clock) {
             get() = this == RECONNECT_WAIT || this == RECONNECTING
     }
 
-    enum class Admission {
-        ADMITTED,
-        RECONNECT_ATTEMPT,
-        REJECTED,
+    interface ReconnectListener {
+        fun onReconnected()
     }
 
     companion object {
         const val UNANSWERED_REQUESTS_BEFORE_WAIT = 3
-        val INITIAL_RECONNECT_WAIT: Duration = Duration.ofSeconds(5)
-        val MAXIMUM_RECONNECT_WAIT: Duration = Duration.ofSeconds(60)
-    }
-
-    interface ReconnectListener {
-        fun onReconnected()
     }
 }

@@ -18,6 +18,8 @@ abstract class BatchedRequest<T, R, O>(protected val client: SnmpAgentClient) {
 
     protected open fun mayRetryWithout(errorStatus: Int): Boolean = true
 
+    protected open fun mayRetryUnanswered(items: List<T>): Boolean = false
+
     protected open fun onTooBig(items: List<T>) {}
 
     protected open fun onRejected(item: T, response: PDU) {}
@@ -26,6 +28,7 @@ abstract class BatchedRequest<T, R, O>(protected val client: SnmpAgentClient) {
         if (items.isEmpty()) return completed(emptyList())
         return send(items, options).thenCompose { response ->
             when {
+                response == null && mayRetryUnanswered(items) -> executeInHalves(items, options)
                 response == null -> completed(failed(items, null))
                 response.errorStatus == PDU.noError -> completed(answered(items, response))
                 response.errorStatus == PDU.tooBig -> executeAfterTooBig(items, options)
@@ -41,7 +44,13 @@ abstract class BatchedRequest<T, R, O>(protected val client: SnmpAgentClient) {
     ): CompletableFuture<List<Pair<T, R>>> {
         onTooBig(items)
         if (items.size == 1) return completed(failed(items, PDU.tooBig))
+        return executeInHalves(items, options)
+    }
 
+    private fun executeInHalves(
+        items: List<T>,
+        options: O,
+    ): CompletableFuture<List<Pair<T, R>>> {
         val firstHalfSize = (items.size + 1) / 2
         return listOf(
                 execute(items.take(firstHalfSize), options),

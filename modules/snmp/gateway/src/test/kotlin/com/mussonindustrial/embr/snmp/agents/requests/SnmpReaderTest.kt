@@ -10,6 +10,7 @@ import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldContainOnly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeLessThan
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.util.concurrent.TimeUnit
 import org.snmp4j.smi.OctetString
@@ -35,6 +36,24 @@ class SnmpReaderTest :
                     }
                     client.profile.maxResponsePduSize shouldBeLessThan
                         SnmpAgentProfile.DEFAULT_MAX_PDU_SIZE
+                }
+
+                it("splits requests the agent leaves unanswered until every value is read") {
+                    val agent = FakeAgent()
+                    agent.maxResponseSize = 1024
+                    agent.answersOversizedWithTooBig = false
+                    val oids = agent.withPortDescriptions(8).map { Snmp4jOid(it) }
+                    val client = agent.client()
+
+                    val results = SnmpReader(client).get(oids).get(30, TimeUnit.SECONDS)
+
+                    results.forEach {
+                        it.value
+                            .shouldBeInstanceOf<SnmpResult.Value>()
+                            .variable
+                            .shouldBeInstanceOf<OctetString>()
+                    }
+                    client.connection.isAdmittingRequests shouldBe true
                 }
 
                 it("reports every OID as unanswered when the agent is unreachable") {

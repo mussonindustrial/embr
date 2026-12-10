@@ -18,6 +18,7 @@ import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
+import org.snmp4j.smi.Integer32
 import org.snmp4j.smi.OID
 
 class OidDiscoveryTest :
@@ -43,6 +44,21 @@ class OidDiscoveryTest :
                     discovery.childNames("1.3.6.1") shouldContainExactly listOf("2.1", "4.1.248")
                     discovery.childNames("1.3.6.1.2.1") shouldContainExactly listOf("1", "2.2.1")
                     discovery.tree.snapshot(OID(VENDOR))?.areChildrenKnown shouldBe true
+                }
+
+                it("warms the top of any tree, not only the internet subtree") {
+                    val agent = FakeAgent()
+                    agent.mib[OID("1.0.8802.1.1.2.1.1.1.0")] = Integer32(4)
+                    agent.mib[OID("1.0.8802.1.1.2.1.1.2.0")] = Integer32(30)
+                    val discovery = agent.discovery()
+
+                    discovery.warmUp().get(10, TimeUnit.SECONDS)
+                    val requestsAfterWarmUp = agent.requests.size
+
+                    discovery.childNames("") shouldContainExactly listOf("1.0.8802.1.1.2.1.1")
+                    discovery.childNames("1.0.8802.1.1.2.1.1") shouldContainExactly
+                        listOf("1.0", "2.0")
+                    agent.requests.size shouldBe requestsAfterWarmUp
                 }
 
                 it("collapses chains the first time a folder is browsed") {

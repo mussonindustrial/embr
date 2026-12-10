@@ -112,6 +112,42 @@ class SnmpAgentRequestSchedulerTest :
                     interval.multipliedBy(2).toNanos() shouldBeLessThan System.nanoTime() - started
                 }
 
+                it("reconnects by itself with the probe once the wait has passed") {
+                    val agent = FakeAgent().withValues("1.3.6.1.1.0", "1.3.6.1.2.0")
+                    agent.isReachable = false
+                    val scheduler =
+                        SnmpAgentRequestScheduler(
+                            agent,
+                            executor,
+                            Clock.systemUTC(),
+                            TEST_LOGGER,
+                            SnmpAgentRequestScheduler.Limits(
+                                initialReconnectWait = Duration.ofMillis(50),
+                            ),
+                            reconnectProbe = OID("1.3.6.1.2.0"),
+                        )
+                    List(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT) {
+                            scheduler.send(
+                                getRequest("1.3.6.1.1.0"),
+                                agent.readTarget,
+                                RequestPriority.INTERACTIVE,
+                            )
+                        }
+                        .awaitAll()
+
+                    agent.isReachable = true
+                    val deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+                    while (
+                        scheduler.connection.state != SnmpAgentConnection.State.CONNECTED &&
+                            System.nanoTime() < deadline
+                    ) {
+                        Thread.sleep(10)
+                    }
+
+                    scheduler.connection.state shouldBe SnmpAgentConnection.State.CONNECTED
+                    agent.requestedOids().last() shouldBe "1.3.6.1.2.0"
+                }
+
                 it("fails requests immediately while the agent is unreachable") {
                     val agent = FakeAgent().withValues("1.3.6.1.1.0")
                     agent.isReachable = false

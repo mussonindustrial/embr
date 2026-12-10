@@ -11,7 +11,10 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import org.snmp4j.PDU
 import org.snmp4j.Target
+import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.Address
+import org.snmp4j.smi.OID
+import org.snmp4j.smi.VariableBinding
 
 class SnmpAgentRequestScheduler(
     private val session: SnmpAgentSession,
@@ -19,8 +22,10 @@ class SnmpAgentRequestScheduler(
     private val clock: Clock,
     logger: LoggerEx,
     private val limits: Limits = Limits(),
+    private val reconnectProbe: OID = SnmpConstants.sysObjectID,
 ) {
-    val connection = SnmpAgentConnection(clock)
+    val connection =
+        SnmpAgentConnection(clock, limits.initialReconnectWait, limits.maximumReconnectWait)
 
     private val logger = logger.createSubLogger(SnmpAgentRequestScheduler::class.java)
 
@@ -30,6 +35,7 @@ class SnmpAgentRequestScheduler(
     private var inFlight = 0
     private var nextBackgroundStart = Instant.MIN
     private var isWakeUpScheduled = false
+    private var isReconnectScheduled = false
 
     val queuedCount: Int
         get() = synchronized(lock) { queue.size }
@@ -61,12 +67,11 @@ class SnmpAgentRequestScheduler(
                     break
                 }
                 queue.poll()
-                next.admission = connection.admit(next.mayAttemptReconnect)
-                if (next.admission == SnmpAgentConnection.Admission.REJECTED) {
-                    rejected += next
-                } else {
+                if (connection.isAdmittingRequests) {
                     inFlight++
                     started += next
+                } else {
+                    rejected += next
                 }
             }
         }
@@ -91,14 +96,14 @@ class SnmpAgentRequestScheduler(
 
     private fun start(queued: QueuedRequest) {
         val sentAt = clock.instant()
-        sendThroughSession(queued).whenComplete { response, _ ->
+        sendThroughSession(queued.request, queued.target).whenComplete { response, _ ->
             finish(queued, response, Duration.between(sentAt, clock.instant()))
         }
     }
 
-    private fun sendThroughSession(queued: QueuedRequest): CompletableFuture<PDU?> =
+    private fun sendThroughSession(request: PDU, target: Target<Address>): CompletableFuture<PDU?> =
         try {
-            session.send(queued.request, queued.target)
+            session.send(request, target)
         } catch (_: RuntimeException) {
             CompletableFuture.completedFuture(null)
         }
@@ -116,11 +121,41 @@ class SnmpAgentRequestScheduler(
             queued.mayGoUnanswered -> logUnanswered(queued)
             else -> {
                 logUnanswered(queued)
-                connection.recordNoResponse(queued.admission)
+                connection.recordNoResponse()
+                scheduleReconnect()
             }
         }
         queued.response.completeAsync({ response }, executor)
         dispatch()
+    }
+
+    private fun scheduleReconnect() {
+        val delay = connection.timeUntilReconnect() ?: return
+        synchronized(lock) {
+            if (isReconnectScheduled) return
+            isReconnectScheduled = true
+        }
+        executor.schedule(::reconnect, delay.toMillis(), TimeUnit.MILLISECONDS)
+    }
+
+    private fun reconnect() {
+        synchronized(lock) { isReconnectScheduled = false }
+        if (!connection.beginReconnect()) return scheduleReconnect()
+
+        val probe =
+            session.createPdu(session.readTarget, PDU.GET).apply {
+                add(VariableBinding(reconnectProbe))
+            }
+        sendThroughSession(probe, session.readTarget).whenComplete { response, _ ->
+            if (response != null) {
+                connection.recordResponse()
+            } else {
+                logger.debug("No answer to a reconnect attempt.")
+                connection.recordReconnectFailed()
+                scheduleReconnect()
+            }
+            dispatch()
+        }
     }
 
     private fun logUnanswered(queued: QueuedRequest) {
@@ -139,14 +174,12 @@ class SnmpAgentRequestScheduler(
         val sequence: Long,
     ) {
         val response = CompletableFuture<PDU?>()
-        var admission = SnmpAgentConnection.Admission.REJECTED
-
-        val mayAttemptReconnect: Boolean
-            get() = priority == RequestPriority.INTERACTIVE && !mayGoUnanswered
     }
 
     data class Limits(
         val maxInFlight: Int = 2,
         val minBackgroundInterval: Duration = Duration.ofMillis(100),
+        val initialReconnectWait: Duration = Duration.ofSeconds(5),
+        val maximumReconnectWait: Duration = Duration.ofSeconds(60),
     )
 }

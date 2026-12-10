@@ -32,7 +32,12 @@ class SnmpReader(client: SnmpAgentClient) :
 
     override fun send(items: List<Oid>, options: RequestPriority): CompletableFuture<PDU?> {
         val request = createGetPdu().apply { items.forEach { add(VariableBinding(it.toSnmp4j())) } }
-        return client.send(request, client.readTarget, options)
+        return client.send(
+            request,
+            client.readTarget,
+            options,
+            mayGoUnanswered = mayRetryUnanswered(items),
+        )
     }
 
     override fun answered(items: List<Oid>, response: PDU): List<Pair<Oid, SnmpResult>> {
@@ -47,6 +52,8 @@ class SnmpReader(client: SnmpAgentClient) :
         val result = errorStatus?.let { SnmpResult.AgentError(it) } ?: SnmpResult.NoResponse
         return items.map { it to result }
     }
+
+    override fun mayRetryUnanswered(items: List<Oid>): Boolean = items.size > 1
 
     override fun onTooBig(items: List<Oid>) {
         val estimate =

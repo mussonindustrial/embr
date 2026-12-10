@@ -1,30 +1,32 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
-import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection.Admission
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection.State
 import com.mussonindustrial.embr.snmp.testing.CountingReconnectListener
 import com.mussonindustrial.embr.snmp.testing.MutableClock
 import io.kotest.core.spec.style.DescribeSpec
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import java.time.Duration
 
 class SnmpAgentConnectionTest :
     DescribeSpec(
         {
-            fun connectionAfterUnanswered(clock: MutableClock, unanswered: Int) =
-                SnmpAgentConnection(clock).apply {
-                    recordResponse()
-                    repeat(unanswered) { recordNoResponse(Admission.ADMITTED) }
-                }
+            val initialWait = Duration.ofSeconds(5)
+
+            fun connection(clock: MutableClock) =
+                SnmpAgentConnection(clock, initialWait, Duration.ofSeconds(60))
 
             fun waitingConnection(clock: MutableClock) =
-                connectionAfterUnanswered(
-                    clock,
-                    SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT,
-                )
+                connection(clock).apply {
+                    recordResponse()
+                    repeat(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT) {
+                        recordNoResponse()
+                    }
+                }
 
             describe("SnmpAgentConnection") {
                 it("reports Connecting until the agent first answers") {
-                    val connection = SnmpAgentConnection(MutableClock())
+                    val connection = connection(MutableClock())
                     connection.state shouldBe State.CONNECTING
 
                     connection.recordResponse()
@@ -32,69 +34,61 @@ class SnmpAgentConnectionTest :
                     connection.state shouldBe State.CONNECTED
                 }
 
-                it("stays connected while fewer requests than the limit go unanswered") {
-                    val connection =
-                        connectionAfterUnanswered(
-                            MutableClock(),
-                            SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT - 1,
-                        )
+                it("keeps admitting requests while fewer than the limit go unanswered") {
+                    val connection = connection(MutableClock())
+                    connection.recordResponse()
+
+                    repeat(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT - 1) {
+                        connection.recordNoResponse()
+                    }
 
                     connection.state shouldBe State.CONNECTED
-                    connection.admit(mayReconnect = false) shouldBe Admission.ADMITTED
+                    connection.isAdmittingRequests shouldBe true
                 }
 
-                it("waits to reconnect and rejects requests once the limit goes unanswered") {
+                it("stops admitting requests and waits once the limit goes unanswered") {
                     val connection = waitingConnection(MutableClock())
 
                     connection.state shouldBe State.RECONNECT_WAIT
-                    connection.admit(mayReconnect = true) shouldBe Admission.REJECTED
+                    connection.isAdmittingRequests shouldBe false
+                    connection.timeUntilReconnect() shouldBe initialWait
                 }
 
-                it("admits a single reconnect attempt once the wait has elapsed") {
+                it("begins a single reconnect once the wait has elapsed") {
                     val clock = MutableClock()
                     val connection = waitingConnection(clock)
+                    connection.beginReconnect() shouldBe false
 
-                    clock.advance(SnmpAgentConnection.INITIAL_RECONNECT_WAIT)
+                    clock.advance(initialWait)
 
-                    connection.admit(mayReconnect = true) shouldBe Admission.RECONNECT_ATTEMPT
+                    connection.beginReconnect() shouldBe true
                     connection.state shouldBe State.RECONNECTING
-                    connection.admit(mayReconnect = true) shouldBe Admission.REJECTED
+                    connection.beginReconnect() shouldBe false
+                    connection.timeUntilReconnect().shouldBeNull()
                 }
 
-                it("never lets a request that may not reconnect make the attempt") {
+                it("reconnects when the reconnect is answered") {
                     val clock = MutableClock()
                     val connection = waitingConnection(clock)
-                    clock.advance(SnmpAgentConnection.INITIAL_RECONNECT_WAIT)
-
-                    connection.admit(mayReconnect = false) shouldBe Admission.REJECTED
-                    connection.admit(mayReconnect = true) shouldBe Admission.RECONNECT_ATTEMPT
-                }
-
-                it("reconnects when the attempt is answered") {
-                    val clock = MutableClock()
-                    val connection = waitingConnection(clock)
-                    clock.advance(SnmpAgentConnection.INITIAL_RECONNECT_WAIT)
-                    connection.admit(mayReconnect = true)
+                    clock.advance(initialWait)
+                    connection.beginReconnect()
 
                     connection.recordResponse()
 
                     connection.state shouldBe State.CONNECTED
-                    connection.admit(mayReconnect = false) shouldBe Admission.ADMITTED
+                    connection.isAdmittingRequests shouldBe true
                 }
 
-                it("doubles the wait when the attempt goes unanswered") {
+                it("doubles the wait when the reconnect goes unanswered") {
                     val clock = MutableClock()
                     val connection = waitingConnection(clock)
-                    clock.advance(SnmpAgentConnection.INITIAL_RECONNECT_WAIT)
-                    val attempt = connection.admit(mayReconnect = true)
+                    clock.advance(initialWait)
+                    connection.beginReconnect()
 
-                    connection.recordNoResponse(attempt)
-                    clock.advance(SnmpAgentConnection.INITIAL_RECONNECT_WAIT)
+                    connection.recordReconnectFailed()
 
                     connection.state shouldBe State.RECONNECT_WAIT
-                    connection.admit(mayReconnect = true) shouldBe Admission.REJECTED
-                    clock.advance(SnmpAgentConnection.INITIAL_RECONNECT_WAIT)
-                    connection.admit(mayReconnect = true) shouldBe Admission.RECONNECT_ATTEMPT
+                    connection.timeUntilReconnect() shouldBe initialWait.multipliedBy(2)
                 }
 
                 it("tells listeners once when the agent answers again after a wait") {
@@ -102,8 +96,8 @@ class SnmpAgentConnectionTest :
                     val connection = waitingConnection(clock)
                     val listener = CountingReconnectListener()
                     connection.addReconnectListener(listener)
-                    clock.advance(SnmpAgentConnection.INITIAL_RECONNECT_WAIT)
-                    connection.admit(mayReconnect = true)
+                    clock.advance(initialWait)
+                    connection.beginReconnect()
 
                     connection.recordResponse()
                     connection.recordResponse()
