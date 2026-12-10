@@ -275,6 +275,7 @@ describe('TypeScript Language Service', () => {
         perspective: [
           'context',
           'createView',
+          'PerspectiveApi',
           'PerspectiveApiContext',
           'sendMessage',
         ],
