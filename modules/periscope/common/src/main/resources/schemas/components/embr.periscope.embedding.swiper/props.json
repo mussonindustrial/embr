@@ -110,6 +110,12 @@
                 }
             }
         },
+        "breakpoint_base": {
+            "type": "string",
+            "description": "Base for breakpoints. If 'window', breakpoint keys are window widths. If 'container', they are swiper container widths.",
+            "enum": ["window", "container"],
+            "default": "window"
+        },
         "controller_props": {
             "description": "Controller parameters",
             "type": ["boolean", "object"],
