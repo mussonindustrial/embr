@@ -1,18 +1,26 @@
 import type { ClientStore } from '@inductiveautomation/perspective-client'
 
 import type { CallingContext } from '../stores/ScriptingStore'
-import { createViewFunction } from './createView'
-import { makeSendMessage } from './sendMessage'
+import { type CreateView, createViewFunction } from './createView'
+import { makeSendMessage, type SendMessage } from './sendMessage'
 
 export type PerspectiveApiContext = CallingContext & { client: ClientStore }
 
-export function createPerspectiveApi(context: PerspectiveApiContext) {
+export type PerspectiveApi = {
+  /** The Perspective stores the script runs in. */
+  context: PerspectiveApiContext
+  /** Sends a message to message handlers on the Gateway. */
+  sendMessage: SendMessage
+  /** Renders a Perspective view, for use in a React component. */
+  createView: CreateView
+}
+
+export function createPerspectiveApi(
+  context: PerspectiveApiContext
+): PerspectiveApi {
   return {
-    /** The Perspective stores the script runs in. */
     context,
-    /** Sends a message to message handlers on the Gateway. */
     sendMessage: makeSendMessage(context),
-    /** Renders a Perspective view, for use in a React component. */
     createView: createViewFunction(context),
   }
 }
