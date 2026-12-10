@@ -6,7 +6,7 @@ import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
 
-abstract class BatchedRequest<T, R, O>(protected val client: SnmpAgentClient) {
+abstract class BatchedRequestSender<T, R, O>(protected val client: SnmpAgentClient) {
 
     protected val packer = PduPacker(client.profile)
 

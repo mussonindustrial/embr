@@ -8,7 +8,7 @@ import org.snmp4j.PDU
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-abstract class OidTraversal<S>(protected val client: SnmpAgentClient) {
+abstract class OidTraverser<S>(protected val client: SnmpAgentClient) {
 
     protected abstract fun createRequest(cursor: OID, state: S): PDU
 

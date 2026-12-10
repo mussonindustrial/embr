@@ -19,7 +19,7 @@ import org.snmp4j.smi.Address
 import org.snmp4j.smi.VariableBinding
 
 class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
-    BatchedRequest<VariableBinding, StatusCode, Target<Address>>(client) {
+    BatchedRequestSender<VariableBinding, StatusCode, Target<Address>>(client) {
 
     private val logger = client.logger.createSubLogger(SnmpWriter::class.java)
     private val typeResolver = WriteTypeResolver(client.model, reader)

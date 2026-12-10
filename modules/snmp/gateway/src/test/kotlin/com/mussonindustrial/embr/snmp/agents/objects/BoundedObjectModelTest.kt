@@ -1,5 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.objects
 
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Snmp4jOid
 import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType

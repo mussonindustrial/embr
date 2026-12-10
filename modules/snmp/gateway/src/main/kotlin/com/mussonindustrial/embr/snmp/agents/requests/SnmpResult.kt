@@ -1,4 +1,4 @@
-package com.mussonindustrial.embr.snmp.agents.objects
+package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.OidValue

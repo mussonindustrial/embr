@@ -1,5 +1,6 @@
-package com.mussonindustrial.embr.snmp.agents.client
+package com.mussonindustrial.embr.snmp.agents.requests
 
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.client
 import io.kotest.core.spec.style.DescribeSpec

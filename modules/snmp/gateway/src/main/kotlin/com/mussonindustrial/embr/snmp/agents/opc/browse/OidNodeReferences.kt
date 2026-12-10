@@ -62,5 +62,5 @@ class OidNodeReferences(
         )
 
     private fun dataTypeNodeId(oid: OID): NodeId =
-        deviceContext.nodeId("${oid.toDottedString()}/${DescriptorSuffixNode.DataType.name}")
+        deviceContext.nodeId("${oid.toDottedString()}/${OidPropertyNode.DataType.name}")
 }

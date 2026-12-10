@@ -73,9 +73,8 @@ class OidNodeAttributes(
 
     private fun resolveSuffix(nodeId: NodeId, oid: ExtendedOid, attributeId: AttributeId?): Any? {
         val suffix = oid.suffix!!
-        DescriptorSuffixNode.from(suffix)?.let {
-            val context =
-                DescriptorSuffixNode.Context(nodeId, device, device.client.model.describe(oid))
+        OidPropertyNode.from(suffix)?.let {
+            val context = OidPropertyNode.Context(nodeId, device, device.client.model.describe(oid))
             return it.readAttribute(context, attributeId)
         }
         throw UaException(StatusCode(StatusCodes.Bad_NodeIdUnknown))

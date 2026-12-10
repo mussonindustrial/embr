@@ -1,7 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
-import com.mussonindustrial.embr.snmp.agents.objects.SnmpResult
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
@@ -13,7 +12,7 @@ import org.snmp4j.PDU
 import org.snmp4j.smi.VariableBinding
 
 class SnmpReader(client: SnmpAgentClient) :
-    BatchedRequest<Oid, SnmpResult, RequestPriority>(client) {
+    BatchedRequestSender<Oid, SnmpResult, RequestPriority>(client) {
 
     private val logger = client.logger.createSubLogger(SnmpReader::class.java)
 

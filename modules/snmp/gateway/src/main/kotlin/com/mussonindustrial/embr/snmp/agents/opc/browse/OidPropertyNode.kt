@@ -15,7 +15,7 @@ import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UByte
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger
 import org.eclipse.milo.opcua.stack.core.types.enumerated.NodeClass
 
-sealed class DescriptorSuffixNode(val name: String) {
+sealed class OidPropertyNode(val name: String) {
 
     data class Context(
         val nodeId: NodeId,
@@ -63,7 +63,7 @@ sealed class DescriptorSuffixNode(val name: String) {
         }
     }
 
-    object DataType : DescriptorSuffixNode("DataType") {
+    object DataType : OidPropertyNode("DataType") {
         override fun getDataType(context: Context): NodeId = OpcUaDataType.String.nodeId
 
         override fun getValueRank(context: Context) = ValueRank.Scalar.value
@@ -74,6 +74,6 @@ sealed class DescriptorSuffixNode(val name: String) {
     companion object {
         private val byName by lazy { listOf(DataType).associateBy { it.name } }
 
-        fun from(name: String): DescriptorSuffixNode? = byName[name]
+        fun from(name: String): OidPropertyNode? = byName[name]
     }
 }

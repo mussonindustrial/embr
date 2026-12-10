@@ -87,7 +87,7 @@ class OidDiscoveryTest :
                 it("lists at most the maximum number of children") {
                     val discovery = FakeAgent().withInterfaceTable(rows = 600).discovery()
 
-                    discovery.browse(OID(IF_DESCR)) shouldHaveSize ChildLister.MAX_CHILDREN
+                    discovery.browse(OID(IF_DESCR)) shouldHaveSize OidTreeLoader.MAX_CHILDREN
                 }
 
                 it("waits for a slow agent instead of answering without children") {

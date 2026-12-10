@@ -1,7 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
-import com.mussonindustrial.embr.snmp.agents.objects.SnmpResult
 import com.mussonindustrial.embr.snmp.model.Snmp4jOid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.client

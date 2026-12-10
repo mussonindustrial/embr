@@ -1,6 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.objects
 
 import com.mussonindustrial.embr.common.cache.LruCache
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue

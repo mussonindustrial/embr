@@ -1,13 +1,13 @@
 package com.mussonindustrial.embr.snmp.agents.live
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.client.PduSizeDiscovery
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
 import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
-import com.mussonindustrial.embr.snmp.agents.objects.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.requests.PduSizeDiscovery
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority

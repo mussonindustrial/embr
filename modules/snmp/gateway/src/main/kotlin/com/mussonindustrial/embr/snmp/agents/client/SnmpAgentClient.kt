@@ -3,11 +3,12 @@ package com.mussonindustrial.embr.snmp.agents.client
 import com.inductiveautomation.ignition.common.util.LoggerEx
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
 import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
-import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
+import com.mussonindustrial.embr.snmp.agents.requests.PduSizeDiscovery
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.requests.TableReader
+import com.mussonindustrial.embr.snmp.agents.requests.toOidResult
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler

@@ -34,7 +34,7 @@ class SubtreeWalkerTest :
 
                     result.leaves.map { it.oid.toDottedString() } shouldContainExactly
                         listOf("$IF_DESCR.1", "$IF_DESCR.2", "$IF_DESCR.3")
-                    result.end shouldBe OidTraversal.End.EXHAUSTED
+                    result.end shouldBe OidTraverser.End.EXHAUSTED
                 }
 
                 it("stops at the leaf limit") {
@@ -50,7 +50,7 @@ class SubtreeWalkerTest :
                         )
 
                     result.leaves shouldHaveSize 25
-                    result.end shouldBe OidTraversal.End.LIMIT_REACHED
+                    result.end shouldBe OidTraverser.End.LIMIT_REACHED
                 }
 
                 it("walks SNMPv1 agents with GETNEXT") {
@@ -70,7 +70,7 @@ class SubtreeWalkerTest :
                     val result =
                         agent.walk(SubtreeWalker.Request(OID(SYSTEM), RequestPriority.INTERACTIVE))
 
-                    result.end shouldBe OidTraversal.End.NO_RESPONSE
+                    result.end shouldBe OidTraverser.End.NO_RESPONSE
                 }
 
                 it("asks for fewer repetitions when an agent leaves large requests unanswered") {
@@ -84,7 +84,7 @@ class SubtreeWalkerTest :
                             .get(10, TimeUnit.SECONDS)
 
                     result.leaves shouldHaveSize 40
-                    result.end shouldBe OidTraversal.End.EXHAUSTED
+                    result.end shouldBe OidTraverser.End.EXHAUSTED
                     client.profile.maxBulkRepetitions shouldBeLessThanOrEqual 5
                     client.scheduler.connection.state.isWaitingToReconnect shouldBe false
                 }

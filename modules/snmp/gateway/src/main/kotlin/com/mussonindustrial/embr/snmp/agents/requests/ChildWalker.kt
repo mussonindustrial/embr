@@ -1,8 +1,6 @@
-package com.mussonindustrial.embr.snmp.agents.discovery
+package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
-import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
-import com.mussonindustrial.embr.snmp.agents.requests.OidTraversal
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import com.mussonindustrial.embr.snmp.util.extendedBy
@@ -11,36 +9,38 @@ import org.snmp4j.PDU
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class ChildLister(client: SnmpAgentClient, private val tree: OidTree) :
-    OidTraversal<ChildLister.Listing>(client) {
+class ChildWalker(client: SnmpAgentClient) : OidTraverser<ChildWalker.Walk>(client) {
 
-    fun listChildren(
+    fun walk(
         parent: OID,
         priority: RequestPriority,
+        limit: Int,
         afterChildArc: Int? = null,
-    ): CompletableFuture<OidTraversal.End> {
+    ): CompletableFuture<Result> {
+        if (limit <= 0) return completed(Result(emptyList(), OidTraverser.End.LIMIT_REACHED))
         val cursor =
             if (afterChildArc == null) firstCursorUnder(parent)
             else
-                pastSubtreeOf(parent, afterChildArc) ?: return completed(OidTraversal.End.EXHAUSTED)
-        return traverse(cursor, Listing(parent, priority))
+                pastSubtreeOf(parent, afterChildArc)
+                    ?: return completed(Result(emptyList(), OidTraverser.End.EXHAUSTED))
+        val walk = Walk(parent, priority, limit)
+        return traverse(cursor, walk).thenApply { end -> Result(walk.children, end) }
     }
 
-    override fun createRequest(cursor: OID, state: Listing): PDU =
+    override fun createRequest(cursor: OID, state: Walk): PDU =
         client.createReadPdu(PDU.GETNEXT).apply { add(VariableBinding(cursor)) }
 
-    override fun priorityOf(state: Listing): RequestPriority = state.priority
+    override fun priorityOf(state: Walk): RequestPriority = state.priority
 
-    override fun isInScope(oid: OID, state: Listing): Boolean =
+    override fun isInScope(oid: OID, state: Walk): Boolean =
         oid.startsWith(state.parent) && oid.size() > state.parent.size()
 
-    override fun recordReachesLimit(binding: VariableBinding, state: Listing): Boolean {
-        tree.insertLeaves(listOf(binding.oid))
-        client.model.observe(binding.toOidResult())
-        return tree.childCount(state.parent) >= MAX_CHILDREN
+    override fun recordReachesLimit(binding: VariableBinding, state: Walk): Boolean {
+        state.children += binding
+        return state.children.size >= state.limit
     }
 
-    override fun cursorAfter(oid: OID, state: Listing): OID? =
+    override fun cursorAfter(oid: OID, state: Walk): OID? =
         pastSubtreeOf(state.parent, oid[state.parent.size()])
 
     private fun pastSubtreeOf(parent: OID, childArc: Int): OID? =
@@ -59,12 +59,15 @@ class ChildLister(client: SnmpAgentClient, private val tree: OidTree) :
         return cursor
     }
 
-    class Listing(val parent: OID, val priority: RequestPriority)
+    class Walk(val parent: OID, val priority: RequestPriority, val limit: Int) {
+        val children = mutableListOf<VariableBinding>()
+    }
 
-    companion object {
-        const val MAX_CHILDREN = 500
-        private const val LAST_SIGNED_ARC = Int.MAX_VALUE
-        private const val LAST_TOP_LEVEL_ARC = 2
-        private const val MINIMUM_ENCODABLE_ARCS = 2
+    data class Result(val children: List<VariableBinding>, val end: OidTraverser.End)
+
+    private companion object {
+        const val LAST_SIGNED_ARC = Int.MAX_VALUE
+        const val LAST_TOP_LEVEL_ARC = 2
+        const val MINIMUM_ENCODABLE_ARCS = 2
     }
 }

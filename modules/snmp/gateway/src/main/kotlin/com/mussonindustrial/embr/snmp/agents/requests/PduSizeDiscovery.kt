@@ -1,5 +1,6 @@
-package com.mussonindustrial.embr.snmp.agents.client
+package com.mussonindustrial.embr.snmp.agents.requests
 
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture

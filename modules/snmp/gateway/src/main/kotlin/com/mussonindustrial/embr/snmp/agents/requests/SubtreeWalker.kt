@@ -8,7 +8,7 @@ import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class SubtreeWalker(client: SnmpAgentClient) : OidTraversal<SubtreeWalker.Walk>(client) {
+class SubtreeWalker(client: SnmpAgentClient) : OidTraverser<SubtreeWalker.Walk>(client) {
 
     fun walk(request: Request): CompletableFuture<Result> {
         val walk = Walk(request)
@@ -65,5 +65,5 @@ class SubtreeWalker(client: SnmpAgentClient) : OidTraversal<SubtreeWalker.Walk>(
         val leafLimit: Int = Int.MAX_VALUE,
     )
 
-    data class Result(val leaves: List<VariableBinding>, val end: OidTraversal.End)
+    data class Result(val leaves: List<VariableBinding>, val end: OidTraverser.End)
 }
