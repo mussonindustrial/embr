@@ -3,7 +3,7 @@
 [![Build](https://github.com/mussonindustrial/embr/actions/workflows/build.yml/badge.svg)]()
 [![version](https://img.shields.io/github/v/release/mussonindustrial/embr?filter=*snmp*&label=Latest)](CHANGELOG.md)
 [![Ignition](https://img.shields.io/badge/Ignition-8.3.0-rebeccapurple.svg)](https://inductiveautomation.com/)
-[![Documentation](https://img.shields.io/badge/Documentation-docs.mussonindustrial.com-white.svg?logo=docusaurus)](https://docs.mussonindustrial.com/ignition/embr-snmp)
+[![Documentation](https://img.shields.io/badge/Documentation-docs.mussonindustrial.com-white.svg?logo=docusaurus)](https://docs.mussonindustrial.com/embr/snmp/)
 
 A module for Ignition that provides a set of OPC UA drivers for SNMPv1, SNMPv2c, and SNMPv3 devices.
 
@@ -28,7 +28,7 @@ If you'd like to sponsor this project and have your avatar or company logo appea
 [embr]: https://github.com/mussonindustrial/embr
 [releases]: https://github.com/mussonindustrial/embr/releases
 [docs.mussonindustrial.com]: https://docs.mussonindustrial.com
-[Module documentation]: https://docs.mussonindustrial.com/ignition/embr-periscope
+[Module documentation]: https://docs.mussonindustrial.com/embr/snmp/
 [contributors]: https://github.com/JamesIves/github-pages-deploy-action/graphs/contributors
 [sponsors]: https://github.com/sponsors/mussonindustrial
-[latest version]: https://github.com/mussonindustrial/embr/releases?q=periscope&expanded=true
+[latest version]: https://github.com/mussonindustrial/embr/releases?q=snmp&expanded=true

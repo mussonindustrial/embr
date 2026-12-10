@@ -1,0 +1,51 @@
+---
+sidebar_position: 3
+title: SNMPv3
+---
+
+# SNMPv3
+
+The SNMPv3 driver authenticates with a user, and can encrypt traffic with a privacy protocol.
+Match these settings to the user configured on the agent.
+
+## Authentication
+
+| Setting | Description |
+| --- | --- |
+| Username | User name configured on the agent. |
+| Authentication Protocol | Hash used to authenticate messages. |
+| Authentication Password | Password for the authentication protocol. Stored as an Ignition secret. |
+
+Supported authentication protocols:
+
+| Option | Protocol |
+| --- | --- |
+| None | No authentication |
+| MD-5 | HMAC-MD5-96 |
+| SHA-1 | HMAC-SHA-96 |
+| SHA-224 | HMAC-128-SHA-224 |
+| SHA-256 | HMAC-192-SHA-256 |
+| SHA-384 | HMAC-256-SHA-384 |
+| SHA-512 | HMAC-384-SHA-512 |
+
+## Privacy
+
+| Setting | Description |
+| --- | --- |
+| Privacy Protocol | Cipher used to encrypt messages. |
+| Privacy Password | Password for the privacy protocol. Stored as an Ignition secret. |
+
+Supported privacy protocols:
+
+| Option | Notes |
+| --- | --- |
+| None | Messages are not encrypted |
+| DES | |
+| 3DES/TDES/TDEA | |
+| AES-128 | |
+| AES-192 | |
+| AES-256 | |
+| AES-192 + 3DES/TDES/TDEA Key Extension | Non-standard key extension used by some vendors |
+| AES-256 + 3DES/TDES/TDEA Key Extension | Non-standard key extension used by some vendors |
+
+A privacy protocol needs an authentication protocol. Set both on the agent's user before choosing them here.

@@ -1,0 +1,17 @@
+---
+sidebar_position: 2
+title: SNMPv1 and SNMPv2c
+---
+
+# SNMPv1 and SNMPv2c
+
+The SNMPv1 and SNMPv2c drivers authenticate with community strings.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| Read Community | `public` | Community used for reads, walks and healthchecks. |
+| Write Community | `private` | Community used for writes. Leave it empty to make the device read only. |
+
+:::tip
+Community strings are sent in plain text. Use [SNMPv3](./snmpv3.mdx) when the agent supports it and the network is not trusted.
+:::
