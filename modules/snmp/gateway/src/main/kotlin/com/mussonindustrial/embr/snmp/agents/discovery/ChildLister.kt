@@ -2,6 +2,8 @@ package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
+import com.mussonindustrial.embr.snmp.agents.requests.walk.OidTraversal
+import com.mussonindustrial.embr.snmp.agents.requests.walk.TraversalEnd
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import com.mussonindustrial.embr.snmp.util.extendedBy
@@ -10,59 +12,36 @@ import org.snmp4j.PDU
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class ChildLister(private val channel: AgentChannel, private val tree: OidTree) {
+class ChildLister(channel: AgentChannel, private val tree: OidTree) :
+    OidTraversal<ChildLister.Listing>(channel) {
 
     fun listChildren(
         parent: OID,
         priority: RequestPriority,
         afterChildArc: Int? = null,
-    ): CompletableFuture<ListingEnd> {
+    ): CompletableFuture<TraversalEnd> {
         val cursor =
             if (afterChildArc == null) firstCursorUnder(parent)
-            else pastSubtreeOf(parent, afterChildArc) ?: return completed(ListingEnd.COMPLETE)
-        return step(parent, cursor, priority)
+            else pastSubtreeOf(parent, afterChildArc) ?: return completed(TraversalEnd.EXHAUSTED)
+        return traverse(cursor, Listing(parent, priority))
     }
 
-    private fun step(
-        parent: OID,
-        cursor: OID,
-        priority: RequestPriority,
-    ): CompletableFuture<ListingEnd> =
-        getNext(cursor, priority).thenCompose { response ->
-            val binding = response?.variableBindings?.singleOrNull()
-            when {
-                response == null -> completed(ListingEnd.FAILED)
-                response.errorStatus == PDU.noSuchName -> completed(ListingEnd.COMPLETE)
-                response.errorStatus != PDU.noError || binding == null ->
-                    completed(ListingEnd.FAILED)
-                binding.isException || !binding.isChildLeafOf(parent) ->
-                    completed(ListingEnd.COMPLETE)
-                binding.oid <= cursor -> completed(ListingEnd.FAILED)
-                else -> recordChild(parent, binding, priority)
-            }
-        }
+    override fun createRequest(cursor: OID, state: Listing): PDU =
+        channel.createReadPdu(PDU.GETNEXT).apply { add(VariableBinding(cursor)) }
 
-    private fun recordChild(
-        parent: OID,
-        binding: VariableBinding,
-        priority: RequestPriority,
-    ): CompletableFuture<ListingEnd> {
+    override fun priorityOf(state: Listing): RequestPriority = state.priority
+
+    override fun isInScope(oid: OID, state: Listing): Boolean =
+        oid.startsWith(state.parent) && oid.size() > state.parent.size()
+
+    override fun recordReachesLimit(binding: VariableBinding, state: Listing): Boolean {
         tree.insertLeaves(listOf(binding.oid))
         channel.model.observe(binding.toOidResult())
-
-        if (tree.childCount(parent) >= MAX_CHILDREN) return completed(ListingEnd.TRUNCATED)
-        val childArc = binding.oid[parent.size()]
-        val next = pastSubtreeOf(parent, childArc) ?: return completed(ListingEnd.COMPLETE)
-        return step(parent, next, priority)
+        return tree.childCount(state.parent) >= MAX_CHILDREN
     }
 
-    private fun getNext(cursor: OID, priority: RequestPriority): CompletableFuture<PDU?> {
-        val request = channel.createReadPdu(PDU.GETNEXT).apply { add(VariableBinding(cursor)) }
-        return channel.send(request, channel.readTarget, priority)
-    }
-
-    private fun VariableBinding.isChildLeafOf(parent: OID): Boolean =
-        oid.startsWith(parent) && oid.size() > parent.size()
+    override fun cursorAfter(oid: OID, state: Listing): OID? =
+        pastSubtreeOf(state.parent, oid[state.parent.size()])
 
     private fun pastSubtreeOf(parent: OID, childArc: Int): OID? =
         when {
@@ -79,6 +58,8 @@ class ChildLister(private val channel: AgentChannel, private val tree: OidTree) 
         while (cursor.size() < MINIMUM_ENCODABLE_ARCS) cursor = cursor.extendedBy(0)
         return cursor
     }
+
+    class Listing(val parent: OID, val priority: RequestPriority)
 
     companion object {
         const val MAX_CHILDREN = 500

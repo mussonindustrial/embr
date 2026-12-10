@@ -1,75 +1,57 @@
 package com.mussonindustrial.embr.snmp.agents.requests.walk
 
 import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
-import com.mussonindustrial.embr.snmp.util.completed
+import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
 import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class SubtreeWalker(private val channel: AgentChannel) {
+class SubtreeWalker(channel: AgentChannel) : OidTraversal<SubtreeWalker.Walk>(channel) {
 
-    fun walk(request: WalkRequest): CompletableFuture<WalkResult> =
-        step(request, request.startAfter, mutableListOf())
-
-    private fun step(
-        request: WalkRequest,
-        cursor: OID,
-        leaves: MutableList<VariableBinding>,
-    ): CompletableFuture<WalkResult> {
-        val pdu = createPdu(cursor, request.leafLimit - leaves.size)
-        val mayRetryWithFewerRepetitions = pdu.type == PDU.GETBULK && pdu.maxRepetitions > 1
-        return channel
-            .send(pdu, channel.readTarget, request.priority, mayRetryWithFewerRepetitions)
-            .thenCompose { response ->
-                if (response == null && mayRetryWithFewerRepetitions) {
-                    channel.profile.rejectBulkRepetitions(pdu.maxRepetitions)
-                    return@thenCompose step(request, cursor, leaves)
-                }
-                val end = collect(request, cursor, response, leaves)
-                if (end != null) completed(WalkResult(leaves, end))
-                else step(request, leaves.last().oid, leaves)
-            }
+    fun walk(request: WalkRequest): CompletableFuture<WalkResult> {
+        val walk = Walk(request)
+        return traverse(request.startAfter, walk).thenApply { end -> WalkResult(walk.leaves, end) }
     }
 
-    private fun collect(
-        request: WalkRequest,
-        cursor: OID,
-        response: PDU?,
-        leaves: MutableList<VariableBinding>,
-    ): WalkEnd? {
-        if (response == null) return WalkEnd.NO_RESPONSE
-        if (response.errorStatus == PDU.noSuchName) return WalkEnd.SUBTREE_EXHAUSTED
-        if (response.errorStatus != PDU.noError) return WalkEnd.AGENT_ERROR
-        if (response.variableBindings.isEmpty()) return WalkEnd.SUBTREE_EXHAUSTED
-
-        var previous = cursor
-        response.variableBindings.forEach { binding ->
-            when {
-                binding.isException || !binding.oid.startsWith(request.root) ->
-                    return WalkEnd.SUBTREE_EXHAUSTED
-                binding.oid <= previous -> return WalkEnd.OUT_OF_ORDER
-            }
-            leaves += binding
-            previous = binding.oid
-            if (leaves.size >= request.leafLimit) return WalkEnd.LEAF_LIMIT_REACHED
-        }
-        return null
-    }
-
-    private fun createPdu(cursor: OID, remainingLeaves: Int): PDU {
+    override fun createRequest(cursor: OID, state: Walk): PDU {
         val usesGetBulk = channel.readTarget.version != SnmpConstants.version1
         return channel.createReadPdu(if (usesGetBulk) PDU.GETBULK else PDU.GETNEXT).apply {
             add(VariableBinding(cursor))
-            if (usesGetBulk) maxRepetitions = repetitionsFor(cursor, remainingLeaves)
+            if (usesGetBulk) maxRepetitions = repetitionsFor(cursor, state.remainingLeaves)
         }
+    }
+
+    override fun priorityOf(state: Walk): RequestPriority = state.request.priority
+
+    override fun isInScope(oid: OID, state: Walk): Boolean = oid.startsWith(state.request.root)
+
+    override fun recordReachesLimit(binding: VariableBinding, state: Walk): Boolean {
+        state.leaves += binding
+        return state.remainingLeaves <= 0
+    }
+
+    override fun cursorAfter(oid: OID, state: Walk): OID = oid
+
+    override fun mayRetryUnanswered(request: PDU): Boolean =
+        request.type == PDU.GETBULK && request.maxRepetitions > 1
+
+    override fun adaptToUnanswered(request: PDU) {
+        channel.profile.rejectBulkRepetitions(request.maxRepetitions)
     }
 
     private fun repetitionsFor(cursor: OID, remainingLeaves: Int): Int {
         val estimatedBindingSize = cursor.size() + ESTIMATED_BINDING_OVERHEAD
         val fitting = channel.profile.maxResponsePduSize / estimatedBindingSize
         return fitting.coerceIn(1, channel.profile.maxBulkRepetitions).coerceAtMost(remainingLeaves)
+    }
+
+    class Walk(val request: WalkRequest) {
+        val leaves = mutableListOf<VariableBinding>()
+
+        val remainingLeaves: Int
+            get() = request.leafLimit - leaves.size
     }
 
     private companion object {

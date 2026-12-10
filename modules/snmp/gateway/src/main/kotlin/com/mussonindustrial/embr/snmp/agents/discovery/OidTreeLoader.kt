@@ -3,7 +3,7 @@ package com.mussonindustrial.embr.snmp.agents.discovery
 import com.mussonindustrial.embr.snmp.agents.channel.AgentChannel
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
 import com.mussonindustrial.embr.snmp.agents.requests.walk.SubtreeWalker
-import com.mussonindustrial.embr.snmp.agents.requests.walk.WalkEnd
+import com.mussonindustrial.embr.snmp.agents.requests.walk.TraversalEnd
 import com.mussonindustrial.embr.snmp.agents.requests.walk.WalkRequest
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
@@ -48,12 +48,12 @@ class OidTreeLoader(private val channel: AgentChannel, private val tree: OidTree
             result.leaves.forEach { channel.model.observe(it.toOidResult()) }
             val leafOids = result.leaves.map { it.oid }
             when (result.end) {
-                WalkEnd.SUBTREE_EXHAUSTED -> {
+                TraversalEnd.EXHAUSTED -> {
                     tree.replaceSubtree(oid, leafOids)
                     recordOutcome(oid, hasFailed = false)
                     completed(Unit)
                 }
-                WalkEnd.LEAF_LIMIT_REACHED -> {
+                TraversalEnd.LIMIT_REACHED -> {
                     tree.insertLeaves(leafOids)
                     tree.markKnownBefore(oid, leafOids.last())
                     listChildrenAfterWalk(oid, priority)
@@ -66,9 +66,9 @@ class OidTreeLoader(private val channel: AgentChannel, private val tree: OidTree
             }
         }
 
-    private fun finishListing(oid: OID, end: ListingEnd) {
-        if (end != ListingEnd.FAILED) tree.markChildrenKnown(oid)
-        recordOutcome(oid, hasFailed = end == ListingEnd.FAILED)
+    private fun finishListing(oid: OID, end: TraversalEnd) {
+        if (!end.isFailure) tree.markChildrenKnown(oid)
+        recordOutcome(oid, hasFailed = end.isFailure)
     }
 
     private fun recordOutcome(oid: OID, hasFailed: Boolean) {

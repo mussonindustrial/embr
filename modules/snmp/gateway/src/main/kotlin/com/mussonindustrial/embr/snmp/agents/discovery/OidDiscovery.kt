@@ -24,7 +24,7 @@ class OidDiscovery(channel: AgentChannel, reader: SnmpReader, private val clock:
 
     fun forgetIdleSubtrees() = tree.evictIdle(IDLE_EXPIRY)
 
-    fun browse(oid: OID): List<PresentedChild> {
+    fun browse(oid: OID): List<OidTreeSnapshot> {
         prepareToBrowse(listOf(oid))
         return tree.presentedChildren(oid)
     }

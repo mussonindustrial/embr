@@ -22,13 +22,10 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
     @Synchronized fun lastChildArc(oid: OID): Int? = find(oid)?.children?.lastEntry()?.key
 
     @Synchronized
-    fun presentedChildren(oid: OID): List<PresentedChild> {
+    fun presentedChildren(oid: OID): List<OidTreeSnapshot> {
         val node = find(oid) ?: return emptyList()
         recordBrowse(node)
-        return node.children.values.map { child ->
-            val presented = child.presentedDescendant()
-            PresentedChild(presented.oid, presented.displayName(), presented.isFolder)
-        }
+        return node.children.values.map { it.presentedDescendant().snapshot() }
     }
 
     @Synchronized
