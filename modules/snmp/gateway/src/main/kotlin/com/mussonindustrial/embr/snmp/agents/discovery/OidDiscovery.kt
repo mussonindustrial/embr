@@ -45,13 +45,20 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
     }
 
     fun warmUp(): CompletableFuture<Unit> =
-        prepareFolder(OID(), WARM_UP_PRIORITY)
-            .thenCompose {
-                tree.markWarm(OID())
-                presentedFolders(OID()).map { prepareWarmFolder(it) }.allOf()
-            }
+        warmLevel(listOf(OID()), WARM_UP_FOLDER_BUDGET)
             .thenCompose { vendorSubtree() }
             .thenCompose { vendor -> vendor?.let { prepareWarmFolder(it) } ?: completed(Unit) }
+
+    private fun warmLevel(folders: List<OID>, budget: Int): CompletableFuture<Unit> {
+        val level = folders.take(budget)
+        if (level.isEmpty()) return completed(Unit)
+        return level
+            .map { prepareWarmFolder(it) }
+            .allOf()
+            .thenCompose {
+                warmLevel(level.flatMap { presentedFolders(it) }, budget - level.size)
+            }
+    }
 
     private fun prepare() {
         client
@@ -123,6 +130,7 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
     companion object {
         const val BROWSE_LEAF_LIMIT = 256
         val WARM_UP_PRIORITY = RequestPriority.BACKGROUND
+        const val WARM_UP_FOLDER_BUDGET = 24
         val ENTERPRISES = OID("1.3.6.1.4.1")
         const val CHILD_LEAF_LIMIT = 64
         const val CHILDREN_LOADED_PER_ROUND = 32
