@@ -18,7 +18,7 @@ class Swiper {
                 id,
                 "base",
                 "Swiper",
-                "The Most Modern Mobile Touch Slider.",
+                "Shows views as slides that can be swiped between.",
             )
         private val VARIANT_AUTO_HORIZONTAL =
             PaletteEntry(

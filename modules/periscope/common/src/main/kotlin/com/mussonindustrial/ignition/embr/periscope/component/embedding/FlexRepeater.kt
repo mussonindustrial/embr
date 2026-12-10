@@ -27,7 +27,7 @@ class FlexRepeater {
                 id,
                 "row",
                 "Row",
-                "Creates multiple instances of views for display in another view. View props are handled server-side for decreased latency.",
+                "Repeats views in a row.",
             )
 
         private val VARIANT_COLUMN =
@@ -36,7 +36,7 @@ class FlexRepeater {
                 id,
                 "column",
                 "Column",
-                "Creates multiple instances of views for display in another view. View props are handled server-side for decreased latency.",
+                "Repeats views in a column.",
             )
 
         override val descriptor: ComponentDescriptor =
