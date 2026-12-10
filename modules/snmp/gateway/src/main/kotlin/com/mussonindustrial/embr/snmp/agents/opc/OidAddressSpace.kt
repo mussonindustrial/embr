@@ -3,7 +3,8 @@ package com.mussonindustrial.embr.snmp.agents.opc
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
 import com.mussonindustrial.embr.snmp.agents.opc.nodes.DescriptorSuffixNode
 import com.mussonindustrial.embr.snmp.model.ExtendedOid
-import com.mussonindustrial.embr.snmp.model.ObjectModel
+import com.mussonindustrial.embr.snmp.model.ObjectDescriptor
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.model.Snmp4jExtendedOid
 import com.mussonindustrial.embr.snmp.model.asExtendedOid
@@ -21,6 +22,7 @@ import org.eclipse.milo.opcua.sdk.server.AddressSpace
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceFilter
 import org.eclipse.milo.opcua.sdk.server.SimpleAddressSpaceFilter
+import org.eclipse.milo.opcua.sdk.server.items.DataItem
 import org.eclipse.milo.opcua.stack.core.*
 import org.eclipse.milo.opcua.stack.core.types.builtin.*
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger
@@ -71,13 +73,13 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     }
 
     fun readNonValueAttributes(requests: List<ReadRequest>): List<DataValue> {
-        val descriptors = device.model.getDescriptors(requests.map { it.oid })
-        return requests.zip(descriptors).map { (request, descriptor) ->
+        return requests.map { request ->
             val nodeId = request.readValueId.nodeId
             val attributeId = AttributeId.from(request.readValueId.attributeId).getOrNull()
+            val descriptor = device.model.describe(request.oid)
 
             attributeId
-                .runCatching { resolveAttributeValue(attributeId, nodeId, descriptor) }
+                .runCatching { resolveAttributeValue(attributeId, nodeId, request.oid, descriptor) }
                 .fold(
                     onSuccess = { DataValue(Variant(it)) },
                     onFailure = { DataValue((it as UaException).statusCode) },
@@ -89,14 +91,15 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     fun resolveAttributeValue(
         attributeId: AttributeId?,
         nodeId: NodeId,
-        descriptor: ObjectModel.Descriptor,
+        oid: Oid,
+        descriptor: ObjectDescriptor?,
     ): Any? {
         return when (attributeId) {
             AttributeId.NodeId -> nodeId
             AttributeId.NodeClass -> NodeClass.Variable
 
-            AttributeId.BrowseName -> qualifiedName(descriptor.oid.numeric)
-            AttributeId.DisplayName -> LocalizedText.english(descriptor.oid.numeric)
+            AttributeId.BrowseName -> qualifiedName(oid.numeric)
+            AttributeId.DisplayName -> LocalizedText.english(oid.numeric)
             AttributeId.Description -> LocalizedText.english("")
 
             AttributeId.WriteMask,
@@ -104,21 +107,9 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
 
             AttributeId.EventNotifier -> null
 
-            AttributeId.DataType ->
-                when (descriptor) {
-                    is ObjectModel.ValueDescriptor -> descriptor.snmpDataType.nodeId
-                    else -> OpcUaDataType.String.nodeId
-                }
-            AttributeId.ValueRank ->
-                when (descriptor) {
-                    is ObjectModel.ValueDescriptor -> ValueRank.Scalar.value
-                    else -> ValueRank.Scalar.value
-                }
-            AttributeId.ArrayDimensions ->
-                when (descriptor) {
-                    is ObjectModel.ValueDescriptor -> null
-                    else -> null
-                }
+            AttributeId.DataType -> descriptor?.dataType?.nodeId ?: OpcUaDataType.String.nodeId
+            AttributeId.ValueRank -> ValueRank.Scalar.value
+            AttributeId.ArrayDimensions -> null
 
             AttributeId.AccessLevel,
             AttributeId.UserAccessLevel -> AccessLevel.toValue(AccessLevel.READ_WRITE)
@@ -134,10 +125,10 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     }
 
     fun readSuffixAttributes(requests: List<ReadRequest>): List<DataValue> {
-        val descriptors = device.model.getDescriptors(requests.map { it.oid })
-        return requests.zip(descriptors).map { (request, descriptor) ->
+        return requests.map { request ->
             val nodeId = request.readValueId.nodeId
             val attributeId = AttributeId.from(request.readValueId.attributeId).getOrNull()
+            val descriptor = device.model.describe(request.oid)
 
             attributeId
                 .runCatching {
@@ -153,7 +144,7 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     fun resolveSuffixAttribute(
         attributeId: AttributeId?,
         nodeId: NodeId,
-        descriptor: ObjectModel.Descriptor,
+        descriptor: ObjectDescriptor?,
         suffix: String,
     ): Any? {
         val suffixNode =
@@ -224,6 +215,23 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
         references += nodeId.propertyOf(nodeId(oid.numeric).expanded())
         return references
     }
+
+    override fun onDataItemsCreated(items: List<DataItem>) {
+        device.model.pin(items.subscribedOids())
+        super.onDataItemsCreated(items)
+    }
+
+    override fun onDataItemsDeleted(items: List<DataItem>) {
+        device.model.unpin(items.subscribedOids())
+        super.onDataItemsDeleted(items)
+    }
+
+    private fun List<DataItem>.subscribedOids(): List<Oid> = map {
+        it.readValueId.nodeId.getPath()
+    }
+        .filter { it.isOid() }
+        .map { it.asExtendedOid() }
+        .filter { !it.hasSuffix }
 
     override fun getFilter(): AddressSpaceFilter {
         return filter

@@ -5,23 +5,17 @@ import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 
 interface ObjectModel {
 
-    val oids: List<Oid>
+    val size: Int
 
     fun observe(result: OidValue<SnmpResult>): OidValue<DataValue>
 
-    fun getDescriptors(oids: List<Oid>): List<Descriptor>
+    fun describe(oid: Oid): ObjectDescriptor?
 
-    sealed class Descriptor(val oid: Oid)
+    fun siblingDataType(oid: Oid): SnmpDataType?
 
-    class UnknownDescriptor(oid: Oid) : Descriptor(oid)
+    fun pin(oids: Collection<Oid>)
 
-    class ValueDescriptor(oid: Oid, val snmpDataType: SnmpDataType, val expectedSize: Int) :
-        Descriptor(oid)
-
-    class TableColumnDescriptor(oid: Oid, val snmpDataType: SnmpDataType) : Descriptor(oid)
-
-    class TableDescriptor(oid: Oid, val columns: List<TableColumnDescriptor>) : Descriptor(oid)
+    fun unpin(oids: Collection<Oid>)
 }
 
-fun ObjectModel.dataTypeOf(oid: Oid): SnmpDataType? =
-    (getDescriptors(listOf(oid)).single() as? ObjectModel.ValueDescriptor)?.snmpDataType
+data class ObjectDescriptor(val dataType: SnmpDataType, val expectedSize: Int)

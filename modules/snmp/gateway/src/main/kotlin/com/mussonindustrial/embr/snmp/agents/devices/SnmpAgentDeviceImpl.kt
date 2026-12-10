@@ -9,27 +9,30 @@ import com.mussonindustrial.embr.snmp.agents.opc.DiagnosticAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.MethodAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.ObjectModelAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.OidAddressSpace
+import com.mussonindustrial.embr.snmp.agents.requests.AgentChannel
 import com.mussonindustrial.embr.snmp.agents.requests.PduSizeDiscovery
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
-import com.mussonindustrial.embr.snmp.model.ConcurrentObjectModel
+import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
+import com.mussonindustrial.embr.snmp.agents.requests.TableReader
+import com.mussonindustrial.embr.snmp.agents.requests.WalkRequest
+import com.mussonindustrial.embr.snmp.agents.requests.allOf
+import com.mussonindustrial.embr.snmp.agents.scheduling.AgentRequestScheduler
+import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.agents.session.Snmp4jAgentSession
+import com.mussonindustrial.embr.snmp.model.BoundedObjectModel
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.model.Snmp4jOid
-import com.mussonindustrial.embr.snmp.model.SnmpResult
 import com.mussonindustrial.embr.snmp.model.toOidResult
 import com.mussonindustrial.embr.snmp.model.toSnmp4j
+import java.time.Clock
 import java.util.concurrent.TimeUnit
-import kotlin.collections.map
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.Lifecycle
 import org.eclipse.milo.opcua.sdk.server.LifecycleManager
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
-import org.snmp4j.util.TableUtils
-import org.snmp4j.util.TreeEvent
-import org.snmp4j.util.TreeListener
-import org.snmp4j.util.TreeUtils
 
 class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentContext<T>) :
     AddressSpaceComposite(context.deviceContext.server), SnmpAgentDevice {
@@ -41,11 +44,17 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     override var status: SnmpAgentDevice.Status = SnmpAgentDevice.Status.DISCONNECTED
         private set
 
-    override val model = ConcurrentObjectModel()
+    override val model = BoundedObjectModel()
     override val profile by lazy { SnmpAgentProfile(context.readTarget.maxSizeRequestPDU) }
-    private val reader by lazy { SnmpReader(context, profile, model) }
-    private val writer = SnmpWriter(this)
-    private val pduSizeDiscovery by lazy { PduSizeDiscovery(context, profile) }
+    private val session = Snmp4jAgentSession(context)
+    private val channel by lazy {
+        AgentChannel(session, createScheduler(), profile, model, logger)
+    }
+    private val reader by lazy { SnmpReader(channel) }
+    private val writer by lazy { SnmpWriter(channel, reader) }
+    private val pduSizeDiscovery by lazy { PduSizeDiscovery(channel) }
+    private val walker by lazy { SubtreeWalker(channel) }
+    private val tableReader by lazy { TableReader(walker) }
 
     val healthcheck = Healthcheck()
 
@@ -66,8 +75,7 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
         lifecycleManager.addLifecycle(healthcheck)
         lifecycleManager.addStartupTask {
             context.deviceContext.gatewayContext.executionManager.executeOnce {
-                pduSizeDiscovery.discoverIfNeeded()
-                learnObjectModel()
+                pduSizeDiscovery.discoverIfNeeded().join()
                 onDataItemsCreated(
                     context.deviceContext.subscriptionModel.getDataItems(
                         context.deviceContext.name,
@@ -77,8 +85,8 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
         }
     }
 
-    val treeUtils = TreeUtils(context.snmp, context.pduFactory)
-    val tableUtils = TableUtils(context.snmp, context.pduFactory)
+    private fun createScheduler() =
+        AgentRequestScheduler(session, server.scheduledExecutorService, Clock.systemUTC(), logger)
 
     override fun getStatus(): String {
         return status.toString()
@@ -106,15 +114,19 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     }
 
     override fun read(reads: List<Oid>): List<OidValue<DataValue>> {
-        return reader.get(reads).map { model.observe(it) }
+        return reader.get(reads).join().map { model.observe(it) }
     }
 
     override fun write(writes: List<Pair<Oid, Any?>>): List<OidValue<StatusCode>> {
-        return writer.set(writes)
+        return writer.set(writes).join()
     }
 
     override fun walk(roots: List<Oid>): List<OidValue<DataValue>> {
-        return walkRaw(roots).map { model.observe(it) }
+        val walks = roots.map {
+            walker.walk(WalkRequest(it.toSnmp4j(), RequestPriority.Interactive))
+        }
+        val leaves = walks.allOf().join().flatMap { it.leaves }
+        return leaves.map { model.observe(it.toOidResult()) }
     }
 
     override fun readTable(
@@ -122,60 +134,8 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
         lowerBoundIndex: Oid?,
         upperBoundIndex: Oid?,
     ): List<List<OidValue<DataValue>>> {
-        return readTableRaw(columns, lowerBoundIndex, upperBoundIndex).map {
-            it.map { result -> model.observe(result) }
-        }
-    }
-
-    fun walkRaw(roots: List<Oid>): List<OidValue<SnmpResult>> {
-        val results = treeUtils.walk(context.readTarget, roots.map { it.toSnmp4j() }.toTypedArray())
-        return results.flatMap {
-            it.variableBindings?.map { binding -> binding.toOidResult() } ?: listOf()
-        }
-    }
-
-    fun walkAsync(roots: List<Oid>, listener: WalkListener) {
-        treeUtils.walk(
-            context.readTarget,
-            roots.map { it.toSnmp4j() }.toTypedArray(),
-            context,
-            object : TreeListener {
-
-                override fun next(event: TreeEvent): Boolean {
-                    event.variableBindings?.forEach { binding ->
-                        listener.receiveEvent(binding.toOidResult())
-                    }
-                    return true
-                }
-
-                override fun isFinished(): Boolean = false
-
-                override fun finished(event: TreeEvent) {}
-            },
-        )
-    }
-
-    fun readTableRaw(
-        columns: List<Oid>,
-        lowerBoundIndex: Oid?,
-        upperBoundIndex: Oid?,
-    ): List<List<OidValue<SnmpResult>>> {
-        val results =
-            tableUtils.getTable(
-                context.readTarget,
-                columns.map { it.toSnmp4j() }.toTypedArray(),
-                lowerBoundIndex?.toSnmp4j(),
-                upperBoundIndex?.toSnmp4j(),
-            )
-        return results.mapNotNull { it.columns?.mapNotNull { binding -> binding?.toOidResult() } }
-    }
-
-    fun interface WalkListener {
-        fun receiveEvent(result: OidValue<SnmpResult>)
-    }
-
-    fun learnObjectModel() {
-        walkAsync(listOf(Snmp4jOid("1"))) { model.observe(it) }
+        val rows = tableReader.read(columns, lowerBoundIndex, upperBoundIndex).join()
+        return rows.map { row -> row.map { model.observe(it) } }
     }
 
     inner class Healthcheck : Lifecycle {

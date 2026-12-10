@@ -1,39 +1,45 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
-import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
-import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentProfile
+import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
-import com.mussonindustrial.embr.snmp.model.ObjectModel
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.model.SnmpResult
 import com.mussonindustrial.embr.snmp.model.toSnmp4j
+import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
 import org.snmp4j.smi.VariableBinding
 
-class SnmpReader(
-    private val context: SnmpAgentContext<*>,
-    private val profile: SnmpAgentProfile,
-    model: ObjectModel,
-) {
-    private val logger = context.logger.createSubLogger(SnmpReader::class.java)
-    private val planner = GetBatchPlanner(profile, model)
+class SnmpReader(private val channel: AgentChannel) {
 
-    fun get(oids: List<Oid>): List<OidValue<SnmpResult>> {
-        val results =
-            planner.plan(oids.distinct(), emptyGetPduSize()).flatMap { getBatch(it) }.toMap()
-        return oids.map { BasicOidValue(it, results.getValue(it)) }
+    private val logger = channel.logger.createSubLogger(SnmpReader::class.java)
+    private val planner = GetBatchPlanner(channel.profile, channel.model)
+
+    fun get(
+        oids: List<Oid>,
+        priority: RequestPriority = RequestPriority.Interactive,
+    ): CompletableFuture<List<OidValue<SnmpResult>>> {
+        val batches = planner.plan(oids.distinct(), emptyGetPduSize())
+        return batches
+            .map { getBatch(it, priority) }
+            .allOf()
+            .thenApply { answered ->
+                val results = answered.flatten().toMap()
+                oids.map { BasicOidValue(it, results.getValue(it)) }
+            }
     }
 
-    private fun getBatch(oids: List<Oid>): List<Pair<Oid, SnmpResult>> {
-        if (oids.isEmpty()) return emptyList()
+    private fun getBatch(oids: List<Oid>, priority: RequestPriority): BatchResults {
+        if (oids.isEmpty()) return completed(emptyList())
 
-        val response = send(oids) ?: return oids.map { it to SnmpResult.NoResponse }
-        return when {
-            response.errorStatus == PDU.noError -> answeredValues(oids, response)
-            response.errorStatus == PDU.tooBig -> getAfterResponseTooBig(oids)
-            response.errorIndex in 1..oids.size -> getWithoutFailedOid(oids, response)
-            else -> oids.map { it to SnmpResult.AgentError(response.errorStatus) }
+        return send(oids, priority).thenCompose { response ->
+            when {
+                response == null -> completed(oids.map { it to SnmpResult.NoResponse })
+                response.errorStatus == PDU.noError -> completed(answeredValues(oids, response))
+                response.errorStatus == PDU.tooBig -> getAfterResponseTooBig(oids, priority)
+                response.errorIndex in 1..oids.size -> getWithoutFailedOid(oids, response, priority)
+                else -> completed(oids.map { it to SnmpResult.AgentError(response.errorStatus) })
+            }
         }
     }
 
@@ -45,38 +51,41 @@ class SnmpReader(
         }
     }
 
-    private fun getAfterResponseTooBig(oids: List<Oid>): List<Pair<Oid, SnmpResult>> {
-        profile.rejectResponseSize(planner.estimateResponseSize(oids, emptyGetPduSize()))
+    private fun getAfterResponseTooBig(oids: List<Oid>, priority: RequestPriority): BatchResults {
+        channel.profile.rejectResponseSize(planner.estimateResponseSize(oids, emptyGetPduSize()))
         if (oids.size == 1) {
             logger.warn("GET of ${oids.single()} failed: the value is too large for the agent.")
-            return listOf(oids.single() to SnmpResult.AgentError(PDU.tooBig))
+            return completed(listOf(oids.single() to SnmpResult.AgentError(PDU.tooBig)))
         }
 
         val firstHalfSize = (oids.size + 1) / 2
-        return getBatch(oids.take(firstHalfSize)) + getBatch(oids.drop(firstHalfSize))
+        return listOf(
+                getBatch(oids.take(firstHalfSize), priority),
+                getBatch(oids.drop(firstHalfSize), priority),
+            )
+            .allOf()
+            .thenApply { it.flatten() }
     }
 
-    private fun getWithoutFailedOid(oids: List<Oid>, response: PDU): List<Pair<Oid, SnmpResult>> {
+    private fun getWithoutFailedOid(
+        oids: List<Oid>,
+        response: PDU,
+        priority: RequestPriority,
+    ): BatchResults {
         val failedOid = oids[response.errorIndex - 1]
         logger.debug("GET failed at OID $failedOid: ${response.errorStatusText}, retrying others.")
         val failed = failedOid to SnmpResult.AgentError(response.errorStatus)
-        return listOf(failed) + getBatch(oids - failedOid)
+        return getBatch(oids - failedOid, priority).thenApply { listOf(failed) + it }
     }
 
-    private fun send(oids: List<Oid>): PDU? {
+    private fun send(oids: List<Oid>, priority: RequestPriority): CompletableFuture<PDU?> {
         val request = createGetPdu().apply { oids.forEach { add(VariableBinding(it.toSnmp4j())) } }
-        return try {
-            context.snmp.send(request, context.readTarget).response.also {
-                if (it == null) logger.warn("GET failed: no response.")
-            }
-        } catch (e: Exception) {
-            logger.warn("GET failed with exception: ${e.message}", e)
-            null
-        }
+        return channel.send(request, channel.readTarget, priority)
     }
 
     private fun emptyGetPduSize(): Int = createGetPdu().berLength
 
-    private fun createGetPdu(): PDU =
-        context.pduFactory.createPDU(context.readTarget).apply { type = PDU.GET }
+    private fun createGetPdu(): PDU = channel.createReadPdu(PDU.GET)
 }
+
+private typealias BatchResults = CompletableFuture<List<Pair<Oid, SnmpResult>>>

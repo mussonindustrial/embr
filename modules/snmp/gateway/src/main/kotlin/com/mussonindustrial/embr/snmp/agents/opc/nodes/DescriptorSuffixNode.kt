@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.opc.nodes
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
-import com.mussonindustrial.embr.snmp.model.ObjectModel
+import com.mussonindustrial.embr.snmp.model.ObjectDescriptor
 import org.eclipse.milo.opcua.sdk.core.AccessLevel
 import org.eclipse.milo.opcua.sdk.core.ValueRank
 import org.eclipse.milo.opcua.stack.core.AttributeId
@@ -20,7 +20,7 @@ sealed class DescriptorSuffixNode(val name: String) {
     data class Context(
         val nodeId: NodeId,
         val device: SnmpAgentDevice,
-        val descriptor: ObjectModel.Descriptor,
+        val descriptor: ObjectDescriptor?,
     )
 
     open fun getBrowseName(context: Context): QualifiedName = QualifiedName(0, name)
@@ -68,21 +68,11 @@ sealed class DescriptorSuffixNode(val name: String) {
 
         override fun getValueRank(context: Context) = ValueRank.Scalar.value
 
-        override fun getValue(context: Context) =
-            (context.descriptor as? ObjectModel.ValueDescriptor)?.snmpDataType?.name
-    }
-
-    object ExpectedSize : DescriptorSuffixNode("ExpectedSize") {
-        override fun getDataType(context: Context): NodeId = OpcUaDataType.UInt32.nodeId
-
-        override fun getValueRank(context: Context) = ValueRank.Scalar.value
-
-        override fun getValue(context: Context) =
-            (context.descriptor as? ObjectModel.ValueDescriptor)?.expectedSize
+        override fun getValue(context: Context) = context.descriptor?.dataType?.name
     }
 
     companion object {
-        val ALL = listOf(DataType, ExpectedSize)
+        val ALL = listOf(DataType)
         private val byName = ALL.associateBy { it.name }
 
         fun from(name: String): DescriptorSuffixNode? = byName[name]

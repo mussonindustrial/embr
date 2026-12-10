@@ -96,6 +96,12 @@ class DiagnosticAddressSpace(val device: SnmpAgentDevice, composite: AddressSpac
         )
         addDiagnosticNode(
             folder.nodeId,
+            "MaxBulkRepetitions",
+            NodeIds.Int32,
+            AttributeFilters.getValue { DataValue(Variant(device.profile.maxBulkRepetitions)) },
+        )
+        addDiagnosticNode(
+            folder.nodeId,
             "RetryCount",
             NodeIds.UInt32,
             AttributeFilters.getValue { DataValue(Variant(device.context.readTarget.retries)) },
@@ -104,7 +110,7 @@ class DiagnosticAddressSpace(val device: SnmpAgentDevice, composite: AddressSpac
             folder.nodeId,
             "ObjectModelSize",
             NodeIds.UInt32,
-            AttributeFilters.getValue { DataValue(Variant(device.model.oids.size)) },
+            AttributeFilters.getValue { DataValue(Variant(device.model.size)) },
         )
     }
 

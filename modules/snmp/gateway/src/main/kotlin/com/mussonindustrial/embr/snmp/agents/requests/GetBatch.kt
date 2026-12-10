@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentProfile
-import com.mussonindustrial.embr.snmp.model.ObjectModel
+import com.mussonindustrial.embr.snmp.model.ObjectDescriptor
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.toSnmp4j
 import org.snmp4j.smi.Null
@@ -38,11 +38,9 @@ data class BindingSize(val requestSize: Int, val estimatedResponseSize: Int) {
         const val UNKNOWN_VALUE_SIZE_ESTIMATE = 64
         private val NULL_VALUE_SIZE = Null.instance.berLength
 
-        fun of(oid: Oid, descriptor: ObjectModel.Descriptor): BindingSize {
+        fun of(oid: Oid, descriptor: ObjectDescriptor?): BindingSize {
             val requestSize = VariableBinding(oid.toSnmp4j()).berLength
-            val valueSize =
-                (descriptor as? ObjectModel.ValueDescriptor)?.expectedSize
-                    ?: UNKNOWN_VALUE_SIZE_ESTIMATE
+            val valueSize = descriptor?.expectedSize ?: UNKNOWN_VALUE_SIZE_ESTIMATE
             return BindingSize(requestSize, requestSize - NULL_VALUE_SIZE + valueSize)
         }
     }

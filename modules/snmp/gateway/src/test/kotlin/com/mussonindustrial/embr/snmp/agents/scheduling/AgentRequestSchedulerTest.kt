@@ -1,0 +1,162 @@
+package com.mussonindustrial.embr.snmp.agents.scheduling
+
+import com.mussonindustrial.embr.snmp.testing.FakeAgent
+import com.mussonindustrial.embr.snmp.testing.TEST_LOGGER
+import io.kotest.core.spec.style.DescribeSpec
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.longs.shouldBeLessThan
+import io.kotest.matchers.shouldBe
+import java.time.Clock
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.snmp4j.PDU
+import org.snmp4j.smi.Integer32
+import org.snmp4j.smi.OID
+import org.snmp4j.smi.VariableBinding
+
+class AgentRequestSchedulerTest :
+    DescribeSpec(
+        {
+            val executor = Executors.newScheduledThreadPool(2)
+
+            fun scheduler(agent: FakeAgent, limits: SchedulerLimits = SchedulerLimits()) =
+                AgentRequestScheduler(agent, executor, Clock.systemUTC(), TEST_LOGGER, limits)
+
+            fun getRequest(oid: String) =
+                PDU().apply {
+                    type = PDU.GET
+                    add(VariableBinding(OID(oid)))
+                }
+
+            fun FakeAgent.withValues(vararg oids: String) = apply {
+                oids.forEach { mib[OID(it)] = Integer32(1) }
+            }
+
+            fun List<CompletableFuture<PDU?>>.awaitAll() =
+                CompletableFuture.allOf(*toTypedArray()).get(10, TimeUnit.SECONDS)
+
+            describe("AgentRequestScheduler") {
+                it("never exceeds the in-flight limit") {
+                    val agent = FakeAgent().withValues("1.3.6.1.1.0")
+                    agent.responseDelay = Duration.ofMillis(20)
+                    val scheduler = scheduler(agent, SchedulerLimits(maxInFlight = 2))
+
+                    List(10) {
+                            scheduler.send(
+                                getRequest("1.3.6.1.1.0"),
+                                agent.readTarget,
+                                RequestPriority.Interactive,
+                            )
+                        }
+                        .awaitAll()
+
+                    agent.peakConcurrentRequests shouldBeLessThanOrEqual 2
+                    agent.requests.size shouldBe 10
+                }
+
+                it("sends queued interactive requests before background requests") {
+                    val agent = FakeAgent().withValues("1.3.6.1.1.0", "1.3.6.1.2.0", "1.3.6.1.3.0")
+                    agent.responseDelay = Duration.ofMillis(50)
+                    val scheduler = scheduler(agent, SchedulerLimits(maxInFlight = 1))
+
+                    listOf(
+                            scheduler.send(
+                                getRequest("1.3.6.1.1.0"),
+                                agent.readTarget,
+                                RequestPriority.Interactive,
+                            ),
+                            scheduler.send(
+                                getRequest("1.3.6.1.3.0"),
+                                agent.readTarget,
+                                RequestPriority.Background,
+                            ),
+                            scheduler.send(
+                                getRequest("1.3.6.1.2.0"),
+                                agent.readTarget,
+                                RequestPriority.Interactive,
+                            ),
+                        )
+                        .awaitAll()
+
+                    agent.requestedOids() shouldContainExactly
+                        listOf("1.3.6.1.1.0", "1.3.6.1.2.0", "1.3.6.1.3.0")
+                }
+
+                it("spaces background requests by the minimum interval") {
+                    val agent = FakeAgent().withValues("1.3.6.1.1.0")
+                    val interval = Duration.ofMillis(100)
+                    val scheduler =
+                        scheduler(agent, SchedulerLimits(minBackgroundInterval = interval))
+
+                    val started = System.nanoTime()
+                    List(3) {
+                            scheduler.send(
+                                getRequest("1.3.6.1.1.0"),
+                                agent.readTarget,
+                                RequestPriority.Background,
+                            )
+                        }
+                        .awaitAll()
+
+                    interval.multipliedBy(2).toNanos() shouldBeLessThan System.nanoTime() - started
+                }
+
+                it("fails requests immediately while the agent is unreachable") {
+                    val agent = FakeAgent().withValues("1.3.6.1.1.0")
+                    agent.isReachable = false
+                    val scheduler = scheduler(agent)
+
+                    List(CircuitBreaker.FAILURE_THRESHOLD) {
+                            scheduler.send(
+                                getRequest("1.3.6.1.1.0"),
+                                agent.readTarget,
+                                RequestPriority.Interactive,
+                            )
+                        }
+                        .awaitAll()
+                    val rejected =
+                        scheduler
+                            .send(
+                                getRequest("1.3.6.1.1.0"),
+                                agent.readTarget,
+                                RequestPriority.Interactive,
+                            )
+                            .get(1, TimeUnit.SECONDS)
+
+                    rejected shouldBe null
+                    scheduler.breaker.isOpen shouldBe true
+                    agent.requests.size shouldBe CircuitBreaker.FAILURE_THRESHOLD
+                }
+
+                it("frees the in-flight slot when the transport fails to send") {
+                    val agent = FakeAgent().withValues("1.3.6.1.1.0")
+                    val scheduler = scheduler(agent, SchedulerLimits(maxInFlight = 1))
+                    agent.failsToSend = true
+
+                    val failed =
+                        scheduler
+                            .send(
+                                getRequest("1.3.6.1.1.0"),
+                                agent.readTarget,
+                                RequestPriority.Interactive,
+                            )
+                            .get(5, TimeUnit.SECONDS)
+                    agent.failsToSend = false
+                    val answered =
+                        scheduler
+                            .send(
+                                getRequest("1.3.6.1.1.0"),
+                                agent.readTarget,
+                                RequestPriority.Interactive,
+                            )
+                            .get(5, TimeUnit.SECONDS)
+
+                    failed shouldBe null
+                    answered?.errorStatus shouldBe PDU.noError
+                }
+            }
+        },
+    )

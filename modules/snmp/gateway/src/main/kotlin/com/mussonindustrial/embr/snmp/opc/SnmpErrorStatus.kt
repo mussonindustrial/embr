@@ -8,6 +8,27 @@ object SnmpErrorStatus {
 
     fun toStatusCode(errorStatus: Int): StatusCode = StatusCode(toStatusCodeValue(errorStatus))
 
+    fun isRejectedBeforeApplying(errorStatus: Int): Boolean =
+        errorStatus in REJECTED_BEFORE_APPLYING
+
+    private val REJECTED_BEFORE_APPLYING =
+        setOf(
+            PDU.noSuchName,
+            PDU.badValue,
+            PDU.readOnly,
+            PDU.noAccess,
+            PDU.wrongType,
+            PDU.wrongLength,
+            PDU.wrongEncoding,
+            PDU.wrongValue,
+            PDU.noCreation,
+            PDU.inconsistentValue,
+            PDU.resourceUnavailable,
+            PDU.authorizationError,
+            PDU.notWritable,
+            PDU.inconsistentName,
+        )
+
     private fun toStatusCodeValue(errorStatus: Int): Long =
         when (errorStatus) {
             PDU.noError -> StatusCodes.Good

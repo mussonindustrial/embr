@@ -8,8 +8,8 @@ class GetBatchPlanner(private val profile: SnmpAgentProfile, private val model: 
 
     fun plan(oids: List<Oid>, emptyPduSize: Int): List<List<Oid>> {
         val batches = mutableListOf<GetBatch>()
-        oids.zip(model.getDescriptors(oids)).forEach { (oid, descriptor) ->
-            val binding = BindingSize.of(oid, descriptor)
+        oids.forEach { oid ->
+            val binding = BindingSize.of(oid, model.describe(oid))
             val current = batches.lastOrNull()
             if (current != null && current.fits(binding, profile)) {
                 current.add(oid, binding)
@@ -22,8 +22,8 @@ class GetBatchPlanner(private val profile: SnmpAgentProfile, private val model: 
 
     fun estimateResponseSize(oids: List<Oid>, emptyPduSize: Int): Int {
         val batch = GetBatch(emptyPduSize)
-        oids.zip(model.getDescriptors(oids)).forEach { (oid, descriptor) ->
-            batch.add(oid, BindingSize.of(oid, descriptor))
+        oids.forEach { oid ->
+            batch.add(oid, BindingSize.of(oid, model.describe(oid)))
         }
         return batch.estimatedResponseSize
     }
