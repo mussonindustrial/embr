@@ -3,11 +3,12 @@ package com.mussonindustrial.ignition.embr.periscope
 import com.inductiveautomation.ignition.common.BundleUtil
 import com.inductiveautomation.ignition.common.licensing.LicenseState
 import com.inductiveautomation.ignition.common.script.ScriptManager
-import com.inductiveautomation.ignition.common.script.hints.PropertiesFileDocProvider
 import com.inductiveautomation.ignition.gateway.dataroutes.RouteGroup
 import com.inductiveautomation.ignition.gateway.model.AbstractGatewayModuleHook
 import com.inductiveautomation.ignition.gateway.model.GatewayContext
 import com.mussonindustrial.embr.common.Embr
+import com.mussonindustrial.embr.common.scripting.ScriptScope
+import com.mussonindustrial.embr.common.scripting.addScriptModule
 import com.mussonindustrial.ignition.embr.periscope.Meta.SHORT_MODULE_ID
 import com.mussonindustrial.ignition.embr.periscope.handlers.ClientBundleHandler
 import com.mussonindustrial.ignition.embr.periscope.handlers.ClientResourceHandler
@@ -16,6 +17,7 @@ import com.mussonindustrial.ignition.embr.periscope.handlers.VirtualModuleHandle
 import com.mussonindustrial.ignition.embr.periscope.js.modules.GlobalModule
 import com.mussonindustrial.ignition.embr.periscope.js.modules.SystemModule
 import com.mussonindustrial.ignition.embr.periscope.scripting.JavaScriptFunctions
+import com.mussonindustrial.ignition.embr.periscope.scripting.PeriscopeScriptModules
 import com.mussonindustrial.ignition.embr.periscope.scripting.QueueFunctions
 import java.util.*
 import org.slf4j.Logger
@@ -96,19 +98,14 @@ class PeriscopeGatewayHook : AbstractGatewayModuleHook() {
 
     override fun initializeScriptManager(manager: ScriptManager) {
         manager.addScriptModule(
-            "system.perspective",
+            PeriscopeScriptModules.javaScript,
             JavaScriptFunctions(this.context),
-            PropertiesFileDocProvider(),
+            ScriptScope.GATEWAY,
         )
         manager.addScriptModule(
-            "system.perspective",
+            PeriscopeScriptModules.queue,
             QueueFunctions(this.context),
-            PropertiesFileDocProvider(),
-        )
-        manager.addScriptModule(
-            "system.perspective",
-            QueueFunctions(this.context),
-            PropertiesFileDocProvider(),
+            ScriptScope.GATEWAY,
         )
     }
 

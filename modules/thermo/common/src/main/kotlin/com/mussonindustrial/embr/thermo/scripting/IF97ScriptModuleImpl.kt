@@ -1,26 +1,14 @@
 package com.mussonindustrial.embr.thermo.scripting
 
-import com.inductiveautomation.ignition.common.BundleUtil
 import com.inductiveautomation.ignition.common.script.builtin.KeywordArgs
 import com.inductiveautomation.ignition.common.script.hints.JythonElement
 import com.mussonindustrial.embr.thermo.IF97PyArgOverloads
-import com.mussonindustrial.embr.thermo.scriptModulePath
 import org.python.core.PyObject
 
 class IF97ScriptModuleImpl : IF97ScriptModule {
 
     companion object {
         const val BUNDLE_PREFIX = "IF97ScriptModule"
-        const val PATH = "$scriptModulePath.if97"
-
-        init {
-            BundleUtil.get()
-                .addBundle(
-                    IF97ScriptModule::class.java.getSimpleName(),
-                    IF97ScriptModule::class.java.getClassLoader(),
-                    IF97ScriptModule::class.java.getName().replace('.', '/'),
-                )
-        }
     }
 
     @JythonElement(docBundlePrefix = BUNDLE_PREFIX)
