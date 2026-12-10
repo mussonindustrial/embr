@@ -1,9 +1,6 @@
-package com.mussonindustrial.embr.snmp.agents.requests.set
+package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
-import com.mussonindustrial.embr.snmp.agents.requests.BatchedRequest
-import com.mussonindustrial.embr.snmp.agents.requests.BindingSize
-import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid

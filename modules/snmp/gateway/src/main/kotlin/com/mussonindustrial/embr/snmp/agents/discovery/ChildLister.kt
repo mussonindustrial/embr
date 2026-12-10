@@ -2,8 +2,8 @@ package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
-import com.mussonindustrial.embr.snmp.agents.requests.walk.OidTraversal
-import com.mussonindustrial.embr.snmp.agents.requests.walk.TraversalEnd
+import com.mussonindustrial.embr.snmp.agents.requests.OidTraversal
+import com.mussonindustrial.embr.snmp.agents.requests.TraversalEnd
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import com.mussonindustrial.embr.snmp.util.extendedBy

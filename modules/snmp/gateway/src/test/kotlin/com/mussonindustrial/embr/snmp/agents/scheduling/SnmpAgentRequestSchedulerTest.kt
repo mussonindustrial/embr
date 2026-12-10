@@ -23,8 +23,10 @@ class SnmpAgentRequestSchedulerTest :
         {
             val executor = Executors.newScheduledThreadPool(2)
 
-            fun scheduler(agent: FakeAgent, limits: SchedulerLimits = SchedulerLimits()) =
-                SnmpAgentRequestScheduler(agent, executor, Clock.systemUTC(), TEST_LOGGER, limits)
+            fun scheduler(
+                agent: FakeAgent,
+                limits: SnmpAgentRequestScheduler.Limits = SnmpAgentRequestScheduler.Limits(),
+            ) = SnmpAgentRequestScheduler(agent, executor, Clock.systemUTC(), TEST_LOGGER, limits)
 
             fun getRequest(oid: String) =
                 PDU().apply {
@@ -43,7 +45,8 @@ class SnmpAgentRequestSchedulerTest :
                 it("never exceeds the in-flight limit") {
                     val agent = FakeAgent().withValues("1.3.6.1.1.0")
                     agent.responseDelay = Duration.ofMillis(20)
-                    val scheduler = scheduler(agent, SchedulerLimits(maxInFlight = 2))
+                    val scheduler =
+                        scheduler(agent, SnmpAgentRequestScheduler.Limits(maxInFlight = 2))
 
                     List(10) {
                             scheduler.send(
@@ -61,7 +64,8 @@ class SnmpAgentRequestSchedulerTest :
                 it("sends queued interactive requests before background requests") {
                     val agent = FakeAgent().withValues("1.3.6.1.1.0", "1.3.6.1.2.0", "1.3.6.1.3.0")
                     agent.responseDelay = Duration.ofMillis(50)
-                    val scheduler = scheduler(agent, SchedulerLimits(maxInFlight = 1))
+                    val scheduler =
+                        scheduler(agent, SnmpAgentRequestScheduler.Limits(maxInFlight = 1))
 
                     listOf(
                             scheduler.send(
@@ -90,7 +94,10 @@ class SnmpAgentRequestSchedulerTest :
                     val agent = FakeAgent().withValues("1.3.6.1.1.0")
                     val interval = Duration.ofMillis(100)
                     val scheduler =
-                        scheduler(agent, SchedulerLimits(minBackgroundInterval = interval))
+                        scheduler(
+                            agent,
+                            SnmpAgentRequestScheduler.Limits(minBackgroundInterval = interval),
+                        )
 
                     val started = System.nanoTime()
                     List(3) {
@@ -134,7 +141,8 @@ class SnmpAgentRequestSchedulerTest :
 
                 it("frees the in-flight slot when the transport fails to send") {
                     val agent = FakeAgent().withValues("1.3.6.1.1.0")
-                    val scheduler = scheduler(agent, SchedulerLimits(maxInFlight = 1))
+                    val scheduler =
+                        scheduler(agent, SnmpAgentRequestScheduler.Limits(maxInFlight = 1))
                     agent.failsToSend = true
 
                     val failed =

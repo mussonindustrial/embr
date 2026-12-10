@@ -5,7 +5,9 @@ import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceProfileConfig
 import com.mussonindustrial.embr.common.logging.getLoggerEx
 import com.mussonindustrial.embr.snmp.agents.configuration.SnmpAgentConfig
+import java.util.concurrent.CompletableFuture
 import org.eclipse.milo.opcua.sdk.server.Lifecycle
+import org.snmp4j.PDU
 import org.snmp4j.Snmp
 import org.snmp4j.Target
 import org.snmp4j.smi.Address
@@ -19,7 +21,7 @@ abstract class SnmpAgentContext<C : SnmpAgentConfig>(
     val deviceContext: DeviceContext,
     val deviceConfig: DeviceProfileConfig,
     val snmpConfig: C,
-) : Lifecycle {
+) : Lifecycle, SnmpAgentSession {
 
     val logger: LoggerEx =
         getLoggerEx(
@@ -30,17 +32,17 @@ abstract class SnmpAgentContext<C : SnmpAgentConfig>(
             ),
         )
 
-    val pduFactory: PDUFactory = DefaultPDUFactory()
+    private val pduFactory: PDUFactory = DefaultPDUFactory()
     val snmp =
         Snmp(DefaultUdpTransportMapping()).apply {
             addTransportMapping(DefaultTcpTransportMapping())
         }
 
-    lateinit var readTarget: Target<Address>
-        private set
+    override lateinit var readTarget: Target<Address>
+        protected set
 
-    var writeTarget: Target<Address>? = null
-        private set
+    override var writeTarget: Target<Address>? = null
+        protected set
 
     protected val timeoutMillis: Long
         get() = snmpConfig.connectivity.timeout.toLong()
@@ -58,6 +60,20 @@ abstract class SnmpAgentContext<C : SnmpAgentConfig>(
 
     override fun shutdown() {
         snmp.close()
+    }
+
+    override fun createPdu(target: Target<Address>, type: Int): PDU =
+        pduFactory.createPDU(target).apply { this.type = type }
+
+    override fun send(request: PDU, target: Target<Address>): CompletableFuture<PDU?> {
+        val response = CompletableFuture<PDU?>()
+        try {
+            snmp.send(request, target, null, ResponseCompleter(response))
+        } catch (e: Exception) {
+            logger.debug("Sending ${PDU.getTypeString(request.type)} failed: ${e.message}", e)
+            response.complete(null)
+        }
+        return response
     }
 
     private fun agentAddress(): Address =

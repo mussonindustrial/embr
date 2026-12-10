@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.objects.SnmpResult
-import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.toOid
 import com.mussonindustrial.embr.snmp.util.completed

@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.testing
 
-import com.mussonindustrial.embr.snmp.agents.session.ResponseCompleter
-import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSession
+import com.mussonindustrial.embr.snmp.agents.context.ResponseCompleter
+import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.CommunityTarget
 import org.snmp4j.PDU

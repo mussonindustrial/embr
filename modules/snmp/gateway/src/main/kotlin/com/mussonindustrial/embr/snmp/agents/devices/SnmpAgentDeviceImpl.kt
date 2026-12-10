@@ -13,7 +13,6 @@ import com.mussonindustrial.embr.snmp.agents.opc.browse.OidAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.browse.OidTreeRootAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.diagnostics.DiagnosticAddressSpace
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
-import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSessionImpl
 import java.time.Clock
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.LifecycleManager
@@ -78,16 +77,15 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     }
 
     private fun createClient(): SnmpAgentClient {
-        val session = SnmpAgentSessionImpl(context)
         val scheduler =
             SnmpAgentRequestScheduler(
-                session,
+                context,
                 server.scheduledExecutorService,
                 Clock.systemUTC(),
                 logger,
             )
         val profile = SnmpAgentProfile(context.readTarget.maxSizeRequestPDU)
-        return SnmpAgentClient(session, scheduler, profile, BoundedObjectModel(), logger)
+        return SnmpAgentClient(context, scheduler, profile, BoundedObjectModel(), logger)
     }
 
     private fun restoreSubscriptions() {

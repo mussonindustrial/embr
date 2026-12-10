@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSession
+import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -18,7 +18,7 @@ class SnmpAgentRequestScheduler(
     val executor: ScheduledExecutorService,
     private val clock: Clock,
     logger: LoggerEx,
-    private val limits: SchedulerLimits = SchedulerLimits(),
+    private val limits: Limits = Limits(),
 ) {
     val connection = SnmpAgentConnection(clock)
 
@@ -144,4 +144,9 @@ class SnmpAgentRequestScheduler(
         val mayAttemptReconnect: Boolean
             get() = priority == RequestPriority.INTERACTIVE && !mayGoUnanswered
     }
+
+    data class Limits(
+        val maxInFlight: Int = 2,
+        val minBackgroundInterval: Duration = Duration.ofMillis(100),
+    )
 }

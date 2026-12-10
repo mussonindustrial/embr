@@ -1,4 +1,4 @@
-package com.mussonindustrial.embr.snmp.agents.requests.walk
+package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.testing.FakeAgent

@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.testing
 
-import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSession
+import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
 import java.time.Duration
 import java.util.TreeMap
 import java.util.concurrent.CompletableFuture

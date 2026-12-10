@@ -2,9 +2,9 @@ package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
-import com.mussonindustrial.embr.snmp.agents.requests.walk.SubtreeWalker
-import com.mussonindustrial.embr.snmp.agents.requests.walk.TraversalEnd
-import com.mussonindustrial.embr.snmp.agents.requests.walk.WalkRequest
+import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
+import com.mussonindustrial.embr.snmp.agents.requests.TraversalEnd
+import com.mussonindustrial.embr.snmp.agents.requests.WalkRequest
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture

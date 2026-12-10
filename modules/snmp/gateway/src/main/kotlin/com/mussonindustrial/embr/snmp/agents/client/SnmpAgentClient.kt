@@ -1,17 +1,17 @@
 package com.mussonindustrial.embr.snmp.agents.client
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
+import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
 import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
-import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
-import com.mussonindustrial.embr.snmp.agents.requests.set.SnmpWriter
-import com.mussonindustrial.embr.snmp.agents.requests.walk.SubtreeWalker
-import com.mussonindustrial.embr.snmp.agents.requests.walk.TableReader
-import com.mussonindustrial.embr.snmp.agents.requests.walk.WalkRequest
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
+import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
+import com.mussonindustrial.embr.snmp.agents.requests.TableReader
+import com.mussonindustrial.embr.snmp.agents.requests.WalkRequest
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
-import com.mussonindustrial.embr.snmp.agents.session.SnmpAgentSession
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.model.toSnmp4j

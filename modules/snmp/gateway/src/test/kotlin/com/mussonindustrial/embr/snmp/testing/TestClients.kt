@@ -5,7 +5,6 @@ import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
 import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
-import com.mussonindustrial.embr.snmp.agents.scheduling.SchedulerLimits
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
 import java.time.Clock
 import java.time.Duration
@@ -15,14 +14,15 @@ import org.snmp4j.smi.OctetString
 
 private val testExecutor = Executors.newScheduledThreadPool(4)
 
-val FAST_SCHEDULER_LIMITS = SchedulerLimits(minBackgroundInterval = Duration.ofMillis(1))
+val FAST_SCHEDULER_LIMITS =
+    SnmpAgentRequestScheduler.Limits(minBackgroundInterval = Duration.ofMillis(1))
 
 val TEST_LOGGER: LoggerEx = LoggerEx.newBuilder().build("test")
 
 fun FakeAgent.client(
     model: ObjectModel = BoundedObjectModel(),
     profile: SnmpAgentProfile = SnmpAgentProfile(readTarget.maxSizeRequestPDU),
-    limits: SchedulerLimits = FAST_SCHEDULER_LIMITS,
+    limits: SnmpAgentRequestScheduler.Limits = FAST_SCHEDULER_LIMITS,
 ): SnmpAgentClient =
     SnmpAgentClient(
         this,

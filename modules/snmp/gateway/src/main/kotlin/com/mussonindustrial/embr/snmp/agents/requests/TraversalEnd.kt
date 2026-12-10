@@ -1,4 +1,4 @@
-package com.mussonindustrial.embr.snmp.agents.requests.walk
+package com.mussonindustrial.embr.snmp.agents.requests
 
 enum class TraversalEnd(val isFailure: Boolean) {
     EXHAUSTED(false),

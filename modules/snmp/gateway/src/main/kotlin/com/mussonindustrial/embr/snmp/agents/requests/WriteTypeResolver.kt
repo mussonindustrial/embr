@@ -1,7 +1,6 @@
-package com.mussonindustrial.embr.snmp.agents.requests.set
+package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
-import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import com.mussonindustrial.embr.snmp.util.completed

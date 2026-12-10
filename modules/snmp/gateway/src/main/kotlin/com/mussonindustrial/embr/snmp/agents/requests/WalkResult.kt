@@ -1,4 +1,4 @@
-package com.mussonindustrial.embr.snmp.agents.requests.walk
+package com.mussonindustrial.embr.snmp.agents.requests
 
 import org.snmp4j.smi.VariableBinding
 
