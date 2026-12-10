@@ -13,34 +13,7 @@ You can also return promises from the function, allowing for asynchronous behavi
 
 ## Syntax
 
-```python
-system.perspective.runJavaScriptAsync(function, [args], [callback], [sessionId], [pageId])
-```
-
-### Parameters
-
-<APITable>
-
-| Type | Parameter | Description |
-| --- | --- | --- |
-| _String_ | function | JavaScript function to run. Should be formatted as an arrow function. You may return a promise and resolve it later.
-| _Dictionary\<String, any>_ | args | _Optional._ Dictionary of arguments to use when calling the function. The keys of the dictionary should match the names of the arrow function arguments.
-| _Function_ | callback | _Optional._ Function to run once the function has returned/resolved. Should take a single parameter containing the result of the function.
-| _String_ | sessionId | _Optional._ Identifier of the Session to target. If omitted, the current Session will be used automatically. When targeting a different Session, the pageId parameter must be included in the call.
-| _String_ | pageId | _Optional._ Identifier of the page to be closed. If omitted, the current pageId is used. 
-
-</APITable>
-
-
-### Returns
-Nothing
-:::info
-The function does not return a value directly to the caller. 
-Instead, the result is passed to the provided callback function once the JavaScript code has completed execution.
-:::
-
-### Scope
-Gateway, Perspective Session
+<ScriptFunction module="system.perspective" name="runJavaScriptAsync" />
 
 ## Detailed Explanation
 

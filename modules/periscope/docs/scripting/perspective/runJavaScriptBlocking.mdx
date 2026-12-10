@@ -9,29 +9,7 @@ You can also pass arguments to the JavaScript function.
 
 ## Syntax
 
-```python
-system.perspective.runJavaScriptBlocking(function, [args], [sessionId], [pageId])
-```
-
-### Parameters
-
-<APITable>
-
-| Type | Parameter | Description |
-| --- | --- | --- |
-| _String_ | function | JavaScript function to run. Should be formatted as an arrow function. You may return a promise and resolve it later.
-| _Dictionary\<String, any>_ | args | _Optional._ Dictionary of arguments to use when calling the function. The keys of the dictionary should match the names of the arrow function arguments.
-| _String_ | sessionId | _Optional._ Identifier of the Session to target. If omitted, the current Session will be used automatically. When targeting a different Session, the pageId parameter must be included in the call.
-| _String_ | pageId | _Optional._ Identifier of the page to be closed. If omitted, the current pageId is used. 
-
-</APITable>
-
-
-### Returns
-__Any__ - The return value of the JavaScript function.
-
-### Scope
-Gateway, Perspective Session
+<ScriptFunction module="system.perspective" name="runJavaScriptBlocking" />
 
 ## Detailed Explanation
 
