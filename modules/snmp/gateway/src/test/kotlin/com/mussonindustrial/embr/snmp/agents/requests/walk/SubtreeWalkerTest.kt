@@ -4,7 +4,7 @@ import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.SYSTEM
-import com.mussonindustrial.embr.snmp.testing.channel
+import com.mussonindustrial.embr.snmp.testing.client
 import com.mussonindustrial.embr.snmp.testing.withInterfaceTable
 import com.mussonindustrial.embr.snmp.testing.withSystemGroup
 import io.kotest.core.spec.style.DescribeSpec
@@ -21,7 +21,7 @@ class SubtreeWalkerTest :
     DescribeSpec(
         {
             fun FakeAgent.walk(request: WalkRequest): WalkResult =
-                SubtreeWalker(channel()).walk(request).get(10, TimeUnit.SECONDS)
+                SubtreeWalker(client()).walk(request).get(10, TimeUnit.SECONDS)
 
             describe("SubtreeWalker") {
                 it("returns every leaf of the subtree and nothing beyond it") {
@@ -67,17 +67,17 @@ class SubtreeWalkerTest :
                 it("asks for fewer repetitions when an agent leaves large requests unanswered") {
                     val agent = FakeAgent().withInterfaceTable(rows = 40)
                     agent.maxBulkRepetitionsAnswered = 5
-                    val channel = agent.channel()
+                    val client = agent.client()
 
                     val result =
-                        SubtreeWalker(channel)
+                        SubtreeWalker(client)
                             .walk(WalkRequest(OID(IF_DESCR), RequestPriority.INTERACTIVE))
                             .get(10, TimeUnit.SECONDS)
 
                     result.leaves shouldHaveSize 40
                     result.end shouldBe TraversalEnd.EXHAUSTED
-                    channel.profile.maxBulkRepetitions shouldBeLessThanOrEqual 5
-                    channel.scheduler.connection.state.isWaitingToReconnect shouldBe false
+                    client.profile.maxBulkRepetitions shouldBeLessThanOrEqual 5
+                    client.scheduler.connection.state.isWaitingToReconnect shouldBe false
                 }
             }
         },

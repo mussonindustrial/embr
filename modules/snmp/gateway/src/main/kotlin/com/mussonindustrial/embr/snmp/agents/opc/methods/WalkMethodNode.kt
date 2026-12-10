@@ -28,7 +28,7 @@ class WalkMethodNode(
 
     override fun invoke(inputs: List<Variant>): Variant? {
         val roots = inputs.firstOrNull()?.value as? Array<*> ?: return null
-        val values = device.walk(roots.map { (it as String).asExtendedOid() })
+        val values = device.client.walk(roots.map { (it as String).asExtendedOid() }).join()
         return Variant(values.map { it.encoded() }.toTypedArray())
     }
 }

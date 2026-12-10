@@ -1,4 +1,4 @@
-package com.mussonindustrial.embr.snmp.agents.channel
+package com.mussonindustrial.embr.snmp.agents.client
 
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
@@ -8,9 +8,9 @@ import org.snmp4j.PDU
 import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.VariableBinding
 
-class PduSizeDiscovery(private val channel: SnmpAgentChannel) {
+class PduSizeDiscovery(private val client: SnmpAgentClient) {
 
-    private val logger = channel.logger.createSubLogger(PduSizeDiscovery::class.java)
+    private val logger = client.logger.createSubLogger(PduSizeDiscovery::class.java)
     private val running = AtomicReference<CompletableFuture<Unit>?>()
 
     @Volatile
@@ -36,7 +36,7 @@ class PduSizeDiscovery(private val channel: SnmpAgentChannel) {
             logger.info("PDU size discovery skipped: the agent did not respond. Will retry.")
             return
         }
-        channel.profile.useDiscoveredSizes(
+        client.profile.useDiscoveredSizes(
             largestAccepted.requestSize,
             largestAccepted.responseSize,
         )
@@ -47,7 +47,7 @@ class PduSizeDiscovery(private val channel: SnmpAgentChannel) {
     private fun findLargestAcceptedProbe(): CompletableFuture<ProbeOutcome.Accepted?> =
         send(createProbe(0)).thenCompose { first ->
             if (first !is ProbeOutcome.Accepted) return@thenCompose completed(null)
-            search(first, first.requestSize + 1, channel.readTarget.maxSizeRequestPDU)
+            search(first, first.requestSize + 1, client.readTarget.maxSizeRequestPDU)
         }
 
     private fun search(
@@ -67,7 +67,7 @@ class PduSizeDiscovery(private val channel: SnmpAgentChannel) {
     }
 
     private fun createProbe(maxSize: Int): PDU {
-        val probe = channel.createReadPdu(PDU.GET)
+        val probe = client.createReadPdu(PDU.GET)
         do {
             probe.add(VariableBinding(SnmpConstants.sysObjectID))
         } while (probe.berLength <= maxSize)
@@ -77,8 +77,8 @@ class PduSizeDiscovery(private val channel: SnmpAgentChannel) {
     }
 
     private fun send(probe: PDU): CompletableFuture<ProbeOutcome> {
-        val probeTarget = channel.readTarget.duplicate().apply { retries = 0 }
-        return channel
+        val probeTarget = client.readTarget.duplicate().apply { retries = 0 }
+        return client
             .send(probe, probeTarget, RequestPriority.BACKGROUND, mayGoUnanswered = true)
             .thenApply { response ->
                 if (response == null || response.errorStatus != PDU.noError) {

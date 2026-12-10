@@ -1,7 +1,7 @@
-package com.mussonindustrial.embr.snmp.agents.channel
+package com.mussonindustrial.embr.snmp.agents.client
 
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
-import com.mussonindustrial.embr.snmp.testing.channel
+import com.mussonindustrial.embr.snmp.testing.client
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
@@ -20,41 +20,40 @@ class PduSizeDiscoveryTest :
                 it("finds the largest response the agent will send") {
                     val agent = agentWithSysObjectId()
                     agent.maxResponseSize = 1024
-                    val channel = agent.channel()
-                    val discovery = PduSizeDiscovery(channel)
+                    val client = agent.client()
+                    val discovery = PduSizeDiscovery(client)
 
                     discovery.discoverIfNeeded().get(30, TimeUnit.SECONDS)
 
                     discovery.isComplete shouldBe true
-                    channel.profile.maxResponsePduSize shouldBeLessThanOrEqual 1024
-                    channel.profile.maxResponsePduSize shouldBeGreaterThan 900
+                    client.profile.maxResponsePduSize shouldBeLessThanOrEqual 1024
+                    client.profile.maxResponsePduSize shouldBeGreaterThan 900
                 }
 
                 it("leaves the profile unchanged and retries later when the agent is unreachable") {
                     val agent = agentWithSysObjectId()
                     agent.isReachable = false
-                    val channel = agent.channel()
-                    val discovery = PduSizeDiscovery(channel)
+                    val client = agent.client()
+                    val discovery = PduSizeDiscovery(client)
 
                     discovery.discoverIfNeeded().get(30, TimeUnit.SECONDS)
 
                     discovery.isComplete shouldBe false
-                    channel.profile.maxResponsePduSize shouldBe
-                        SnmpAgentProfile.DEFAULT_MAX_PDU_SIZE
+                    client.profile.maxResponsePduSize shouldBe SnmpAgentProfile.DEFAULT_MAX_PDU_SIZE
                 }
 
                 it("finds the largest response of an agent that drops oversized requests") {
                     val agent = agentWithSysObjectId()
                     agent.maxResponseSize = 1024
                     agent.answersOversizedWithTooBig = false
-                    val channel = agent.channel()
-                    val discovery = PduSizeDiscovery(channel)
+                    val client = agent.client()
+                    val discovery = PduSizeDiscovery(client)
 
                     discovery.discoverIfNeeded().get(60, TimeUnit.SECONDS)
 
                     discovery.isComplete shouldBe true
-                    channel.profile.maxResponsePduSize shouldBeGreaterThan 900
-                    channel.scheduler.connection.state.isWaitingToReconnect shouldBe false
+                    client.profile.maxResponsePduSize shouldBeGreaterThan 900
+                    client.scheduler.connection.state.isWaitingToReconnect shouldBe false
                 }
             }
         },

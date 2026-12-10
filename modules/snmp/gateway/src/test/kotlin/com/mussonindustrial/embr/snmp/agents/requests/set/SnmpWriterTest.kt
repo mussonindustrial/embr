@@ -5,7 +5,7 @@ import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Snmp4jOid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
-import com.mussonindustrial.embr.snmp.testing.channel
+import com.mussonindustrial.embr.snmp.testing.client
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -34,8 +34,8 @@ class SnmpWriterTest :
                 }
 
             fun FakeAgent.write(vararg writes: Pair<String, Any?>): List<StatusCode> {
-                val channel = channel()
-                val writer = SnmpWriter(channel, SnmpReader(channel))
+                val client = client()
+                val writer = SnmpWriter(client, SnmpReader(client))
                 return writer
                     .set(writes.map { (oid, value) -> Snmp4jOid(oid) to value })
                     .get(10, TimeUnit.SECONDS)
@@ -85,15 +85,15 @@ class SnmpWriterTest :
                     val agent = agent()
                     val newRow = "1.3.6.1.4.1.8072.9999.9999.4.1.3"
                     agent.writable += OID(newRow)
-                    val channel = agent.channel()
+                    val client = agent.client()
                     listOf("1.3.6.1.4.1.8072.9999.9999.4.1.1", "1.3.6.1.4.1.8072.9999.9999.4.1.2")
                         .forEach {
-                            channel.model.observe(
+                            client.model.observe(
                                 BasicOidValue(Snmp4jOid(it), SnmpResult.Value(Gauge32(5))),
                             )
                         }
 
-                    SnmpWriter(channel, SnmpReader(channel))
+                    SnmpWriter(client, SnmpReader(client))
                         .set(listOf(Snmp4jOid(newRow) to 9))
                         .get(10, TimeUnit.SECONDS)
 

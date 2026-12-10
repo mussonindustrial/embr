@@ -37,7 +37,7 @@ class SnmpAgentHealthcheck(private val device: SnmpAgentDeviceImpl<*>) : Lifecyc
 
     private fun check() {
         if (!isEnabled) return
-        val response = device.read(listOf(Snmp4jOid(config.oid!!))).first()
+        val response = device.client.read(listOf(Snmp4jOid(config.oid!!))).join().first()
         logger.trace("Health check result: ${response.value.statusCode}")
     }
 

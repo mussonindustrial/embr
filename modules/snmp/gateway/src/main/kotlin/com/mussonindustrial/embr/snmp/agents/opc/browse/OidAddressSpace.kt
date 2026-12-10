@@ -39,8 +39,8 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
         val requests = readValueIds.map { ReadRequest(it) }
 
         val agentValueReads = requests.filter { it.isAgentValueRead() }
-        device.read(agentValueReads.map { it.oid }).zip(agentValueReads).forEach { (result, request)
-            ->
+        device.client.read(agentValueReads.map { it.oid }).join().zip(agentValueReads).forEach {
+            (result, request) ->
             request.value = result.value
         }
 
@@ -59,8 +59,9 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
         requests.forEach { it.value = it.rejection() }
 
         val valueWrites = requests.filter { it.value == null }
-        device
+        device.client
             .write(valueWrites.map { it.oid to it.writeValue.value.value.value })
+            .join()
             .zip(valueWrites)
             .forEach { (result, request) -> request.value = result.value }
 
@@ -85,12 +86,12 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     }
 
     override fun onDataItemsCreated(items: List<DataItem>) {
-        device.model.pin(items.subscribedOids())
+        device.client.model.pin(items.subscribedOids())
         super.onDataItemsCreated(items)
     }
 
     override fun onDataItemsDeleted(items: List<DataItem>) {
-        device.model.unpin(items.subscribedOids())
+        device.client.model.unpin(items.subscribedOids())
         super.onDataItemsDeleted(items)
     }
 

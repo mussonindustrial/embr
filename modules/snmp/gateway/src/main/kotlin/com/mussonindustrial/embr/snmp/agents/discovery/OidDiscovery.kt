@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
-import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
+import com.mussonindustrial.embr.snmp.agents.scheduling.ReconnectListener
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.awaitAtMost
@@ -9,20 +9,52 @@ import com.mussonindustrial.embr.snmp.util.completed
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
+import org.eclipse.milo.opcua.sdk.server.Lifecycle
 import org.snmp4j.smi.OID
 
-class OidDiscovery(channel: SnmpAgentChannel, reader: SnmpReader, private val clock: Clock) {
+class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock) : Lifecycle {
 
     val tree = OidTree(clock)
-    private val loader = OidTreeLoader(channel, tree)
-    private val warmUp = DiscoveryWarmUp(loader, tree, reader)
+    private val loader = OidTreeLoader(client, tree)
+    private val warmUp = DiscoveryWarmUp(loader, tree, client.reader)
+    private val logger = client.logger.createSubLogger(OidDiscovery::class.java)
+    private var idleEviction: ScheduledFuture<*>? = null
 
     val failedLoadCount: Long
         get() = loader.failedLoadCount
 
+    override fun startup() {
+        client.connection.addReconnectListener(PrepareOnReconnect())
+        idleEviction =
+            client.executor.scheduleAtFixedRate(
+                { tree.evictIdle(IDLE_EXPIRY) },
+                IDLE_EVICTION_INTERVAL.toMinutes(),
+                IDLE_EVICTION_INTERVAL.toMinutes(),
+                TimeUnit.MINUTES,
+            )
+        prepare()
+    }
+
+    override fun shutdown() {
+        idleEviction?.cancel(false)
+    }
+
     fun warmUp(): CompletableFuture<Unit> = warmUp.run()
 
-    fun forgetIdleSubtrees() = tree.evictIdle(IDLE_EXPIRY)
+    private fun prepare() {
+        client
+            .prepare()
+            .thenCompose { warmUp() }
+            .whenComplete { _, error ->
+                error?.let { logger.warn("Preparing the agent for browsing failed.", it) }
+            }
+    }
+
+    private inner class PrepareOnReconnect : ReconnectListener {
+        override fun onReconnected() = prepare()
+    }
 
     fun browse(oid: OID): List<OidTreeSnapshot> {
         prepareToBrowse(listOf(oid))
@@ -67,5 +99,6 @@ class OidDiscovery(channel: SnmpAgentChannel, reader: SnmpReader, private val cl
         val BROWSE_WAIT: Duration = Duration.ofSeconds(10)
         val STALE_AFTER: Duration = Duration.ofMinutes(5)
         val IDLE_EXPIRY: Duration = Duration.ofMinutes(30)
+        val IDLE_EVICTION_INTERVAL: Duration = Duration.ofMinutes(1)
     }
 }

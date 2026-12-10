@@ -15,7 +15,7 @@ import org.snmp4j.smi.Address
 
 class SnmpAgentRequestScheduler(
     private val session: SnmpAgentSession,
-    private val executor: ScheduledExecutorService,
+    val executor: ScheduledExecutorService,
     private val clock: Clock,
     logger: LoggerEx,
     private val limits: SchedulerLimits = SchedulerLimits(),

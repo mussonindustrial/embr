@@ -1,8 +1,8 @@
 package com.mussonindustrial.embr.snmp.testing
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentProfile
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
 import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
 import com.mussonindustrial.embr.snmp.agents.scheduling.SchedulerLimits
@@ -19,12 +19,12 @@ val FAST_SCHEDULER_LIMITS = SchedulerLimits(minBackgroundInterval = Duration.ofM
 
 val TEST_LOGGER: LoggerEx = LoggerEx.newBuilder().build("test")
 
-fun FakeAgent.channel(
+fun FakeAgent.client(
     model: ObjectModel = BoundedObjectModel(),
     profile: SnmpAgentProfile = SnmpAgentProfile(readTarget.maxSizeRequestPDU),
     limits: SchedulerLimits = FAST_SCHEDULER_LIMITS,
-): SnmpAgentChannel =
-    SnmpAgentChannel(
+): SnmpAgentClient =
+    SnmpAgentClient(
         this,
         SnmpAgentRequestScheduler(this, testExecutor, Clock.systemUTC(), TEST_LOGGER, limits),
         profile,

@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests.set
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.requests.BatchedRequest
 import com.mussonindustrial.embr.snmp.agents.requests.BindingSize
 import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
@@ -21,15 +21,15 @@ import org.snmp4j.Target
 import org.snmp4j.smi.Address
 import org.snmp4j.smi.VariableBinding
 
-class SnmpWriter(channel: SnmpAgentChannel, reader: SnmpReader) :
-    BatchedRequest<VariableBinding, StatusCode, Target<Address>>(channel) {
+class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
+    BatchedRequest<VariableBinding, StatusCode, Target<Address>>(client) {
 
-    private val logger = channel.logger.createSubLogger(SnmpWriter::class.java)
-    private val typeResolver = WriteTypeResolver(channel.model, reader)
+    private val logger = client.logger.createSubLogger(SnmpWriter::class.java)
+    private val typeResolver = WriteTypeResolver(client.model, reader)
 
     fun set(writes: List<Pair<Oid, Any?>>): CompletableFuture<List<OidValue<StatusCode>>> {
         val target =
-            channel.session.writeTarget
+            client.session.writeTarget
                 ?: return completed(
                     writes.map { (oid, _) ->
                         BasicOidValue(oid, StatusCode(StatusCodes.Bad_WriteNotSupported))
@@ -50,7 +50,7 @@ class SnmpWriter(channel: SnmpAgentChannel, reader: SnmpReader) :
         options: Target<Address>,
     ): CompletableFuture<PDU?> {
         val request = createSetPdu(options).apply { items.forEach { add(it) } }
-        return channel.send(request, options, RequestPriority.INTERACTIVE)
+        return client.send(request, options, RequestPriority.INTERACTIVE)
     }
 
     override fun answered(
@@ -98,7 +98,7 @@ class SnmpWriter(channel: SnmpAgentChannel, reader: SnmpReader) :
         }
 
     private fun createSetPdu(target: Target<Address>): PDU =
-        channel.session.createPdu(target, PDU.SET)
+        client.session.createPdu(target, PDU.SET)
 
     private class Conversion(
         val oid: Oid,

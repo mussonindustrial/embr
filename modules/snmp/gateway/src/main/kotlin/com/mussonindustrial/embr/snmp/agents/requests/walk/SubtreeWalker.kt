@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests.walk
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
@@ -8,7 +8,7 @@ import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class SubtreeWalker(channel: SnmpAgentChannel) : OidTraversal<SubtreeWalker.Walk>(channel) {
+class SubtreeWalker(client: SnmpAgentClient) : OidTraversal<SubtreeWalker.Walk>(client) {
 
     fun walk(request: WalkRequest): CompletableFuture<WalkResult> {
         val walk = Walk(request)
@@ -16,8 +16,8 @@ class SubtreeWalker(channel: SnmpAgentChannel) : OidTraversal<SubtreeWalker.Walk
     }
 
     override fun createRequest(cursor: OID, state: Walk): PDU {
-        val usesGetBulk = channel.readTarget.version != SnmpConstants.version1
-        return channel.createReadPdu(if (usesGetBulk) PDU.GETBULK else PDU.GETNEXT).apply {
+        val usesGetBulk = client.readTarget.version != SnmpConstants.version1
+        return client.createReadPdu(if (usesGetBulk) PDU.GETBULK else PDU.GETNEXT).apply {
             add(VariableBinding(cursor))
             if (usesGetBulk) maxRepetitions = repetitionsFor(cursor, state.remainingLeaves)
         }
@@ -38,13 +38,13 @@ class SubtreeWalker(channel: SnmpAgentChannel) : OidTraversal<SubtreeWalker.Walk
         request.type == PDU.GETBULK && request.maxRepetitions > 1
 
     override fun adaptToUnanswered(request: PDU) {
-        channel.profile.rejectBulkRepetitions(request.maxRepetitions)
+        client.profile.rejectBulkRepetitions(request.maxRepetitions)
     }
 
     private fun repetitionsFor(cursor: OID, remainingLeaves: Int): Int {
         val estimatedBindingSize = cursor.size() + ESTIMATED_BINDING_OVERHEAD
-        val fitting = channel.profile.maxResponsePduSize / estimatedBindingSize
-        return fitting.coerceIn(1, channel.profile.maxBulkRepetitions).coerceAtMost(remainingLeaves)
+        val fitting = client.profile.maxResponsePduSize / estimatedBindingSize
+        return fitting.coerceIn(1, client.profile.maxBulkRepetitions).coerceAtMost(remainingLeaves)
     }
 
     class Walk(val request: WalkRequest) {

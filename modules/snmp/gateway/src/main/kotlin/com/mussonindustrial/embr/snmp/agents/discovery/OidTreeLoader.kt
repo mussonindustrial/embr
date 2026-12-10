@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
 import com.mussonindustrial.embr.snmp.agents.requests.walk.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.requests.walk.TraversalEnd
@@ -12,10 +12,10 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import org.snmp4j.smi.OID
 
-class OidTreeLoader(private val channel: SnmpAgentChannel, private val tree: OidTree) {
+class OidTreeLoader(private val client: SnmpAgentClient, private val tree: OidTree) {
 
-    private val walker = SubtreeWalker(channel)
-    private val lister = ChildLister(channel, tree)
+    private val walker = SubtreeWalker(client)
+    private val lister = ChildLister(client, tree)
     private val loading = ConcurrentHashMap<OID, CompletableFuture<Unit>>()
     private val failedLoads = AtomicLong()
 
@@ -45,7 +45,7 @@ class OidTreeLoader(private val channel: SnmpAgentChannel, private val tree: Oid
         leafLimit: Int,
     ): CompletableFuture<Unit> =
         walker.walk(WalkRequest(oid, priority, leafLimit = leafLimit)).thenCompose { result ->
-            result.leaves.forEach { channel.model.observe(it.toOidResult()) }
+            result.leaves.forEach { client.model.observe(it.toOidResult()) }
             val leafOids = result.leaves.map { it.oid }
             when (result.end) {
                 TraversalEnd.EXHAUSTED -> {

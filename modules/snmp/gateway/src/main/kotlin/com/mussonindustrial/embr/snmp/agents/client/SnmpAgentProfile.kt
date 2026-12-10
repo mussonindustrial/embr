@@ -1,4 +1,4 @@
-package com.mussonindustrial.embr.snmp.agents.channel
+package com.mussonindustrial.embr.snmp.agents.client
 
 import kotlin.math.max
 import kotlin.math.min

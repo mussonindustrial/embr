@@ -5,7 +5,7 @@ import com.mussonindustrial.embr.snmp.model.Snmp4jOid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.IF_SPEED
-import com.mussonindustrial.embr.snmp.testing.channel
+import com.mussonindustrial.embr.snmp.testing.client
 import com.mussonindustrial.embr.snmp.testing.withInterfaceTable
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldContainExactly
@@ -18,7 +18,7 @@ class TableReaderTest :
     DescribeSpec(
         {
             fun FakeAgent.readTable(lower: String? = null, upper: String? = null) =
-                TableReader(SubtreeWalker(channel()))
+                TableReader(SubtreeWalker(client()))
                     .read(
                         listOf(Snmp4jOid(IF_DESCR), Snmp4jOid(IF_SPEED)),
                         lower?.let { Snmp4jOid(it) },

@@ -5,7 +5,7 @@ import com.inductiveautomation.ignition.common.project.ClientPermissionsConstant
 import com.inductiveautomation.ignition.gateway.clientcomm.MutabilityMode
 import com.inductiveautomation.ignition.gateway.rpc.RpcDelegate
 import com.mussonindustrial.embr.snmp.SnmpGatewayContext
-import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.model.QualifiedOidValue
 import com.mussonindustrial.embr.snmp.model.Snmp4jOid
 import com.mussonindustrial.embr.snmp.model.nullOrExtendedOid
@@ -16,15 +16,14 @@ import org.python.core.Py.ValueError
 @RpcDelegate.RunsOnClient(clientPermissionId = ClientPermissionsConstants.UNRESTRICTED)
 class SnmpAgentRpcImpl(val context: SnmpGatewayContext) : SnmpAgentRpc {
 
-    private fun requireAgent(name: String): SnmpAgentDevice {
-        return context.agentRegistry.get(name)
+    private fun requireAgent(name: String): SnmpAgentClient =
+        context.agentRegistry.get(name)?.client
             ?: throw IllegalArgumentException("SNMP agent '$name' not found.")
-    }
 
     @RpcDelegate.RequiredMutabilityMode(value = MutabilityMode.READ_ONLY)
     override fun read(agent: String, oids: List<String>): List<QualifiedOidValue> {
         val snmpAgent = requireAgent(agent)
-        return snmpAgent.read(oids.map { Snmp4jOid(it) }).map { it.toQualifiedValue() }
+        return snmpAgent.read(oids.map { Snmp4jOid(it) }).join().map { it.toQualifiedValue() }
     }
 
     @RpcDelegate.RequiredMutabilityMode(value = MutabilityMode.READ_WRITE)
@@ -37,13 +36,14 @@ class SnmpAgentRpcImpl(val context: SnmpGatewayContext) : SnmpAgentRpc {
 
         return snmpAgent
             .write(oids.zip(values).map { (oid, value) -> Snmp4jOid(oid) to value })
+            .join()
             .map { it.value.toQualityCode() }
     }
 
     @RpcDelegate.RequiredMutabilityMode(value = MutabilityMode.READ_ONLY)
     override fun walk(agent: String, oids: List<String>): List<QualifiedOidValue> {
         val snmpAgent = requireAgent(agent)
-        return snmpAgent.walk(oids.map { Snmp4jOid(it) }).map { it.toQualifiedValue() }
+        return snmpAgent.walk(oids.map { Snmp4jOid(it) }).join().map { it.toQualifiedValue() }
     }
 
     @RpcDelegate.RequiredMutabilityMode(value = MutabilityMode.READ_ONLY)
@@ -60,6 +60,7 @@ class SnmpAgentRpcImpl(val context: SnmpGatewayContext) : SnmpAgentRpc {
                 lowerBoundIndex.nullOrExtendedOid(),
                 upperBoundIndex.nullOrExtendedOid(),
             )
+            .join()
             .map { results -> results.map { it.toQualifiedValue() } }
     }
 }

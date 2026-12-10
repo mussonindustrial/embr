@@ -1,11 +1,10 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.SYSTEM
 import com.mussonindustrial.embr.snmp.testing.VENDOR
-import com.mussonindustrial.embr.snmp.testing.channel
+import com.mussonindustrial.embr.snmp.testing.client
 import com.mussonindustrial.embr.snmp.testing.withInterfaceTable
 import com.mussonindustrial.embr.snmp.testing.withSystemGroup
 import com.mussonindustrial.embr.snmp.testing.withVendorSubtree
@@ -28,8 +27,8 @@ class OidDiscoveryTest :
                 FakeAgent().withSystemGroup().withInterfaceTable(rows = 4).withVendorSubtree()
 
             fun FakeAgent.discovery(): OidDiscovery {
-                val channel = channel()
-                return OidDiscovery(channel, SnmpReader(channel), Clock.systemUTC())
+                val client = client()
+                return OidDiscovery(client, Clock.systemUTC())
             }
 
             fun OidDiscovery.childNames(oid: String) = browse(OID(oid)).map { it.displayName }

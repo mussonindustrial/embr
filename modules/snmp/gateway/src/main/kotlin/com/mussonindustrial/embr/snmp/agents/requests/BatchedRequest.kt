@@ -1,14 +1,14 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
 
-abstract class BatchedRequest<T, R, O>(protected val channel: SnmpAgentChannel) {
+abstract class BatchedRequest<T, R, O>(protected val client: SnmpAgentClient) {
 
-    protected val packer = PduPacker(channel.profile)
+    protected val packer = PduPacker(client.profile)
 
     protected abstract fun send(items: List<T>, options: O): CompletableFuture<PDU?>
 

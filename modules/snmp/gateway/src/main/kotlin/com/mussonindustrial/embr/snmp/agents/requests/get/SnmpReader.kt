@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests.get
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.objects.SnmpResult
 import com.mussonindustrial.embr.snmp.agents.requests.BatchedRequest
 import com.mussonindustrial.embr.snmp.agents.requests.BindingSize
@@ -14,10 +14,10 @@ import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
 import org.snmp4j.smi.VariableBinding
 
-class SnmpReader(channel: SnmpAgentChannel) :
-    BatchedRequest<Oid, SnmpResult, RequestPriority>(channel) {
+class SnmpReader(client: SnmpAgentClient) :
+    BatchedRequest<Oid, SnmpResult, RequestPriority>(client) {
 
-    private val logger = channel.logger.createSubLogger(SnmpReader::class.java)
+    private val logger = client.logger.createSubLogger(SnmpReader::class.java)
 
     fun get(
         oids: List<Oid>,
@@ -34,7 +34,7 @@ class SnmpReader(channel: SnmpAgentChannel) :
 
     override fun send(items: List<Oid>, options: RequestPriority): CompletableFuture<PDU?> {
         val request = createGetPdu().apply { items.forEach { add(VariableBinding(it.toSnmp4j())) } }
-        return channel.send(request, channel.readTarget, options)
+        return client.send(request, client.readTarget, options)
     }
 
     override fun answered(items: List<Oid>, response: PDU): List<Pair<Oid, SnmpResult>> {
@@ -53,7 +53,7 @@ class SnmpReader(channel: SnmpAgentChannel) :
     override fun onTooBig(items: List<Oid>) {
         val estimate =
             packer.estimatedResponseSize(items.map { bindingSize(it) }, emptyGetPduSize())
-        channel.profile.rejectResponseSize(estimate)
+        client.profile.rejectResponseSize(estimate)
         if (items.size == 1) {
             logger.warn("GET of ${items.single()} failed: the value is too large for the agent.")
         }
@@ -63,10 +63,9 @@ class SnmpReader(channel: SnmpAgentChannel) :
         logger.debug("GET failed at OID $item: ${response.errorStatusText}, retrying others.")
     }
 
-    private fun bindingSize(oid: Oid): BindingSize =
-        BindingSize.of(oid, channel.model.describe(oid))
+    private fun bindingSize(oid: Oid): BindingSize = BindingSize.of(oid, client.model.describe(oid))
 
     private fun emptyGetPduSize(): Int = createGetPdu().berLength
 
-    private fun createGetPdu(): PDU = channel.createReadPdu(PDU.GET)
+    private fun createGetPdu(): PDU = client.createReadPdu(PDU.GET)
 }

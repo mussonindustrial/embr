@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.objects.toOidResult
 import com.mussonindustrial.embr.snmp.agents.requests.walk.OidTraversal
 import com.mussonindustrial.embr.snmp.agents.requests.walk.TraversalEnd
@@ -12,8 +12,8 @@ import org.snmp4j.PDU
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-class ChildLister(channel: SnmpAgentChannel, private val tree: OidTree) :
-    OidTraversal<ChildLister.Listing>(channel) {
+class ChildLister(client: SnmpAgentClient, private val tree: OidTree) :
+    OidTraversal<ChildLister.Listing>(client) {
 
     fun listChildren(
         parent: OID,
@@ -27,7 +27,7 @@ class ChildLister(channel: SnmpAgentChannel, private val tree: OidTree) :
     }
 
     override fun createRequest(cursor: OID, state: Listing): PDU =
-        channel.createReadPdu(PDU.GETNEXT).apply { add(VariableBinding(cursor)) }
+        client.createReadPdu(PDU.GETNEXT).apply { add(VariableBinding(cursor)) }
 
     override fun priorityOf(state: Listing): RequestPriority = state.priority
 
@@ -36,7 +36,7 @@ class ChildLister(channel: SnmpAgentChannel, private val tree: OidTree) :
 
     override fun recordReachesLimit(binding: VariableBinding, state: Listing): Boolean {
         tree.insertLeaves(listOf(binding.oid))
-        channel.model.observe(binding.toOidResult())
+        client.model.observe(binding.toOidResult())
         return tree.childCount(state.parent) >= MAX_CHILDREN
     }
 

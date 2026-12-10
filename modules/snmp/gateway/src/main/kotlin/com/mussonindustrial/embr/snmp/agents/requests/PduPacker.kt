@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentProfile
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 
 class PduPacker(private val profile: SnmpAgentProfile) {
 

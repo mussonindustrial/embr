@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.requests.walk
 
-import com.mussonindustrial.embr.snmp.agents.channel.SnmpAgentChannel
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
@@ -8,7 +8,7 @@ import org.snmp4j.PDU
 import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
-abstract class OidTraversal<S>(protected val channel: SnmpAgentChannel) {
+abstract class OidTraversal<S>(protected val client: SnmpAgentClient) {
 
     protected abstract fun createRequest(cursor: OID, state: S): PDU
 
@@ -27,8 +27,8 @@ abstract class OidTraversal<S>(protected val channel: SnmpAgentChannel) {
     protected fun traverse(cursor: OID, state: S): CompletableFuture<TraversalEnd> {
         val request = createRequest(cursor, state)
         val mayRetry = mayRetryUnanswered(request)
-        return channel
-            .send(request, channel.readTarget, priorityOf(state), mayGoUnanswered = mayRetry)
+        return client
+            .send(request, client.readTarget, priorityOf(state), mayGoUnanswered = mayRetry)
             .thenCompose { response ->
                 if (response == null && mayRetry) {
                     adaptToUnanswered(request)

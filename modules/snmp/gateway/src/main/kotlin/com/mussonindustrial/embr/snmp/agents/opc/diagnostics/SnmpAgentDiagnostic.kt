@@ -26,17 +26,21 @@ enum class SnmpAgentDiagnostic(
     MAX_RESPONSE_PDU_SIZE(
         "MaxResponsePduSize",
         NodeIds.UInt32,
-        { uint(it.profile.maxResponsePduSize) },
+        { uint(it.client.profile.maxResponsePduSize) },
     ),
     MAX_REQUEST_PDU_SIZE(
         "MaxRequestPduSize",
         NodeIds.UInt32,
-        { uint(it.profile.maxRequestPduSize) },
+        { uint(it.client.profile.maxRequestPduSize) },
     ),
-    MAX_BULK_REPETITIONS("MaxBulkRepetitions", NodeIds.Int32, { it.profile.maxBulkRepetitions }),
+    MAX_BULK_REPETITIONS(
+        "MaxBulkRepetitions",
+        NodeIds.Int32,
+        { it.client.profile.maxBulkRepetitions },
+    ),
     RETRY_COUNT("RetryCount", NodeIds.UInt32, { uint(it.context.readTarget.retries) }),
-    OBJECT_MODEL_SIZE("ObjectModelSize", NodeIds.UInt32, { uint(it.model.size) }),
-    QUEUED_REQUESTS("QueuedRequests", NodeIds.Int32, { it.scheduler.queuedCount }),
+    OBJECT_MODEL_SIZE("ObjectModelSize", NodeIds.UInt32, { uint(it.client.model.size) }),
+    QUEUED_REQUESTS("QueuedRequests", NodeIds.Int32, { it.client.scheduler.queuedCount }),
     DISCOVERED_OIDS("DiscoveredOids", NodeIds.Int32, { it.discovery.tree.size }),
     FAILED_DISCOVERIES("FailedDiscoveries", NodeIds.Int64, { it.discovery.failedLoadCount }),
 }

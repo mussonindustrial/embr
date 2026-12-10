@@ -35,11 +35,13 @@ class ReadTableMethodNode(
     override fun invoke(inputs: List<Variant>): Variant? {
         val columns = inputs.firstOrNull()?.value as? Array<*> ?: return null
         val rows =
-            device.readTable(
-                columns.map { (it as String).asExtendedOid() },
-                inputs.optionalIndex(1),
-                inputs.optionalIndex(2),
-            )
+            device.client
+                .readTable(
+                    columns.map { (it as String).asExtendedOid() },
+                    inputs.optionalIndex(1),
+                    inputs.optionalIndex(2),
+                )
+                .join()
         return Variant(
             Matrix(rows.map { row -> row.map { it.encoded() }.toTypedArray() }.toTypedArray()),
         )

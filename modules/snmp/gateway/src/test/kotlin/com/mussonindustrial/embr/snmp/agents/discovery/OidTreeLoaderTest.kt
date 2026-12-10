@@ -2,7 +2,7 @@ package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
-import com.mussonindustrial.embr.snmp.testing.channel
+import com.mussonindustrial.embr.snmp.testing.client
 import com.mussonindustrial.embr.snmp.testing.withSystemGroup
 import com.mussonindustrial.embr.snmp.testing.withVendorSubtree
 import io.kotest.core.spec.style.DescribeSpec
@@ -24,7 +24,7 @@ class OidTreeLoaderTest :
                     val tree = OidTree(Clock.systemUTC())
                     tree.insertLeaves(listOf(OID("1.3.6.1.4.1.248.11.2.1.0")))
 
-                    OidTreeLoader(agent.channel(), tree)
+                    OidTreeLoader(agent.client(), tree)
                         .listChildren(OID("1.3.6.1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 
@@ -37,7 +37,7 @@ class OidTreeLoaderTest :
                     agent.mib[OID("1.0.8802.1.1.2.1.1.1.0")] = OctetString("lldp")
                     agent.mib[OID("2.5.4.3.0")] = OctetString("joint")
                     val tree = OidTree(Clock.systemUTC())
-                    val loader = OidTreeLoader(agent.channel(), tree)
+                    val loader = OidTreeLoader(agent.client(), tree)
 
                     loader
                         .listChildren(OID(), RequestPriority.INTERACTIVE)
@@ -54,7 +54,7 @@ class OidTreeLoaderTest :
                 it("never asks for arcs an agent could read as negative") {
                     val agent = FakeAgent().withSystemGroup().withVendorSubtree()
 
-                    OidTreeLoader(agent.channel(), OidTree(Clock.systemUTC()))
+                    OidTreeLoader(agent.client(), OidTree(Clock.systemUTC()))
                         .listChildren(OID("1.3.6.1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 

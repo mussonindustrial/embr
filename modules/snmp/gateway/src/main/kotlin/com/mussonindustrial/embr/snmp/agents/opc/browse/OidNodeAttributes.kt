@@ -62,7 +62,7 @@ class OidNodeAttributes(
     private fun resolveVariable(oid: Oid, attributeId: AttributeId?): Any? =
         when (attributeId) {
             AttributeId.DataType ->
-                device.model.describe(oid)?.dataType?.nodeId ?: OpcUaDataType.String.nodeId
+                device.client.model.describe(oid)?.dataType?.nodeId ?: OpcUaDataType.String.nodeId
             AttributeId.ValueRank -> ValueRank.Scalar.value
             AttributeId.ArrayDimensions -> null
             AttributeId.AccessLevel,
@@ -74,7 +74,8 @@ class OidNodeAttributes(
     private fun resolveSuffix(nodeId: NodeId, oid: ExtendedOid, attributeId: AttributeId?): Any? {
         val suffix = oid.suffix!!
         DescriptorSuffixNode.from(suffix)?.let {
-            val context = DescriptorSuffixNode.Context(nodeId, device, device.model.describe(oid))
+            val context =
+                DescriptorSuffixNode.Context(nodeId, device, device.client.model.describe(oid))
             return it.readAttribute(context, attributeId)
         }
         throw UaException(StatusCode(StatusCodes.Bad_NodeIdUnknown))
