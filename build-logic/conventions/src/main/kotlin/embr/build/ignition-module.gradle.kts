@@ -28,3 +28,66 @@ afterEvaluate {
 tasks.deployModl { hostGateway = "http://localhost:8088" }
 
 tasks.writeModuleXml { foldJars = true }
+
+val referenceExtractor: Configuration by configurations.creating
+
+dependencies { referenceExtractor(project(":libraries:reference")) }
+
+evaluationDependsOnChildren()
+
+val commonProject = project("common")
+val commonJar = commonProject.tasks.named<Jar>("jar").flatMap { it.archiveFile }
+val moduleReferenceDirectory = layout.buildDirectory.dir("reference")
+val ignitionLine =
+    ignitionModule.requiredIgnitionVersion.map { version ->
+        val (major, minor) = version.split(".")
+        if (major.toInt() >= 2027) major else "$major.$minor"
+    }
+val docsUrl = ignitionLine.map { line ->
+    "https://docs.mussonindustrial.com/embr/${project.name}/$line/"
+}
+
+val generateModuleReference =
+    tasks.register<JavaExec>("generateModuleReference") {
+        group = "ignition module"
+        description = "Writes reference.json describing the module, and its documentation index."
+        mainClass.set("com.mussonindustrial.embr.reference.MainKt")
+        classpath(
+            referenceExtractor,
+            commonProject.configurations.named("runtimeClasspath"),
+            commonJar,
+        )
+        inputs.file(commonJar)
+        inputs.property("moduleId", ignitionModule.id)
+        inputs.property("moduleName", ignitionModule.name)
+        inputs.property("moduleVersion", version.toString())
+        inputs.property("docsUrl", docsUrl)
+        outputs.dir(moduleReferenceDirectory)
+        argumentProviders.add(
+            CommandLineArgumentProvider {
+                listOf(
+                    "--output-directory",
+                    moduleReferenceDirectory.get().asFile.path,
+                    "--docs-url",
+                    docsUrl.get(),
+                    "--id",
+                    ignitionModule.id.get(),
+                    "--name",
+                    ignitionModule.name.get(),
+                    "--version",
+                    version.toString(),
+                    "--description",
+                    ignitionModule.moduleDescription.get(),
+                    "--required-ignition-version",
+                    ignitionModule.requiredIgnitionVersion.get(),
+                    "--module-jar",
+                    commonJar.get().asFile.path,
+                )
+            },
+        )
+    }
+
+ignitionModule {
+    documentationFiles.from(generateModuleReference)
+    documentationIndex.set("index.html")
+}
