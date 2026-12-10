@@ -14,7 +14,6 @@ import com.mussonindustrial.embr.snmp.agents.opc.DeviceAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.browse.OidAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.browse.OidTreeRootAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.diagnostics.DiagnosticAddressSpace
-import com.mussonindustrial.embr.snmp.agents.opc.methods.MethodAddressSpace
 import com.mussonindustrial.embr.snmp.agents.requests.get.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.requests.set.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.walk.SubtreeWalker
@@ -67,18 +66,16 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
 
     val healthcheck = SnmpAgentHealthcheck(this)
 
-    val deviceAddressSpace = DeviceAddressSpace(context.deviceContext, this)
+    val deviceAddressSpace = DeviceAddressSpace(this, this)
     val diagnosticAddressSpace = DiagnosticAddressSpace(this, this)
     val oidAddressSpace = OidAddressSpace(this, this)
     val oidTreeRootAddressSpace = OidTreeRootAddressSpace(this, this)
-    val methodAddressSpace = MethodAddressSpace(this, this)
 
     init {
         lifecycleManager.addStartupTask { SnmpGatewayContext.instance.initOpcUaServer(server) }
         lifecycleManager.addLifecycle(context)
         lifecycleManager.addLifecycle(deviceAddressSpace)
         lifecycleManager.addLifecycle(diagnosticAddressSpace)
-        lifecycleManager.addLifecycle(methodAddressSpace)
         lifecycleManager.addLifecycle(oidTreeRootAddressSpace)
         lifecycleManager.addLifecycle(oidAddressSpace)
         lifecycleManager.addLifecycle(healthcheck)

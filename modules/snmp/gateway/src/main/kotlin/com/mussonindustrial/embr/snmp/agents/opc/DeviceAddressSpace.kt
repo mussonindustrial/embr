@@ -1,26 +1,30 @@
 package com.mussonindustrial.embr.snmp.agents.opc
 
-import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
-import com.mussonindustrial.embr.snmp.opc.DeviceContextManagedAddressSpaceFragment
+import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
+import com.mussonindustrial.embr.snmp.agents.opc.methods.ReadTableMethodNode
+import com.mussonindustrial.embr.snmp.agents.opc.methods.WalkMethodNode
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
+import com.mussonindustrial.embr.snmp.opc.StaticAddressSpace
+import com.mussonindustrial.embr.snmp.opc.addComponentOf
 import com.mussonindustrial.embr.snmp.opc.addHasTypeDefinition
 import com.mussonindustrial.embr.snmp.opc.addNode
 import com.mussonindustrial.embr.snmp.opc.addOrganizedBy
-import com.mussonindustrial.embr.snmp.opc.removeAllNodes
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
+import org.eclipse.milo.opcua.sdk.server.nodes.UaMethodNode
 import org.eclipse.milo.opcua.sdk.server.nodes.UaObjectNode
 import org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger
 
-class DeviceAddressSpace(deviceContext: DeviceContext, composite: AddressSpaceComposite) :
-    DeviceContextManagedAddressSpaceFragment(deviceContext, composite) {
+class DeviceAddressSpace(private val device: SnmpAgentDevice, composite: AddressSpaceComposite) :
+    StaticAddressSpace(device.context.deviceContext, composite) {
 
-    init {
-        lifecycleManager.addStartupTask { addNodes() }
-        lifecycleManager.addShutdownTask { nodeManager.removeAllNodes() }
+    override fun addNodes() {
+        addDeviceNode()
+        addMethod(ReadTableMethodNode(nodeContext, nodeId("ReadTable"), device))
+        addMethod(WalkMethodNode(nodeContext, nodeId("Walk"), device))
     }
 
-    fun addNodes() {
+    private fun addDeviceNode() {
         UaObjectNode(
                 nodeContext,
                 deviceNodeId,
@@ -35,5 +39,10 @@ class DeviceAddressSpace(deviceContext: DeviceContext, composite: AddressSpaceCo
                 addHasTypeDefinition(SnmpNamespace.NodesIds.SnmpAgentDeviceType.expanded())
                 addOrganizedBy(rootNodeId.expanded())
             }
+    }
+
+    private fun addMethod(method: UaMethodNode) {
+        method.addNode(nodeManager)
+        method.addComponentOf(deviceNodeId.expanded())
     }
 }

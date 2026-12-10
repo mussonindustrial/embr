@@ -2,11 +2,14 @@ package com.mussonindustrial.embr.common.cache
 
 import java.util.Collections
 
-class LruCache<K, V>(private val capacity: Int) {
+class LruCache<K, V>(
+    private val capacity: Int,
+    initialCapacity: Int = minOf(capacity, DEFAULT_INITIAL_CAPACITY),
+) {
 
     private val entries =
         Collections.synchronizedMap(
-            object : LinkedHashMap<K, V>(INITIAL_CAPACITY, LOAD_FACTOR, ACCESS_ORDER) {
+            object : LinkedHashMap<K, V>(initialCapacity, LOAD_FACTOR, ACCESS_ORDER) {
                 override fun removeEldestEntry(eldest: MutableMap.MutableEntry<K, V>): Boolean {
                     return size > capacity
                 }
@@ -38,7 +41,7 @@ class LruCache<K, V>(private val capacity: Int) {
     fun valuesLeastRecentFirst(): List<V> = synchronized(entries) { entries.values.toList() }
 
     private companion object {
-        const val INITIAL_CAPACITY = 16
+        const val DEFAULT_INITIAL_CAPACITY = 16
         const val LOAD_FACTOR = 0.75f
         const val ACCESS_ORDER = true
     }

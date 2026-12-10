@@ -1,11 +1,10 @@
 package com.mussonindustrial.embr.snmp.agents.opc.diagnostics
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
-import com.mussonindustrial.embr.snmp.opc.DeviceContextManagedAddressSpaceFragment
+import com.mussonindustrial.embr.snmp.opc.StaticAddressSpace
 import com.mussonindustrial.embr.snmp.opc.addComponentOf
 import com.mussonindustrial.embr.snmp.opc.addNode
 import com.mussonindustrial.embr.snmp.opc.addPropertyOf
-import com.mussonindustrial.embr.snmp.opc.removeAllNodes
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.nodes.UaObjectNode
 import org.eclipse.milo.opcua.sdk.server.nodes.UaVariableNode
@@ -19,16 +18,11 @@ import org.eclipse.milo.opcua.stack.core.types.builtin.Variant
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger
 
 class DiagnosticAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceComposite) :
-    DeviceContextManagedAddressSpaceFragment(device.context.deviceContext, composite) {
+    StaticAddressSpace(device.context.deviceContext, composite) {
 
     private val root = "Diagnostics"
 
-    init {
-        lifecycleManager.addStartupTask { addNodes() }
-        lifecycleManager.addShutdownTask { nodeManager.removeAllNodes() }
-    }
-
-    fun addNodes() {
+    override fun addNodes() {
         val folder =
             UaObjectNode(
                     nodeContext,
