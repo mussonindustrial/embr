@@ -60,15 +60,17 @@ class ReactComponentDefaultsManager(private val perspectiveContext: PerspectiveC
         }
     }
 
-    fun fillProps(component: Component) {
+    fun fillProps(component: Component, notify: Boolean = false) {
         val defaults = findDefinition(component)?.defaults ?: return
-        component.getPropertyTreeOf(PropertyType.props)?.let { fillMissing(it, defaults) }
+        component.getPropertyTreeOf(PropertyType.props)?.let { fillMissing(it, defaults, notify) }
     }
 
-    fun fillPositions(component: Component) {
+    fun fillPositions(component: Component, notify: Boolean = false) {
         val defaults = findDefinition(component)?.positionDefaults ?: return
         component.children.forEach { child ->
-            child.getPropertyTreeOf(PropertyType.position)?.let { fillMissing(it, defaults) }
+            child.getPropertyTreeOf(PropertyType.position)?.let {
+                fillMissing(it, defaults, notify)
+            }
         }
     }
 
@@ -101,6 +103,18 @@ class ReactComponentDefaultsManager(private val perspectiveContext: PerspectiveC
                 }
 
         definitionsByPage[PageKey(session.sessionId, pageId)] = definitions
+        session.queue().submit { fillRunningComponents(session, pageId) }
+    }
+
+    private fun fillRunningComponents(session: InternalSession, pageId: String) {
+        val page = session.findPage(pageId).orElse(null) ?: return
+        page.views.forEach { view -> fillComponentTree(view.rootContainer) }
+    }
+
+    private fun fillComponentTree(component: Component) {
+        fillProps(component, notify = true)
+        fillPositions(component, notify = true)
+        component.children.forEach(::fillComponentTree)
     }
 
     private fun removeClosedPages() {
@@ -112,14 +126,18 @@ class ReactComponentDefaultsManager(private val perspectiveContext: PerspectiveC
     }
 
     private fun findDefinition(component: Component): Definition? {
+        if (!ReactComponents.isType(component.type)) {
+            return null
+        }
+
         val key = PageKey(component.session.sessionId, component.page.id)
         return definitionsByPage[key]?.get(ReactComponents.getId(component.type))
     }
 
-    private fun fillMissing(tree: PropertyTree, defaults: JsonObject) {
+    private fun fillMissing(tree: PropertyTree, defaults: JsonObject, notify: Boolean) {
         val missing = missingFrom(tree, defaults, "")
         if (missing.size() > 0) {
-            tree.merge(missing)
+            tree.merge(missing, false, notify)
         }
     }
 

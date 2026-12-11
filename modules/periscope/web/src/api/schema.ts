@@ -81,6 +81,27 @@ export function readDefaults(properties: Record<string, JsonSchema>) {
   )
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function fillDefaults(
+  defaults: Record<string, unknown>,
+  values: Record<string, unknown>
+): Record<string, unknown> {
+  const filled = { ...defaults, ...values }
+
+  Object.entries(values).forEach(([name, value]) => {
+    const fallback = defaults[name]
+
+    if (isObject(value) && isObject(fallback)) {
+      filled[name] = fillDefaults(fallback, value)
+    }
+  })
+
+  return filled
+}
+
 export function propsSchema(props: PropSchema) {
   return objectSchema(props, false)
 }
