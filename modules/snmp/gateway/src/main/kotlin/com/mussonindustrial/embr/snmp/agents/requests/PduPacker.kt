@@ -7,7 +7,12 @@ import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import org.snmp4j.smi.Null
 import org.snmp4j.smi.VariableBinding
 
-class PduPacker(private val profile: SnmpAgentProfile) {
+class PduPacker(private val profile: SnmpAgentProfile, private val model: ObjectModel) {
+
+    fun sizeOf(oid: Oid): BindingSize = BindingSize.of(oid, model.describe(oid))
+
+    fun <T> fits(items: List<T>, emptyPduSize: Int, sizeOf: (T) -> BindingSize): Boolean =
+        pack(items, emptyPduSize, sizeOf).size <= 1
 
     fun <T> pack(items: List<T>, emptyPduSize: Int, sizeOf: (T) -> BindingSize): List<List<T>> {
         val batches = mutableListOf<MutableList<T>>()
@@ -18,6 +23,7 @@ class PduPacker(private val profile: SnmpAgentProfile) {
             val current = batches.lastOrNull()
             if (
                 current != null &&
+                    current.size < profile.maxBindingsPerRequest &&
                     requestSize + size.requestSize <= profile.maxRequestPduSize &&
                     responseSize + size.estimatedResponseSize <= profile.maxResponsePduSize
             ) {
@@ -45,7 +51,7 @@ class PduPacker(private val profile: SnmpAgentProfile) {
     data class BindingSize(val requestSize: Int, val estimatedResponseSize: Int) {
 
         companion object {
-            const val UNKNOWN_VALUE_SIZE_ESTIMATE = 64
+            private const val UNKNOWN_VALUE_SIZE_ESTIMATE = 64
             private val NULL_VALUE_SIZE = Null.instance.berLength
 
             fun of(oid: Oid, descriptor: ObjectModel.Descriptor?): BindingSize {

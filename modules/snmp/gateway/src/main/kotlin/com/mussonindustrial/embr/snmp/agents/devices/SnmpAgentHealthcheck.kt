@@ -1,6 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.devices
 
 import com.mussonindustrial.embr.snmp.SnmpGatewayContext
+import com.mussonindustrial.embr.snmp.agents.scheduling.RequestUrgency
 import com.mussonindustrial.embr.snmp.model.Oid
 import java.util.concurrent.TimeUnit
 import org.eclipse.milo.opcua.sdk.server.Lifecycle
@@ -11,11 +12,9 @@ class SnmpAgentHealthcheck(private val device: SnmpAgentDeviceImpl<*>) : Lifecyc
     private val logger = device.logger.createSubLogger(SnmpAgentHealthcheck::class.java)
     private val taskName = device.context.deviceContext.name
 
-    private val isEnabled: Boolean
-        get() = (config.frequency ?: 0) > 0 && !config.oid.isNullOrEmpty()
-
     override fun startup() {
-        if (!isEnabled) {
+        val frequency = config.frequency?.takeIf { it > 0 }
+        if (frequency == null || config.oid.isNullOrEmpty()) {
             logger.debug("Health check disabled, skipping scheduling...")
             return
         }
@@ -25,7 +24,7 @@ class SnmpAgentHealthcheck(private val device: SnmpAgentDeviceImpl<*>) : Lifecyc
             TASK_OWNER,
             taskName,
             ::check,
-            config.frequency ?: DEFAULT_FREQUENCY_MILLIS,
+            frequency,
             TimeUnit.MILLISECONDS,
             INITIAL_DELAY_MILLIS,
         )
@@ -36,14 +35,13 @@ class SnmpAgentHealthcheck(private val device: SnmpAgentDeviceImpl<*>) : Lifecyc
     }
 
     private fun check() {
-        if (!isEnabled) return
-        val response = device.client.read(listOf(Oid.parse(config.oid!!))).join().first()
-        logger.trace("Health check result: ${response.value.statusCode}")
+        device.client.read(listOf(Oid.parse(config.oid!!)), RequestUrgency.BACKGROUND).thenAccept {
+            logger.trace("Health check result: ${it.first().value.statusCode}")
+        }
     }
 
     private companion object {
         const val TASK_OWNER = "healthcheck"
-        const val DEFAULT_FREQUENCY_MILLIS = 10_000
         const val INITIAL_DELAY_MILLIS = 1000
     }
 }

@@ -7,15 +7,6 @@ import org.eclipse.milo.opcua.stack.core.NodeIds
 import org.eclipse.milo.opcua.stack.core.types.builtin.ExpandedNodeId
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
 
-fun UaNode.addReference(
-    sourceNodeId: NodeId,
-    referenceTypeId: NodeId,
-    targetNodeId: ExpandedNodeId,
-    direction: Reference.Direction,
-) {
-    addReference(Reference(sourceNodeId, referenceTypeId, targetNodeId, direction))
-}
-
 fun UaNode.addNode(nodeManager: NodeManager<UaNode>) {
     nodeManager.addNode(this)
 }
@@ -51,29 +42,14 @@ fun UaNode.addOrganizedBy(targetNodeId: ExpandedNodeId) {
 fun NodeId.organizes(targetNodeId: ExpandedNodeId) =
     Reference(this, NodeIds.Organizes, targetNodeId, Reference.Direction.FORWARD)
 
-fun UaNode.addOrganizes(targetNodeId: ExpandedNodeId) {
-    addReference(nodeId.organizes(targetNodeId))
-}
-
 fun NodeId.hasProperty(targetNodeId: ExpandedNodeId) =
     Reference(this, NodeIds.HasProperty, targetNodeId, Reference.Direction.FORWARD)
-
-fun UaNode.addHasProperty(targetNodeId: ExpandedNodeId) {
-    addReference(nodeId.hasProperty(targetNodeId))
-}
 
 fun NodeId.propertyOf(targetNodeId: ExpandedNodeId) =
     Reference(this, NodeIds.HasProperty, targetNodeId, Reference.Direction.INVERSE)
 
 fun UaNode.addPropertyOf(targetNodeId: ExpandedNodeId) {
     addReference(nodeId.propertyOf(targetNodeId))
-}
-
-fun NodeId.hasSubtype(targetNodeId: ExpandedNodeId) =
-    Reference(this, NodeIds.HasSubtype, targetNodeId, Reference.Direction.FORWARD)
-
-fun UaNode.addHasSubtype(targetNodeId: ExpandedNodeId) {
-    addReference(nodeId.hasSubtype(targetNodeId))
 }
 
 fun NodeId.subTypeOf(targetNodeId: ExpandedNodeId) =

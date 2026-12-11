@@ -21,16 +21,34 @@ val TEST_LOGGER: LoggerEx = LoggerEx.newBuilder().build("test")
 
 fun FakeAgent.client(
     model: ObjectModel = BoundedObjectModel(),
-    profile: SnmpAgentProfile = SnmpAgentProfile(readTarget.maxSizeRequestPDU),
+    profile: SnmpAgentProfile = openProfile(),
     limits: SnmpAgentRequestScheduler.Limits = FAST_SCHEDULER_LIMITS,
+    clock: Clock = Clock.systemUTC(),
 ): SnmpAgentClient =
     SnmpAgentClient(
         this,
-        SnmpAgentRequestScheduler(this, testExecutor, Clock.systemUTC(), TEST_LOGGER, limits),
+        SnmpAgentRequestScheduler(this, testExecutor, clock, TEST_LOGGER, limits),
         profile,
         model,
         TEST_LOGGER,
     )
+
+fun FakeAgent.startingProfile(): SnmpAgentProfile = SnmpAgentProfile()
+
+fun FakeAgent.openProfile(): SnmpAgentProfile =
+    startingProfile().apply {
+        use(
+            SnmpAgentProfile.Capabilities(
+                OPEN_PDU_SIZE,
+                OPEN_PDU_SIZE,
+                SnmpAgentProfile.UNLIMITED_BINDINGS,
+                supportsGetBulk = true,
+                SnmpAgentProfile.MAX_BULK_REPETITIONS,
+            ),
+        )
+    }
+
+const val OPEN_PDU_SIZE = 1400
 
 fun FakeAgent.withPortDescriptions(count: Int, length: Int = 400): List<String> =
     (1..count).map { index ->

@@ -1,5 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
+import com.mussonindustrial.embr.snmp.util.Backoff
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -7,15 +9,15 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 class SnmpAgentConnection(
     private val clock: Clock,
-    private val initialReconnectWait: Duration,
-    private val maximumReconnectWait: Duration,
+    private val initialReconnectBackoff: Backoff,
 ) {
 
     private var consecutiveUnansweredRequests = 0
     private var waitUntil: Instant? = null
     private var isReconnecting = false
     private var hasAnswered = false
-    private var reconnectWait = initialReconnectWait
+    private var reconnectBackoff = initialReconnectBackoff
+    private var answeredCount = 0L
     private val reconnectListeners = CopyOnWriteArrayList<ReconnectListener>()
 
     val state: State
@@ -23,6 +25,9 @@ class SnmpAgentConnection(
 
     val isAdmittingRequests: Boolean
         @Synchronized get() = waitUntil == null
+
+    val answeredRequests: Long
+        @Synchronized get() = answeredCount
 
     fun addReconnectListener(listener: ReconnectListener) {
         reconnectListeners += listener
@@ -45,23 +50,28 @@ class SnmpAgentConnection(
     }
 
     fun recordResponse() = transition {
+        answeredCount++
         hasAnswered = true
         consecutiveUnansweredRequests = 0
         waitUntil = null
         isReconnecting = false
-        reconnectWait = initialReconnectWait
+        reconnectBackoff = reconnectBackoff.reset()
     }
 
     fun recordNoResponse() = transition {
         consecutiveUnansweredRequests++
-        if (waitUntil == null && consecutiveUnansweredRequests >= UNANSWERED_REQUESTS_BEFORE_WAIT) {
+        if (
+            waitUntil == null &&
+                consecutiveUnansweredRequests >=
+                    SnmpAgentProfile.UNANSWERED_REQUESTS_BEFORE_RECONNECT
+        ) {
             startReconnectWait()
         }
     }
 
     fun recordReconnectFailed() = transition {
         isReconnecting = false
-        reconnectWait = minOf(reconnectWait.multipliedBy(2), maximumReconnectWait)
+        reconnectBackoff = reconnectBackoff.next()
         startReconnectWait()
     }
 
@@ -89,7 +99,7 @@ class SnmpAgentConnection(
         }
 
     private fun startReconnectWait() {
-        waitUntil = clock.instant().plus(reconnectWait)
+        waitUntil = clock.instant().plus(reconnectBackoff.wait)
     }
 
     enum class State {
@@ -104,9 +114,5 @@ class SnmpAgentConnection(
 
     interface ReconnectListener {
         fun onReconnected()
-    }
-
-    companion object {
-        const val UNANSWERED_REQUESTS_BEFORE_WAIT = 3
     }
 }

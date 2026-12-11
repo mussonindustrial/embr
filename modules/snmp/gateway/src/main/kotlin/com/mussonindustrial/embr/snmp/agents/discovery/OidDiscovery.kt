@@ -4,8 +4,10 @@ import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpValue
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.agents.scheduling.RequestUrgency
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
 import com.mussonindustrial.embr.snmp.model.Oid
+import com.mussonindustrial.embr.snmp.model.WellKnownOids
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.awaitAtMost
 import com.mussonindustrial.embr.snmp.util.completed
@@ -27,7 +29,7 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
         get() = loader.failedLoadCount
 
     override fun startup() {
-        client.connection.addReconnectListener(PrepareOnReconnect())
+        client.connection.addReconnectListener(WarmUpOnReconnect())
         idleEviction =
             client.executor.scheduleAtFixedRate(
                 { tree.evictIdle(IDLE_EXPIRY) },
@@ -35,7 +37,7 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
                 IDLE_EVICTION_INTERVAL.toMinutes(),
                 TimeUnit.MINUTES,
             )
-        prepare()
+        warmUpAfter(client.capabilities.discover())
     }
 
     override fun shutdown() {
@@ -58,17 +60,16 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
             }
     }
 
-    private fun prepare() {
-        client
-            .prepare()
+    private fun warmUpAfter(discovery: CompletableFuture<Unit>) {
+        discovery
             .thenCompose { warmUp() }
             .whenComplete { _, error ->
                 error?.let { logger.warn("Preparing the agent for browsing failed.", it) }
             }
     }
 
-    private inner class PrepareOnReconnect : SnmpAgentConnection.ReconnectListener {
-        override fun onReconnected() = prepare()
+    private inner class WarmUpOnReconnect : SnmpAgentConnection.ReconnectListener {
+        override fun onReconnected() = warmUpAfter(client.capabilities.discover())
     }
 
     fun browse(oid: Oid): List<OidTree.Snapshot> {
@@ -112,13 +113,18 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
         tree.presentedChildren(oid).filter { it.isFolder }.map { it.oid }
 
     private fun vendorSubtree(): CompletableFuture<Oid?> =
-        client.reader.get(listOf(SYS_OBJECT_ID), WARM_UP_PRIORITY).thenApply { results ->
-            val observed = results.single().value as? SnmpResult.Value
-            val sysObjectId = (observed?.value as? SnmpValue.ObjectIdentifier)?.value
-            sysObjectId
-                ?.takeIf { it.startsWith(ENTERPRISES) && it.size > ENTERPRISES.size }
-                ?.let { ENTERPRISES.child(it[ENTERPRISES.size]) }
-        }
+        client.reader
+            .get(listOf(WellKnownOids.SYS_OBJECT_ID), RequestUrgency(WARM_UP_PRIORITY))
+            .thenApply { results ->
+                val observed = results.single().value as? SnmpResult.Value
+                val sysObjectId = (observed?.value as? SnmpValue.ObjectIdentifier)?.value
+                sysObjectId
+                    ?.takeIf {
+                        it.startsWith(WellKnownOids.ENTERPRISES) &&
+                            it.size > WellKnownOids.ENTERPRISES.size
+                    }
+                    ?.let { WellKnownOids.ENTERPRISES.child(it[WellKnownOids.ENTERPRISES.size]) }
+            }
 
     private fun OidTree.Snapshot.isStale(): Boolean {
         val loaded = loadedAt ?: return false
@@ -129,8 +135,6 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
         const val BROWSE_LEAF_LIMIT = 256
         val WARM_UP_PRIORITY = RequestPriority.BACKGROUND
         const val WARM_UP_FOLDER_BUDGET = 24
-        val ENTERPRISES = Oid.parse("1.3.6.1.4.1")
-        val SYS_OBJECT_ID = Oid.parse("1.3.6.1.2.1.1.2.0")
         const val CHILD_LEAF_LIMIT = 64
         const val CHILDREN_LOADED_PER_ROUND = 32
         const val MAX_CHAIN_LOADING_ROUNDS = 3

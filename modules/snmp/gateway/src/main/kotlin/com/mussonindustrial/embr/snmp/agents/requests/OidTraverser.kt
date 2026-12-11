@@ -1,6 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
+import com.mussonindustrial.embr.snmp.agents.scheduling.RequestOutcome
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
@@ -21,31 +22,59 @@ abstract class OidTraverser<S>(protected val client: SnmpAgentClient) {
 
     protected abstract fun cursorAfter(oid: Oid, state: S): Oid?
 
-    protected open fun mayRetryUnanswered(request: PDU): Boolean = false
+    protected open fun smallerRequestThan(request: PDU): PDU? = null
 
-    protected open fun adaptToUnanswered(request: PDU) {}
+    protected open fun isUnusable(request: PDU, response: PDU): Boolean = false
 
-    protected fun traverse(cursor: Oid, state: S): CompletableFuture<End> {
-        val request = createRequest(cursor, state)
-        val mayRetry = mayRetryUnanswered(request)
+    protected open fun onSmallerAnswered() {}
+
+    protected fun traverse(cursor: Oid, state: S): CompletableFuture<End> =
+        attempt(createRequest(cursor, state), cursor, state, failedLarger = null)
+
+    private fun attempt(
+        request: PDU,
+        cursor: Oid,
+        state: S,
+        failedLarger: PDU?,
+    ): CompletableFuture<End> {
+        val isTentative = failedLarger == null && smallerRequestThan(request) != null
         return client
-            .send(request, client.readTarget, priorityOf(state), mayGoUnanswered = mayRetry)
-            .thenCompose { response ->
-                if (response == null && mayRetry) {
-                    adaptToUnanswered(request)
-                    traverse(cursor, state)
-                } else {
-                    continueAfter(response, cursor, state)
+            .send(request, client.readTarget, priorityOf(state), isTentative)
+            .thenCompose { outcome ->
+                when (outcome) {
+                    RequestOutcome.NotSent -> completed(End.NO_RESPONSE)
+                    is RequestOutcome.Unanswered ->
+                        if (failedLarger == null || outcome.agentAnsweredMeanwhile) {
+                            retrySmaller(request, cursor, state, End.NO_RESPONSE)
+                        } else {
+                            completed(End.NO_RESPONSE)
+                        }
+                    is RequestOutcome.Answered ->
+                        if (isUnusable(request, outcome.response)) {
+                            retrySmaller(request, cursor, state, End.AGENT_ERROR)
+                        } else {
+                            if (failedLarger != null) onSmallerAnswered()
+                            continueAfter(outcome.response, cursor, state)
+                        }
                 }
             }
     }
 
+    private fun retrySmaller(
+        request: PDU,
+        cursor: Oid,
+        state: S,
+        endWithoutSmaller: End,
+    ): CompletableFuture<End> {
+        val smaller = smallerRequestThan(request) ?: return completed(endWithoutSmaller)
+        return attempt(smaller, cursor, state, failedLarger = request)
+    }
+
     private fun continueAfter(
-        response: PDU?,
+        response: PDU,
         cursor: Oid,
         state: S,
     ): CompletableFuture<End> {
-        if (response == null) return completed(End.NO_RESPONSE)
         if (response.errorStatus == PDU.noSuchName) return completed(End.EXHAUSTED)
         if (response.errorStatus != PDU.noError) return completed(End.AGENT_ERROR)
 

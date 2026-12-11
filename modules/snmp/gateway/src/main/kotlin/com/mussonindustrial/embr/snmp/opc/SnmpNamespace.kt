@@ -35,16 +35,6 @@ class SnmpNamespace(server: OpcUaServer) : ManagedNamespaceWithLifecycle(server,
 
         val namespaceIndex: UShort
             get() = instance.namespaceIndex
-
-        val NodesIds by lazy {
-            SnmpNodeIds {
-                when (it) {
-                    is Number -> nodeId(it.toInt())
-                    is String -> nodeId(it)
-                    else -> throw IllegalArgumentException("Invalid node ID: $it")
-                }
-            }
-        }
     }
 
     private val subscriptionModel = SubscriptionModel(server, this)

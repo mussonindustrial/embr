@@ -1,6 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.opc.types
 
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
+import com.mussonindustrial.embr.snmp.opc.SnmpNodeIds
 import com.mussonindustrial.embr.snmp.opc.addComponentOf
 import com.mussonindustrial.embr.snmp.opc.addModellingRule
 import com.mussonindustrial.embr.snmp.opc.addNode
@@ -44,7 +45,7 @@ object SnmpAgentDeviceType {
         val type =
             UaObjectTypeNode(
                     nodeContext,
-                    SnmpNamespace.NodesIds.SnmpAgentDeviceType,
+                    SnmpNodeIds.SNMP_AGENT_DEVICE_TYPE,
                     SnmpNamespace.qualifiedName(BROWSE_NAME),
                     LocalizedText.english(BROWSE_NAME),
                     LocalizedText.english(""),
@@ -72,9 +73,9 @@ object SnmpAgentDeviceType {
                 accessRestrictions = AccessRestrictionType.of()
             }
 
-        method(SnmpNamespace.Companion.NodesIds.SnmpAgentDeviceType_Walk, "Walk", type.nodeId)
+        method(SnmpNodeIds.SNMP_AGENT_DEVICE_TYPE_WALK, "Walk", type.nodeId)
         method(
-            SnmpNamespace.Companion.NodesIds.SnmpAgentDeviceType_ReadTable,
+            SnmpNodeIds.SNMP_AGENT_DEVICE_TYPE_READ_TABLE,
             "ReadTable",
             type.nodeId,
         )

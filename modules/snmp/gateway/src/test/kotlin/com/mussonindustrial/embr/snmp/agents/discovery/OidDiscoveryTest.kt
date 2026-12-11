@@ -1,6 +1,8 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
+import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
 import com.mussonindustrial.embr.snmp.model.Oid
+import com.mussonindustrial.embr.snmp.testing.FAST_SCHEDULER_LIMITS
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.SYSTEM
@@ -28,10 +30,9 @@ class OidDiscoveryTest :
             fun switchAgent() =
                 FakeAgent().withSystemGroup().withInterfaceTable(rows = 4).withVendorSubtree()
 
-            fun FakeAgent.discovery(): OidDiscovery {
-                val client = client()
-                return OidDiscovery(client, Clock.systemUTC())
-            }
+            fun FakeAgent.discovery(
+                limits: SnmpAgentRequestScheduler.Limits = FAST_SCHEDULER_LIMITS,
+            ): OidDiscovery = OidDiscovery(client(limits = limits), Clock.systemUTC())
 
             fun OidDiscovery.childNames(oid: String) = browse(Oid.parse(oid)).map { it.displayName }
 
@@ -118,8 +119,10 @@ class OidDiscoveryTest :
                     agent.responseDelay = Duration.ofMillis(500)
                     val folders = listOf(Oid.parse(SYSTEM), Oid.parse(VENDOR))
 
-                    val oneFolder = timeToPrepare(agent.discovery(), folders.take(1))
-                    val twoFolders = timeToPrepare(agent.discovery(), folders)
+                    val concurrent = FAST_SCHEDULER_LIMITS.copy(initialInFlight = 2)
+
+                    val oneFolder = timeToPrepare(agent.discovery(concurrent), folders.take(1))
+                    val twoFolders = timeToPrepare(agent.discovery(concurrent), folders)
 
                     twoFolders shouldBeLessThan oneFolder.multipliedBy(3).dividedBy(2)
                 }

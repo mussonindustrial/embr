@@ -8,6 +8,8 @@ docker compose up -d --build
 
 The agent listens on UDP port `1161` of the host. Point an SNMP agent device at the host's address and that port.
 
+A second agent on UDP port `1162` serves the same objects behind 50 ms of network delay, like an agent at the far end of a WAN link.
+
 The agent refuses to send responses larger than 1024 bytes, like the constrained devices behind `tooBig` errors.
 
 ## Credentials

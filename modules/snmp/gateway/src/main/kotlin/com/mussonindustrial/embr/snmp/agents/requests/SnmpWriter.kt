@@ -1,11 +1,11 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
+import com.mussonindustrial.embr.snmp.agents.scheduling.RequestOutcome
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.opc.SnmpErrorStatus
 import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.completed
@@ -19,11 +19,10 @@ import org.snmp4j.Target
 import org.snmp4j.smi.Address
 import org.snmp4j.smi.VariableBinding
 
-class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
+class SnmpWriter(client: SnmpAgentClient, private val reader: SnmpReader) :
     BatchedRequestSender<VariableBinding, StatusCode, Target<Address>>(client) {
 
     private val logger = client.logger.createSubLogger(SnmpWriter::class.java)
-    private val typeResolver = WriteTypeResolver(client.model, reader)
 
     fun set(writes: List<Pair<Oid, Any?>>): CompletableFuture<List<OidValue<StatusCode>>> {
         val target =
@@ -34,7 +33,7 @@ class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
                     },
                 )
 
-        return typeResolver.resolve(writes).thenCompose { dataTypes ->
+        return resolveDataTypes(writes).thenCompose { dataTypes ->
             val conversions =
                 writes.zip(dataTypes) { (oid, value), type -> convert(oid, value, type) }
             setAll(conversions.mapNotNull { it.binding }, target).thenApply { statuses ->
@@ -46,9 +45,10 @@ class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
     override fun send(
         items: List<VariableBinding>,
         options: Target<Address>,
-    ): CompletableFuture<PDU?> {
+        isTentative: Boolean,
+    ): CompletableFuture<RequestOutcome> {
         val request = createSetPdu(options).apply { items.forEach { add(it) } }
-        return client.send(request, options, RequestPriority.INTERACTIVE)
+        return client.send(request, options, RequestPriority.INTERACTIVE, isTentative)
     }
 
     override fun answered(
@@ -60,16 +60,16 @@ class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
         items: List<VariableBinding>,
         error: SnmpError?,
     ): List<Pair<VariableBinding, StatusCode>> {
-        val status =
-            error?.let { SnmpErrorStatus.toStatusCode(it) }
-                ?: StatusCode(StatusCodes.Bad_CommunicationError)
+        val status = error?.let { it.statusCode } ?: StatusCode(StatusCodes.Bad_CommunicationError)
         return items.map { it to status }
     }
 
     override fun mayRetryWithout(error: SnmpError): Boolean = error.isRejectedBeforeApplying
 
-    override fun onRejected(item: VariableBinding, response: PDU) {
-        logger.warn("SET of ${item.oid} failed: ${response.errorStatusText}")
+    override fun isFailure(result: StatusCode): Boolean = result.isBad
+
+    override fun onCulprit(item: VariableBinding, result: StatusCode) {
+        logger.warn("SET of ${item.oid} failed: $result")
     }
 
     private fun setAll(
@@ -97,6 +97,26 @@ class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
             logger.warn("SET of $oid failed: cannot convert '$value' to $dataType.", e)
             Conversion(oid, null, StatusCode(StatusCodes.Bad_TypeMismatch))
         }
+
+    private fun resolveDataTypes(
+        writes: List<Pair<Oid, Any?>>,
+    ): CompletableFuture<List<SnmpDataType>> =
+        learnUnknownDataTypes(writes.map { (oid, _) -> oid }).thenApply {
+            writes.map { (oid, value) -> dataTypeFor(oid, value) }
+        }
+
+    private fun learnUnknownDataTypes(oids: List<Oid>): CompletableFuture<Unit> {
+        val unknownOids = oids.filter { client.model.describe(it) == null }
+        if (unknownOids.isEmpty()) return completed(Unit)
+        return reader.get(unknownOids).thenApply { results ->
+            results.forEach(client.model::observe)
+        }
+    }
+
+    private fun dataTypeFor(oid: Oid, value: Any?): SnmpDataType =
+        client.model.describe(oid)?.dataType
+            ?: client.model.siblingDataType(oid)
+            ?: SnmpDataType.inferFrom(value)
 
     private fun createSetPdu(target: Target<Address>): PDU =
         client.session.createPdu(target, PDU.SET)

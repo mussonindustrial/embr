@@ -31,11 +31,21 @@ class FakeAgent(snmpVersion: Int = SnmpConstants.version2c) : SnmpAgentSession {
     @Volatile var isReachable = true
     @Volatile var failsToSend = false
     @Volatile var responseDelay: Duration = Duration.ZERO
+    @Volatile var timeout: Duration = Duration.ZERO
+    @Volatile var dropsConcurrentRequests = false
+    @Volatile var answersOneAtATime = false
+    private var busyUntil = 0L
 
     var maxResponseSize: Int by responder::maxResponseSize
     var answersOversizedWithTooBig: Boolean by responder::answersOversizedWithTooBig
     var maxBulkRepetitionsAnswered: Int by responder::maxBulkRepetitionsAnswered
     var nextSetErrorStatus: Int? by responder::nextSetErrorStatus
+    var maxBindingsAnswered: Int by responder::maxBindingsAnswered
+    var getBulkRefusal: FakeAgentResponder.GetBulkRefusal? by responder::getBulkRefusal
+    var mergesTableRows: Boolean by responder::mergesTableRows
+    var getBulkAnomaly: FakeAgentResponder.GetBulkAnomaly? by responder::getBulkAnomaly
+    val unansweredOids: MutableSet<OID> by responder::unansweredOids
+    val failingOids: MutableSet<OID> by responder::failingOids
 
     val peakConcurrentRequests: Int
         get() = peakInFlight.get()
@@ -50,17 +60,31 @@ class FakeAgent(snmpVersion: Int = SnmpConstants.version2c) : SnmpAgentSession {
         check(!failsToSend) { "The transport failed to send." }
         val received = request.throughBer()
         requests += received
-        peakInFlight.accumulateAndGet(inFlight.incrementAndGet(), ::maxOf)
+        val concurrent = inFlight.incrementAndGet()
+        peakInFlight.accumulateAndGet(concurrent, ::maxOf)
+        val isDropped = dropsConcurrentRequests && concurrent > 1
+        val answer = if (isReachable && !isDropped) responder.respond(received) else null
+        val delay =
+            queueingDelay().plus(if (answer == null) responseDelay.plus(timeout) else responseDelay)
         val response = CompletableFuture<PDU?>()
         executor.schedule(
             {
                 inFlight.decrementAndGet()
-                response.complete(if (isReachable) responder.respond(received) else null)
+                response.complete(answer)
             },
-            responseDelay.toMillis(),
+            delay.toMillis(),
             TimeUnit.MILLISECONDS,
         )
         return response
+    }
+
+    @Synchronized
+    private fun queueingDelay(): Duration {
+        if (!answersOneAtATime) return Duration.ZERO
+        val now = System.nanoTime()
+        val start = maxOf(now, busyUntil)
+        busyUntil = start + responseDelay.toNanos()
+        return Duration.ofNanos(start - now)
     }
 
     fun requestedOids(): List<String> = requests.flatMap { request ->

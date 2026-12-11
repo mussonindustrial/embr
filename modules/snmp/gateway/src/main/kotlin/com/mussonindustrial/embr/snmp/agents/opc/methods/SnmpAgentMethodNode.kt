@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.opc.methods
 
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
+import com.mussonindustrial.embr.snmp.opc.SnmpNodeIds
 import com.mussonindustrial.embr.snmp.opc.types.OidValueType
 import org.eclipse.milo.opcua.sdk.core.ValueRank
 import org.eclipse.milo.opcua.sdk.server.methods.MethodInvocationHandler
@@ -77,7 +77,7 @@ abstract class SnmpAgentMethodNode(
             argument(name, NodeIds.String, SCALAR, description)
 
         fun oidValues(name: String, dimensions: Int, description: String) =
-            argument(name, SnmpNamespace.NodesIds.OidValue, dimensions, description)
+            argument(name, SnmpNodeIds.OID_VALUE, dimensions, description)
 
         private fun argument(
             name: String,

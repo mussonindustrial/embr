@@ -39,6 +39,14 @@ class TableReaderTest :
                     rows.map { it.first().oid.index } shouldContainExactly listOf(2, 3, 4)
                 }
 
+                it("stops walking each column at the upper bound") {
+                    val agent = FakeAgent().withInterfaceTable(rows = 1000)
+
+                    agent.readTable(upper = "4")
+
+                    agent.requests.size shouldBe 2
+                }
+
                 it("fills cells missing from a row with noSuchInstance") {
                     val agent = FakeAgent().withInterfaceTable(rows = 2)
                     agent.mib.remove(OID("$IF_SPEED.2"))

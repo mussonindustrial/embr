@@ -5,10 +5,8 @@ import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.util.completed
-import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
-import org.snmp4j.smi.VariableBinding
 
 class ChildWalker(client: SnmpAgentClient) : OidTraverser<ChildWalker.Walk>(client) {
 
@@ -29,7 +27,7 @@ class ChildWalker(client: SnmpAgentClient) : OidTraverser<ChildWalker.Walk>(clie
     }
 
     override fun createRequest(cursor: Oid, state: Walk): PDU =
-        client.createReadPdu(PDU.GETNEXT).apply { add(VariableBinding(cursor.toSnmp4j())) }
+        client.createReadPdu(PDU.GETNEXT, listOf(cursor))
 
     override fun priorityOf(state: Walk): RequestPriority = state.priority
 

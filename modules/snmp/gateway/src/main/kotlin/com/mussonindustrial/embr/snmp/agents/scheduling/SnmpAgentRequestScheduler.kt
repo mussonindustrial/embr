@@ -1,9 +1,11 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
 import com.mussonindustrial.embr.snmp.model.Oid
-import com.mussonindustrial.embr.snmp.util.toSnmp4j
+import com.mussonindustrial.embr.snmp.model.WellKnownOids
+import com.mussonindustrial.embr.snmp.util.Backoff
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -11,71 +13,107 @@ import java.util.PriorityQueue
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import org.snmp4j.PDU
 import org.snmp4j.Target
 import org.snmp4j.smi.Address
-import org.snmp4j.smi.VariableBinding
 
 class SnmpAgentRequestScheduler(
     private val session: SnmpAgentSession,
     val executor: ScheduledExecutorService,
-    private val clock: Clock,
+    val clock: Clock,
     logger: LoggerEx,
     private val limits: Limits = Limits(),
-    private val reconnectProbe: Oid = SYS_OBJECT_ID,
+    reconnectProbe: Oid = WellKnownOids.SYS_OBJECT_ID,
 ) {
-    val connection =
-        SnmpAgentConnection(clock, limits.initialReconnectWait, limits.maximumReconnectWait)
+    val connection = SnmpAgentConnection(clock, limits.reconnectBackoff)
+
+    private val reconnectProbe =
+        ReconnectProbe(session, executor, connection, reconnectProbe, logger)
+
+    val load = SnmpAgentLoad(clock)
 
     private val logger = logger.createSubLogger(SnmpAgentRequestScheduler::class.java)
 
     private val lock = Any()
-    private val queue = PriorityQueue(compareBy<QueuedRequest>({ it.priority }, { it.sequence }))
+    private val queue =
+        PriorityQueue(
+            compareBy<QueuedRequest>(
+                { it.urgency.priority },
+                { it.urgency.deadline ?: Instant.MAX },
+                { it.sequence },
+            ),
+        )
     private var nextSequence = 0L
     private var inFlight = 0
+    private val active = mutableSetOf<QueuedRequest>()
+    private val concurrency =
+        ConcurrencyLimit(
+            clock,
+            limits.initialInFlight,
+            limits.maxInFlight,
+            limits.concurrencyProbeBackoff,
+        )
+    private val merged = AtomicLong()
+
+    @Volatile var mergePolicy: RequestMergePolicy? = null
+
+    val mergedRequests: Long
+        get() = merged.get()
+
     private var nextBackgroundStart = Instant.MIN
     private var isWakeUpScheduled = false
-    private var isReconnectScheduled = false
+
+    init {
+        connection.addReconnectListener(DispatchOnReconnect())
+    }
 
     val queuedCount: Int
         get() = synchronized(lock) { queue.size }
 
+    val maxInFlight: Int
+        get() = synchronized(lock) { concurrency.limit }
+
     fun send(
         request: PDU,
         target: Target<Address>,
-        priority: RequestPriority,
-        mayGoUnanswered: Boolean = false,
-    ): CompletableFuture<PDU?> {
+        urgency: RequestUrgency,
+        isTentative: Boolean = false,
+        isMergeable: Boolean = false,
+    ): CompletableFuture<RequestOutcome> {
         val queued =
             synchronized(lock) {
-                QueuedRequest(request, target, priority, mayGoUnanswered, nextSequence++).also {
-                    queue.add(it)
-                }
+                QueuedRequest(request, target, urgency, isTentative, nextSequence++, isMergeable)
+                    .also { queue.add(it) }
             }
         dispatch()
-        return queued.response
+        return queued.outcome
     }
 
     private fun dispatch() {
         val started = mutableListOf<QueuedRequest>()
         val rejected = mutableListOf<QueuedRequest>()
         synchronized(lock) {
-            while (inFlight < limits.maxInFlight) {
+            while (inFlight < concurrency.limit && active.none { it.isAlone }) {
                 val next = queue.peek() ?: break
-                if (next.priority == RequestPriority.BACKGROUND && !isBackgroundAllowed()) {
+                if (next.urgency.priority == RequestPriority.BACKGROUND && !isBackgroundAllowed()) {
                     scheduleBackgroundWakeUp()
                     break
                 }
+                if (next.isAlone && inFlight > 0) break
                 queue.poll()
                 if (connection.isAdmittingRequests) {
+                    val request = mergePolicy?.let { RequestMerge.absorb(next, queue, it) } ?: next
                     inFlight++
-                    started += next
+                    active += request
+                    if (active.size > 1) active.forEach { it.overlapped = true }
+                    started += request
                 } else {
                     rejected += next
                 }
             }
         }
-        rejected.forEach { it.response.completeAsync({ null }, executor) }
+        rejected.forEach { it.outcome.completeAsync({ RequestOutcome.NotSent }, executor) }
         started.forEach { start(it) }
     }
 
@@ -96,94 +134,117 @@ class SnmpAgentRequestScheduler(
 
     private fun start(queued: QueuedRequest) {
         val sentAt = clock.instant()
-        sendThroughSession(queued.request, queued.target).whenComplete { response, _ ->
-            finish(queued, response, Duration.between(sentAt, clock.instant()))
+        val answeredBefore = connection.answeredRequests
+        val sending =
+            try {
+                session.send(queued.request, queued.target)
+            } catch (e: RuntimeException) {
+                logger.warn("Failed to send a request to the agent.", e)
+                return finish(queued, RequestOutcome.NotSent, Duration.ZERO)
+            }
+        sending.whenComplete { response, _ ->
+            val outcome =
+                if (response != null) RequestOutcome.Answered(response)
+                else
+                    RequestOutcome.Unanswered(
+                        queued.isAlone || connection.answeredRequests > answeredBefore,
+                    )
+            finish(queued, outcome, Duration.between(sentAt, clock.instant()))
         }
     }
 
-    private fun sendThroughSession(request: PDU, target: Target<Address>): CompletableFuture<PDU?> =
-        try {
-            session.send(request, target)
-        } catch (_: RuntimeException) {
-            CompletableFuture.completedFuture(null)
-        }
-
-    private fun finish(queued: QueuedRequest, response: PDU?, roundTrip: Duration) {
+    private fun finish(queued: QueuedRequest, outcome: RequestOutcome, roundTrip: Duration) {
+        val parts =
+            (outcome as? RequestOutcome.Answered)
+                ?.takeIf { queued.isMerged }
+                ?.let { RequestMerge.split(queued, it.response) }
+        val retriesAlone =
+            !queued.isMerged &&
+                outcome is RequestOutcome.Unanswered &&
+                outcome.agentAnsweredMeanwhile &&
+                queued.overlapped &&
+                !queued.isAlone
         synchronized(lock) {
             inFlight--
-            if (queued.priority == RequestPriority.BACKGROUND) {
-                val pause = maxOf(limits.minBackgroundInterval, roundTrip)
-                nextBackgroundStart = clock.instant().plus(pause)
+            active -= queued
+            concurrency.record(queued, outcome, roundTrip, isRequestWaiting())
+            if (queued.urgency.priority == RequestPriority.BACKGROUND) {
+                nextBackgroundStart =
+                    clock.instant().plus(maxOf(limits.minBackgroundInterval, roundTrip))
             }
+            if (retriesAlone) requeueAlone(queued)
+            if (queued.isMerged && parts == null) requeueSeparately(queued)
         }
+        load.recordRequest(outcome, roundTrip)
         when {
-            response != null -> connection.recordResponse()
-            queued.mayGoUnanswered -> logUnanswered(queued)
-            else -> {
-                logUnanswered(queued)
-                connection.recordNoResponse()
-                scheduleReconnect()
-            }
+            queued.isMerged -> completeMerged(queued, outcome, parts)
+            retriesAlone -> logger.debug("Retrying an unanswered request alone.")
+            else -> complete(queued, outcome)
         }
-        queued.response.completeAsync({ response }, executor)
         dispatch()
     }
 
-    private fun scheduleReconnect() {
-        val delay = connection.timeUntilReconnect() ?: return
-        synchronized(lock) {
-            if (isReconnectScheduled) return
-            isReconnectScheduled = true
-        }
-        executor.schedule(::reconnect, delay.toMillis(), TimeUnit.MILLISECONDS)
+    private fun requeueAlone(queued: QueuedRequest) {
+        queued.isAlone = true
+        queued.overlapped = false
+        queue.add(queued)
     }
 
-    private fun reconnect() {
-        synchronized(lock) { isReconnectScheduled = false }
-        if (!connection.beginReconnect()) return scheduleReconnect()
-
-        val probe =
-            session.createPdu(session.readTarget, PDU.GET).apply {
-                add(VariableBinding(reconnectProbe.toSnmp4j()))
-            }
-        sendThroughSession(probe, session.readTarget).whenComplete { response, _ ->
-            if (response != null) {
-                connection.recordResponse()
-            } else {
-                logger.debug("No answer to a reconnect attempt.")
-                connection.recordReconnectFailed()
-                scheduleReconnect()
-            }
-            dispatch()
+    private fun requeueSeparately(merge: QueuedRequest) =
+        merge.members.forEach {
+            it.isMergeable = false
+            queue.add(it)
         }
+
+    private fun complete(queued: QueuedRequest, outcome: RequestOutcome) {
+        when (outcome) {
+            is RequestOutcome.Answered -> connection.recordResponse()
+            is RequestOutcome.Unanswered -> recordUnanswered(queued, outcome)
+            RequestOutcome.NotSent -> {}
+        }
+        queued.outcome.completeAsync({ outcome }, executor)
+    }
+
+    private fun completeMerged(
+        merge: QueuedRequest,
+        outcome: RequestOutcome,
+        parts: List<Pair<QueuedRequest, PDU>>?,
+    ) {
+        if (outcome is RequestOutcome.Answered) connection.recordResponse()
+        if (parts == null) return
+        merged.addAndGet(merge.members.size - 1L)
+        parts.forEach { (member, response) ->
+            member.outcome.completeAsync({ RequestOutcome.Answered(response) }, executor)
+        }
+    }
+
+    private fun isRequestWaiting(): Boolean =
+        queue.peek()?.let { it.urgency.priority != RequestPriority.BACKGROUND } == true
+
+    private fun recordUnanswered(queued: QueuedRequest, outcome: RequestOutcome.Unanswered) {
+        logUnanswered(queued)
+        if (queued.isTentative || outcome.agentAnsweredMeanwhile) return
+        connection.recordNoResponse()
+        reconnectProbe.scheduleWhenDue()
     }
 
     private fun logUnanswered(queued: QueuedRequest) {
         logger.debug(
             "No answer to ${PDU.getTypeString(queued.request.type)} of " +
                 "${queued.request.size()} bindings (${queued.request.berLength} bytes) " +
-                "sent at ${queued.priority} priority.",
+                "sent at ${queued.urgency.priority} priority.",
         )
     }
 
-    private class QueuedRequest(
-        val request: PDU,
-        val target: Target<Address>,
-        val priority: RequestPriority,
-        val mayGoUnanswered: Boolean,
-        val sequence: Long,
-    ) {
-        val response = CompletableFuture<PDU?>()
+    private inner class DispatchOnReconnect : SnmpAgentConnection.ReconnectListener {
+        override fun onReconnected() = dispatch()
     }
 
     data class Limits(
-        val maxInFlight: Int = 2,
-        val minBackgroundInterval: Duration = Duration.ofMillis(100),
-        val initialReconnectWait: Duration = Duration.ofSeconds(5),
-        val maximumReconnectWait: Duration = Duration.ofSeconds(60),
+        val initialInFlight: Int = SnmpAgentProfile.INITIAL_REQUESTS_IN_FLIGHT,
+        val maxInFlight: Int = SnmpAgentProfile.MAX_REQUESTS_IN_FLIGHT,
+        val concurrencyProbeBackoff: Backoff = SnmpAgentProfile.CONCURRENCY_PROBE_BACKOFF,
+        val minBackgroundInterval: Duration = SnmpAgentProfile.MIN_BACKGROUND_INTERVAL,
+        val reconnectBackoff: Backoff = SnmpAgentProfile.RECONNECT_BACKOFF,
     )
-
-    companion object {
-        val SYS_OBJECT_ID: Oid = Oid.parse("1.3.6.1.2.1.1.2.0")
-    }
 }

@@ -1,15 +1,18 @@
 package com.mussonindustrial.embr.snmp.agents.opc.browse
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
+import com.mussonindustrial.embr.snmp.agents.scheduling.RequestUrgency
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.opc.DeviceContextManagedAddressSpaceFragment
+import java.util.concurrent.CompletableFuture
 import kotlin.jvm.optionals.getOrNull
 import org.eclipse.milo.opcua.sdk.server.AddressSpace
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceFilter
 import org.eclipse.milo.opcua.sdk.server.SimpleAddressSpaceFilter
 import org.eclipse.milo.opcua.sdk.server.items.DataItem
+import org.eclipse.milo.opcua.sdk.server.items.MonitoredItem
 import org.eclipse.milo.opcua.stack.core.AttributeId
 import org.eclipse.milo.opcua.stack.core.StatusCodes
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
@@ -26,26 +29,37 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     private val filter = SimpleAddressSpaceFilter.create { OidNodePath.parse(it.getPath()) != null }
     private val attributes = OidNodeAttributes(device, deviceContext)
     private val references by lazy { OidNodeReferences(device, deviceContext) }
+    private val pollingCreation = lazy { OidPolling(this, device.client) }
+    private val polling by pollingCreation
+
+    init {
+        lifecycleManager.addShutdownTask {
+            if (pollingCreation.isInitialized()) polling.shutdown()
+        }
+    }
 
     override fun read(
         context: AddressSpace.ReadContext,
         maxAge: Double,
         timestamps: TimestampsToReturn,
         readValueIds: List<ReadValueId>,
-    ): List<DataValue> {
+    ): List<DataValue> = readValues(readValueIds, RequestUrgency.INTERACTIVE).join()
+
+    fun readValues(
+        readValueIds: List<ReadValueId>,
+        urgency: RequestUrgency,
+    ): CompletableFuture<List<DataValue>> {
         val requests = readValueIds.map { ReadRequest(it) }
-
-        val agentValueReads = requests.filter { it.isAgentValueRead() }
-        device.client.read(agentValueReads.map { it.oid }).join().zip(agentValueReads).forEach {
-            (result, request) ->
-            request.value = result.value
+        val (agentValueReads, attributeReads) = requests.partition { it.isAgentValueRead() }
+        attributeReads.forEach {
+            it.value = attributes.read(it.readValueId.nodeId, it.path, it.attributeId)
         }
-
-        requests
-            .filter { it.value == null }
-            .forEach { it.value = attributes.read(it.readValueId.nodeId, it.path, it.attributeId) }
-
-        return requests.map { it.value!! }
+        return device.client.read(agentValueReads.map { it.oid }, urgency).thenApply { results ->
+            results.zip(agentValueReads).forEach { (result, request) ->
+                request.value = result.value
+            }
+            requests.map { it.value!! }
+        }
     }
 
     override fun write(
@@ -84,13 +98,17 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
 
     override fun onDataItemsCreated(items: List<DataItem>) {
         device.client.model.pin(items.subscribedOids())
-        super.onDataItemsCreated(items)
+        polling.add(items)
     }
+
+    override fun onDataItemsModified(items: List<DataItem>) = polling.refresh()
 
     override fun onDataItemsDeleted(items: List<DataItem>) {
         device.client.model.unpin(items.subscribedOids())
-        super.onDataItemsDeleted(items)
+        polling.remove(items)
     }
+
+    override fun onMonitoringModeChanged(items: List<MonitoredItem>) = polling.refresh()
 
     override fun getFilter(): AddressSpaceFilter = filter
 

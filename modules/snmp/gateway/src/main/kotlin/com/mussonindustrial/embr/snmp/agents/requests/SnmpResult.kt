@@ -1,6 +1,5 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
-import com.mussonindustrial.embr.snmp.opc.SnmpErrorStatus
 import org.eclipse.milo.opcua.stack.core.StatusCodes
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 
@@ -9,7 +8,7 @@ sealed interface SnmpResult {
     fun toDataValue(): DataValue
 
     data class Value(val value: SnmpValue, val encodedSize: Int) : SnmpResult {
-        override fun toDataValue(): DataValue = DataValue(value.dataType.toVariant(value))
+        override fun toDataValue(): DataValue = DataValue(value.toVariant())
     }
 
     data object NotFound : SnmpResult {
@@ -17,7 +16,7 @@ sealed interface SnmpResult {
     }
 
     data class AgentError(val error: SnmpError) : SnmpResult {
-        override fun toDataValue() = DataValue(SnmpErrorStatus.toStatusCode(error))
+        override fun toDataValue() = DataValue(error.statusCode)
     }
 
     data object NoResponse : SnmpResult {

@@ -1,8 +1,10 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection.State
 import com.mussonindustrial.embr.snmp.testing.CountingReconnectListener
 import com.mussonindustrial.embr.snmp.testing.MutableClock
+import com.mussonindustrial.embr.snmp.util.Backoff
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -14,12 +16,12 @@ class SnmpAgentConnectionTest :
             val initialWait = Duration.ofSeconds(5)
 
             fun connection(clock: MutableClock) =
-                SnmpAgentConnection(clock, initialWait, Duration.ofSeconds(60))
+                SnmpAgentConnection(clock, Backoff(initialWait, Duration.ofSeconds(60)))
 
             fun waitingConnection(clock: MutableClock) =
                 connection(clock).apply {
                     recordResponse()
-                    repeat(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT) {
+                    repeat(SnmpAgentProfile.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
                         recordNoResponse()
                     }
                 }
@@ -38,7 +40,7 @@ class SnmpAgentConnectionTest :
                     val connection = connection(MutableClock())
                     connection.recordResponse()
 
-                    repeat(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT - 1) {
+                    repeat(SnmpAgentProfile.UNANSWERED_REQUESTS_BEFORE_RECONNECT - 1) {
                         connection.recordNoResponse()
                     }
 

@@ -1,14 +1,14 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
+import com.mussonindustrial.embr.snmp.agents.adaptation.SnmpAgentObservation
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.util.toSnmp4j
+import com.mussonindustrial.embr.snmp.util.toOid
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
 import org.snmp4j.mp.SnmpConstants
-import org.snmp4j.smi.VariableBinding
 
 class SubtreeWalker(client: SnmpAgentClient) : OidTraverser<SubtreeWalker.Walk>(client) {
 
@@ -17,17 +17,17 @@ class SubtreeWalker(client: SnmpAgentClient) : OidTraverser<SubtreeWalker.Walk>(
         return traverse(request.startAfter, walk).thenApply { end -> Result(walk.leaves, end) }
     }
 
-    override fun createRequest(cursor: Oid, state: Walk): PDU {
-        val usesGetBulk = client.readTarget.version != SnmpConstants.version1
-        return client.createReadPdu(if (usesGetBulk) PDU.GETBULK else PDU.GETNEXT).apply {
-            add(VariableBinding(cursor.toSnmp4j()))
-            if (usesGetBulk) maxRepetitions = repetitionsFor(cursor, state.remainingLeaves)
+    override fun createRequest(cursor: Oid, state: Walk): PDU =
+        if (usesGetBulk()) {
+            bulkRequest(cursor, repetitionsFor(cursor, state.remainingLeaves))
+        } else {
+            nextRequest(cursor)
         }
-    }
 
     override fun priorityOf(state: Walk): RequestPriority = state.request.priority
 
-    override fun isInScope(oid: Oid, state: Walk): Boolean = oid.startsWith(state.request.root)
+    override fun isInScope(oid: Oid, state: Walk): Boolean =
+        oid.startsWith(state.request.root) && state.request.endAt?.let { oid <= it } != false
 
     override fun recordReachesLimit(result: OidValue<SnmpResult>, state: Walk): Boolean {
         state.leaves += result
@@ -36,12 +36,22 @@ class SubtreeWalker(client: SnmpAgentClient) : OidTraverser<SubtreeWalker.Walk>(
 
     override fun cursorAfter(oid: Oid, state: Walk): Oid = oid
 
-    override fun mayRetryUnanswered(request: PDU): Boolean =
-        request.type == PDU.GETBULK && request.maxRepetitions > 1
+    override fun smallerRequestThan(request: PDU): PDU? =
+        if (request.type == PDU.GETBULK) nextRequest(request.get(0).oid.toOid()) else null
 
-    override fun adaptToUnanswered(request: PDU) {
-        client.profile.rejectBulkRepetitions(request.maxRepetitions)
-    }
+    override fun isUnusable(request: PDU, response: PDU): Boolean =
+        request.type == PDU.GETBULK && (response.errorStatus != PDU.noError || response.size() == 0)
+
+    override fun onSmallerAnswered() =
+        client.adaptation.observe(SnmpAgentObservation.GetBulkFailedWhereGetNextAnswered)
+
+    private fun usesGetBulk(): Boolean =
+        client.readTarget.version != SnmpConstants.version1 && client.profile.supportsGetBulk
+
+    private fun bulkRequest(cursor: Oid, repetitions: Int): PDU =
+        client.createReadPdu(PDU.GETBULK, listOf(cursor), repetitions)
+
+    private fun nextRequest(cursor: Oid): PDU = client.createReadPdu(PDU.GETNEXT, listOf(cursor))
 
     private fun repetitionsFor(cursor: Oid, remainingLeaves: Int): Int {
         val estimatedBindingSize = cursor.size + ESTIMATED_BINDING_OVERHEAD
@@ -65,6 +75,7 @@ class SubtreeWalker(client: SnmpAgentClient) : OidTraverser<SubtreeWalker.Walk>(
         val priority: RequestPriority,
         val startAfter: Oid = root,
         val leafLimit: Int = Int.MAX_VALUE,
+        val endAt: Oid? = null,
     )
 
     data class Result(val leaves: List<OidValue<SnmpResult>>, val end: OidTraverser.End)

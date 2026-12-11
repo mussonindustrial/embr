@@ -12,6 +12,7 @@ import org.eclipse.milo.opcua.stack.core.UaException
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 import org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
+import org.eclipse.milo.opcua.stack.core.types.builtin.QualifiedName
 import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
 import org.eclipse.milo.opcua.stack.core.types.builtin.Variant
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.ubyte
@@ -26,60 +27,69 @@ class OidNodeAttributes(
 
     fun read(nodeId: NodeId, path: OidNodePath, attributeId: AttributeId?): DataValue =
         try {
+            val property =
+                path.property?.let {
+                    OidProperty.from(it)
+                        ?: throw UaException(StatusCode(StatusCodes.Bad_NodeIdUnknown))
+                }
             val value =
-                if (path.hasProperty) resolveProperty(nodeId, path, attributeId)
-                else resolve(nodeId, path.oid, attributeId)
+                when (attributeId) {
+                    AttributeId.NodeId -> nodeId
+                    AttributeId.WriteMask,
+                    AttributeId.UserWriteMask -> uint(0)
+                    else ->
+                        if (property != null) resolveProperty(property, path.oid, attributeId)
+                        else resolveOid(path.oid, attributeId)
+                }
             DataValue(Variant(value))
         } catch (e: UaException) {
             DataValue(e.statusCode)
         }
 
-    private fun resolve(nodeId: NodeId, oid: Oid, attributeId: AttributeId?): Any? {
+    private fun resolveOid(oid: Oid, attributeId: AttributeId?): Any? {
         val snapshot = device.discovery.tree.snapshot(oid)
         val isFolder = snapshot?.isFolder == true
         val displayName = snapshot?.displayName ?: oid.numeric
         return when (attributeId) {
-            AttributeId.NodeId -> nodeId
             AttributeId.NodeClass -> if (isFolder) NodeClass.Object else NodeClass.Variable
             AttributeId.BrowseName -> deviceContext.qualifiedName(displayName)
             AttributeId.DisplayName -> LocalizedText.english(displayName)
             AttributeId.Description -> LocalizedText.english(oid.numeric)
-            AttributeId.WriteMask,
-            AttributeId.UserWriteMask -> uint(0)
-            else -> if (isFolder) resolveFolder(attributeId) else resolveVariable(oid, attributeId)
+            AttributeId.EventNotifier ->
+                if (isFolder) ubyte(0) else throw invalidAttribute(attributeId)
+            else ->
+                if (isFolder) throw invalidAttribute(attributeId)
+                else resolveVariable(attributeId, dataTypeOf(oid), AccessLevel.READ_WRITE)
         }
     }
 
-    private fun resolveFolder(attributeId: AttributeId?): Any? =
+    private fun resolveProperty(property: OidProperty, oid: Oid, attributeId: AttributeId?): Any? =
         when (attributeId) {
-            AttributeId.EventNotifier -> ubyte(0)
-            else -> throw invalidAttribute(attributeId)
+            AttributeId.NodeClass -> NodeClass.Variable
+            AttributeId.BrowseName -> QualifiedName(0, property.nodeName)
+            AttributeId.DisplayName -> LocalizedText.english(property.nodeName)
+            AttributeId.Description -> LocalizedText.english("")
+            AttributeId.Value -> property.valueOf(device.client.model.describe(oid))
+            else -> resolveVariable(attributeId, property.dataType, AccessLevel.READ_ONLY)
         }
 
-    private fun resolveVariable(oid: Oid, attributeId: AttributeId?): Any? =
+    private fun resolveVariable(
+        attributeId: AttributeId?,
+        dataType: NodeId,
+        accessLevel: Set<AccessLevel>,
+    ): Any? =
         when (attributeId) {
-            AttributeId.DataType ->
-                device.client.model.describe(oid)?.dataType?.nodeId ?: OpcUaDataType.String.nodeId
+            AttributeId.DataType -> dataType
             AttributeId.ValueRank -> ValueRank.Scalar.value
             AttributeId.ArrayDimensions -> null
             AttributeId.AccessLevel,
-            AttributeId.UserAccessLevel -> AccessLevel.toValue(AccessLevel.READ_WRITE)
+            AttributeId.UserAccessLevel -> AccessLevel.toValue(accessLevel)
             AttributeId.Historizing -> false
             else -> throw invalidAttribute(attributeId)
         }
 
-    private fun resolveProperty(
-        nodeId: NodeId,
-        path: OidNodePath,
-        attributeId: AttributeId?,
-    ): Any? {
-        OidPropertyNode.from(path.property!!)?.let {
-            val context =
-                OidPropertyNode.Context(nodeId, device, device.client.model.describe(path.oid))
-            return it.readAttribute(context, attributeId)
-        }
-        throw UaException(StatusCode(StatusCodes.Bad_NodeIdUnknown))
-    }
+    private fun dataTypeOf(oid: Oid): NodeId =
+        device.client.model.describe(oid)?.dataType?.nodeId ?: OpcUaDataType.String.nodeId
 
     private fun invalidAttribute(attributeId: AttributeId?) =
         UaException(StatusCodes.Bad_AttributeIdInvalid, "attributeId: $attributeId")

@@ -8,12 +8,12 @@ import org.snmp4j.Target
 import org.snmp4j.smi.Address
 import org.snmp4j.smi.OctetString
 
-class SnmpAgentCommunityContext<C : SnmpCommunityAgentConfig>(
+class SnmpAgentCommunityContext(
     deviceContext: DeviceContext,
     deviceConfig: DeviceProfileConfig,
-    snmpConfig: C,
+    snmpConfig: SnmpCommunityAgentConfig,
     private val snmpVersion: Int,
-) : SnmpAgentContext<C>(deviceContext, deviceConfig, snmpConfig) {
+) : SnmpAgentContext<SnmpCommunityAgentConfig>(deviceContext, deviceConfig, snmpConfig) {
 
     override fun createReadTarget(address: Address): Target<Address> =
         communityTarget(address, snmpConfig.community.read)

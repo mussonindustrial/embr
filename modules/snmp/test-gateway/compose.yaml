@@ -1,0 +1,17 @@
+name: embr-snmp-test-gateway
+
+services:
+  gateway:
+    image: inductiveautomation/ignition:8.3.8
+    ports:
+      - "8189:8088"
+    environment:
+      ACCEPT_IGNITION_EULA: "Y"
+      GATEWAY_ADMIN_USERNAME: admin
+      GATEWAY_ADMIN_PASSWORD: password
+      IGNITION_EDITION: standard
+    volumes:
+      - gateway-data:/usr/local/bin/ignition/data
+
+volumes:
+  gateway-data:

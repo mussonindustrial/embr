@@ -2,9 +2,23 @@ package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
+import org.eclipse.milo.opcua.stack.core.types.builtin.Variant
+import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint
+import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.ulong
 
 sealed interface SnmpValue {
     val dataType: SnmpDataType
+
+    fun toVariant(): Variant =
+        when (this) {
+            is Integer32 -> Variant(value)
+            is Unsigned32 -> Variant.ofUInt32(uint(value))
+            is Counter64 -> Variant.ofUInt64(ulong(value.toLong()))
+            is OctetString -> Variant.ofString(text)
+            is ObjectIdentifier -> Variant.ofString(value.numeric)
+            is IpAddress -> Variant.ofString(address)
+            Null -> Variant.NULL_VALUE
+        }
 
     data class Integer32(val value: Int) : SnmpValue {
         override val dataType: SnmpDataType

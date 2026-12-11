@@ -8,7 +8,9 @@ abstract class StaticAddressSpace(deviceContext: DeviceContext, composite: Addre
 
     init {
         lifecycleManager.addStartupTask { addNodes() }
-        lifecycleManager.addShutdownTask { nodeManager.removeAllNodes() }
+        lifecycleManager.addShutdownTask {
+            nodeManager.nodes.forEach { nodeManager.removeNode(it) }
+        }
     }
 
     protected abstract fun addNodes()

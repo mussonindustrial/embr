@@ -3,7 +3,7 @@ package com.mussonindustrial.embr.snmp.agents.opc
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
 import com.mussonindustrial.embr.snmp.agents.opc.methods.ReadTableMethodNode
 import com.mussonindustrial.embr.snmp.agents.opc.methods.WalkMethodNode
-import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
+import com.mussonindustrial.embr.snmp.opc.SnmpNodeIds
 import com.mussonindustrial.embr.snmp.opc.StaticAddressSpace
 import com.mussonindustrial.embr.snmp.opc.addComponentOf
 import com.mussonindustrial.embr.snmp.opc.addHasTypeDefinition
@@ -36,7 +36,7 @@ class DeviceAddressSpace(private val device: SnmpAgentDevice, composite: Address
             )
             .apply {
                 addNode(nodeManager)
-                addHasTypeDefinition(SnmpNamespace.NodesIds.SnmpAgentDeviceType.expanded())
+                addHasTypeDefinition(SnmpNodeIds.SNMP_AGENT_DEVICE_TYPE.expanded())
                 addOrganizedBy(rootNodeId.expanded())
             }
     }

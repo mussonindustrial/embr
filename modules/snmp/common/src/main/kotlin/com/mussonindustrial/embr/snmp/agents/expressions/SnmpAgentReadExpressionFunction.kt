@@ -21,7 +21,7 @@ class SnmpAgentReadExpressionFunction(
     }
 
     override fun getType(): Class<*> {
-        return Any::class.java
+        return List::class.java
     }
 
     override fun getArgDocString(): String {

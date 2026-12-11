@@ -14,18 +14,49 @@ class FakeAgentResponder(
     var maxResponseSize = 65535
     var answersOversizedWithTooBig = true
     var maxBulkRepetitionsAnswered = Int.MAX_VALUE
+    var maxBindingsAnswered = Int.MAX_VALUE
+    var getBulkRefusal: GetBulkRefusal? = null
+    var mergesTableRows = false
+    var getBulkAnomaly: GetBulkAnomaly? = null
+    val unansweredOids = mutableSetOf<OID>()
+    val failingOids = mutableSetOf<OID>()
     var nextSetErrorStatus: Int? = null
 
-    fun respond(request: PDU): PDU? =
-        when (request.type) {
-            PDU.GET -> fitOrTooBig(answer(request.variableBindings.map { get(it.oid) }))
+    fun respond(request: PDU): PDU? {
+        if (request.size() > maxBindingsAnswered) return null
+        if (request.variableBindings.any { it.oid in unansweredOids }) return null
+        if (request.variableBindings.any { it.oid in failingOids }) return error(PDU.genErr, 0)
+        return when (request.type) {
+            PDU.GET -> fitOrTooBig(answer(merged(request.variableBindings.map { it.oid })))
             PDU.GETNEXT -> fitOrTooBig(answer(request.variableBindings.map { next(it.oid) }))
             PDU.GETBULK -> getBulk(request)
             PDU.SET -> set(request)
             else -> error(PDU.genErr, 0)
         }
+    }
 
     private fun get(oid: OID) = VariableBinding(oid, mib[oid] ?: Null.noSuchObject)
+
+    private fun merged(oids: List<OID>): List<VariableBinding> {
+        if (!mergesTableRows) return oids.map { get(it) }
+        val highestRows =
+            oids
+                .filter { it.isTableCell() }
+                .groupBy { it.entry() }
+                .mapValues { (_, cells) ->
+                    cells.maxOf { it.last() }
+                }
+        return oids.map { oid ->
+            val highest = highestRows[oid.entry()]
+            if (!oid.isTableCell() || highest == null) return@map get(oid)
+            val column = OID(oid.value.copyOf(oid.size() - 1))
+            VariableBinding(oid, mib[column.append(highest)] ?: Null.noSuchInstance)
+        }
+    }
+
+    private fun OID.isTableCell(): Boolean = size() > 2 && last() != 0
+
+    private fun OID.entry(): OID = OID(value.copyOf(size() - 2))
 
     private fun next(oid: OID): VariableBinding {
         val entry = mib.higherEntry(oid) ?: return VariableBinding(oid, Null.endOfMibView)
@@ -33,6 +64,12 @@ class FakeAgentResponder(
     }
 
     private fun getBulk(request: PDU): PDU? {
+        when (getBulkRefusal) {
+            GetBulkRefusal.IGNORED -> return null
+            GetBulkRefusal.GEN_ERR -> return error(PDU.genErr, 1)
+            GetBulkRefusal.NO_SUCH_NAME -> return error(PDU.noSuchName, 1)
+            null -> {}
+        }
         if (request.maxRepetitions > maxBulkRepetitionsAnswered) return null
         val response = answer(emptyList())
         var cursors = request.variableBindings.map { it.oid }
@@ -44,6 +81,19 @@ class FakeAgentResponder(
                 return response
             }
             if (bindings.all { it.variable == Null.endOfMibView }) return response
+            when (getBulkAnomaly) {
+                GetBulkAnomaly.STOPS_EARLY -> {
+                    cursors.forEach { response.add(VariableBinding(it, Null.noSuchInstance)) }
+                    return response
+                }
+                GetBulkAnomaly.GOES_BACKWARDS -> {
+                    request.variableBindings.forEach {
+                        response.add(VariableBinding(it.oid, Null.instance))
+                    }
+                    return response
+                }
+                null -> {}
+            }
             cursors = bindings.map { it.oid }
         }
         return response
@@ -85,4 +135,15 @@ class FakeAgentResponder(
             this.errorStatus = errorStatus
             this.errorIndex = errorIndex
         }
+
+    enum class GetBulkAnomaly {
+        STOPS_EARLY,
+        GOES_BACKWARDS,
+    }
+
+    enum class GetBulkRefusal {
+        IGNORED,
+        GEN_ERR,
+        NO_SUCH_NAME,
+    }
 }

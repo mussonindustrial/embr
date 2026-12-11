@@ -61,5 +61,5 @@ class OidNodeReferences(
         )
 
     private fun dataTypeNodeId(oid: Oid): NodeId =
-        deviceContext.nodeId(OidNodePath(oid, OidPropertyNode.DataType.name).toIdentifier())
+        deviceContext.nodeId(OidNodePath(oid, OidProperty.DATA_TYPE.nodeName).toIdentifier())
 }

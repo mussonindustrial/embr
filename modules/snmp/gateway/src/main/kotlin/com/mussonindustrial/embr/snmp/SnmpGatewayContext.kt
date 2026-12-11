@@ -26,8 +26,6 @@ class SnmpGatewayContext(private val context: GatewayContext) :
     companion object {
         lateinit var instance: SnmpGatewayContext
 
-        // Musson Industrial's Private Enterprise Number (PEN)
-        // See https://www.iana.org/assignments/enterprise-numbers/ for more information.
         const val PRIVATE_ENTERPRISE_NUMBER = 63707
     }
 

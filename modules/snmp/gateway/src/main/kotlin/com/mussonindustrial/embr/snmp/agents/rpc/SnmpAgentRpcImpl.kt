@@ -6,10 +6,13 @@ import com.inductiveautomation.ignition.gateway.clientcomm.MutabilityMode
 import com.inductiveautomation.ignition.gateway.rpc.RpcDelegate
 import com.mussonindustrial.embr.snmp.SnmpGatewayContext
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
+import com.mussonindustrial.embr.snmp.model.BasicQualifiedOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
+import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.model.QualifiedOidValue
-import com.mussonindustrial.embr.snmp.opc.toQualifiedValue
-import com.mussonindustrial.embr.snmp.opc.toQualityCode
+import java.util.Date
+import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
+import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
 import org.python.core.Py.ValueError
 
 @RpcDelegate.RunsOnClient(clientPermissionId = ClientPermissionsConstants.UNRESTRICTED)
@@ -62,4 +65,15 @@ class SnmpAgentRpcImpl(val context: SnmpGatewayContext) : SnmpAgentRpc {
             .join()
             .map { results -> results.map { it.toQualifiedValue() } }
     }
+
+    private fun OidValue<DataValue>.toQualifiedValue(): QualifiedOidValue =
+        BasicQualifiedOidValue(
+            oid,
+            value.value.value,
+            value.statusCode.toQualityCode(),
+            value.serverTime?.javaDate ?: Date(),
+        )
+
+    private fun StatusCode.toQualityCode(): QualityCode =
+        if (isGood) QualityCode.Good else QualityCode.Bad
 }

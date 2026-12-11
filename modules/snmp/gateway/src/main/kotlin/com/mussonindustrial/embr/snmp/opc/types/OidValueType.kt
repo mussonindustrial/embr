@@ -2,9 +2,8 @@ package com.mussonindustrial.embr.snmp.opc.types
 
 import com.google.common.base.MoreObjects
 import com.google.common.base.Objects
-import com.mussonindustrial.embr.snmp.model.Oid
-import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
+import com.mussonindustrial.embr.snmp.opc.SnmpNodeIds
 import com.mussonindustrial.embr.snmp.opc.addHasEncoding
 import com.mussonindustrial.embr.snmp.opc.addHasTypeDefinition
 import com.mussonindustrial.embr.snmp.opc.addNode
@@ -33,8 +32,6 @@ import org.eclipse.milo.opcua.stack.core.types.structured.StructureField
 class OidValueType(val oid: String, val value: Variant) : UaStructuredType {
 
     constructor(oid: String, value: Any?) : this(oid, Variant(value))
-
-    constructor(oidValue: OidValue<*>) : this(oidValue.oid.numeric, oidValue.value)
 
     override fun getTypeId(): ExpandedNodeId {
         return typeNodeId.expanded()
@@ -89,9 +86,9 @@ class OidValueType(val oid: String, val value: Variant) : UaStructuredType {
     companion object {
         const val BROWSE_NAME = "OidValue"
 
-        private val typeNodeId: NodeId by lazy { SnmpNamespace.NodesIds.OidValue }
+        private val typeNodeId: NodeId by lazy { SnmpNodeIds.OID_VALUE }
         private val binaryEncodingNodeId: NodeId by lazy {
-            SnmpNamespace.NodesIds.OidValue_Encoding_DefaultBinary
+            SnmpNodeIds.OID_VALUE_ENCODING_DEFAULT_BINARY
         }
 
         fun register(nodeContext: UaNodeContext) {
@@ -135,7 +132,7 @@ class OidValueType(val oid: String, val value: Variant) : UaStructuredType {
                                 StructureField(
                                     "oid",
                                     LocalizedText.NULL_VALUE,
-                                    SnmpNamespace.NodesIds.Oid,
+                                    SnmpDataType.OBJECT_IDENTIFIER.nodeId,
                                     ValueRanks.Scalar,
                                     null,
                                     nodeContext.server.config.limits.maxStringLength,

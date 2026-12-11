@@ -5,7 +5,6 @@ import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
 import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
 import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
-import com.mussonindustrial.embr.snmp.agents.requests.PduSizeDiscovery
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
@@ -39,7 +38,7 @@ class LiveAgentTest :
                 return SnmpAgentClient(
                     session,
                     SnmpAgentRequestScheduler(session, executor, Clock.systemUTC(), logger),
-                    SnmpAgentProfile(session.readTarget.maxSizeRequestPDU),
+                    SnmpAgentProfile(),
                     BoundedObjectModel(),
                     logger,
                 )
@@ -60,19 +59,23 @@ class LiveAgentTest :
                         .shouldBeInstanceOf<UInteger>()
                 }
 
-                it("discovers the largest PDU it will exchange") {
-                    val discovery = PduSizeDiscovery(client())
+                it("discovers its capabilities") {
+                    val client = client()
 
-                    discovery.discoverIfNeeded().get(120, TimeUnit.SECONDS)
+                    client.capabilities.discover().get(120, TimeUnit.SECONDS)
 
-                    discovery.isComplete shouldBe true
+                    client.capabilities.isComplete shouldBe true
+                    client.profile.supportsGetBulk shouldBe true
                 }
 
                 it("browses mib-2 as a tree after warming up") {
                     val client = client()
                     val discovery = OidDiscovery(client, Clock.systemUTC())
 
-                    discovery.warmUp().get(120, TimeUnit.SECONDS)
+                    client.capabilities
+                        .discover()
+                        .thenCompose { discovery.warmUp() }
+                        .get(120, TimeUnit.SECONDS)
 
                     discovery.browse(Oid.ROOT).shouldNotBeEmpty()
                     discovery.tree.snapshot(Oid.parse("1.3.6.1"))?.areChildrenKnown shouldBe true
@@ -81,8 +84,9 @@ class LiveAgentTest :
                     } shouldContain "1"
                 }
 
-                it("reads every interface description at once") {
+                it("reads every interface description at once, each with its own value") {
                     val client = client()
+                    client.capabilities.discover().get(120, TimeUnit.SECONDS)
                     val walk =
                         SubtreeWalker.Request(Oid.parse(IF_DESCR), RequestPriority.INTERACTIVE)
                     val oids =
@@ -92,8 +96,13 @@ class LiveAgentTest :
 
                     val results = SnmpReader(client).get(oids).get(30, TimeUnit.SECONDS)
 
+                    val alone = oids.map {
+                        SnmpReader(client).get(listOf(it)).get(30, TimeUnit.SECONDS)
+                    }
+
                     oids.shouldNotBeEmpty()
                     results.forEach { it.value.shouldBeInstanceOf<SnmpResult.Value>() }
+                    results.map { it.value } shouldBe alone.map { it.single().value }
                 }
 
                 it("writes several values in one request").config(

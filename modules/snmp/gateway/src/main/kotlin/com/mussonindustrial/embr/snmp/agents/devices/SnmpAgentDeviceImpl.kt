@@ -14,6 +14,7 @@ import com.mussonindustrial.embr.snmp.agents.opc.browse.OidTreeRootAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.diagnostics.DiagnosticAddressSpace
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
 import com.mussonindustrial.embr.snmp.model.Oid
+import com.mussonindustrial.embr.snmp.model.WellKnownOids
 import java.time.Clock
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.LifecycleManager
@@ -21,7 +22,7 @@ import org.eclipse.milo.opcua.sdk.server.LifecycleManager
 class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentContext<T>) :
     AddressSpaceComposite(context.deviceContext.server), SnmpAgentDevice {
 
-    val lifecycleManager = LifecycleManager()
+    val lifecycleManager = LifecycleManager(LifecycleManager.ShutdownOrder.INVERSE)
 
     val logger: LoggerEx = context.logger.createSubLogger(this::class.java)
 
@@ -32,8 +33,8 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
             if (hasFaulted) SnmpAgentDevice.Status.FAULTED
             else SnmpAgentDevice.Status.of(client.connection.state)
 
-    override val client by lazy { createClient() }
-    override val discovery by lazy { OidDiscovery(client, Clock.systemUTC()) }
+    override val client = createClient()
+    override val discovery = OidDiscovery(client, Clock.systemUTC())
 
     private val healthcheck = SnmpAgentHealthcheck(this)
     private val deviceAddressSpace = DeviceAddressSpace(this, this)
@@ -44,14 +45,14 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     init {
         lifecycleManager.addStartupTask { SnmpGatewayContext.instance.initOpcUaServer(server) }
         lifecycleManager.addLifecycle(context)
+        lifecycleManager.addLifecycle(client)
         lifecycleManager.addLifecycle(deviceAddressSpace)
         lifecycleManager.addLifecycle(diagnosticAddressSpace)
         lifecycleManager.addLifecycle(oidTreeRootAddressSpace)
         lifecycleManager.addLifecycle(oidAddressSpace)
         lifecycleManager.addLifecycle(healthcheck)
         lifecycleManager.addStartupTask { restoreSubscriptions() }
-        lifecycleManager.addStartupTask { discovery.startup() }
-        lifecycleManager.addShutdownTask { discovery.shutdown() }
+        lifecycleManager.addLifecycle(discovery)
     }
 
     override fun getStatus(): String = status.toString()
@@ -86,13 +87,12 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
                 logger,
                 reconnectProbe = reconnectProbe(),
             )
-        val profile = SnmpAgentProfile(context.readTarget.maxSizeRequestPDU)
-        return SnmpAgentClient(context, scheduler, profile, BoundedObjectModel(), logger)
+        return SnmpAgentClient(context, scheduler, SnmpAgentProfile(), BoundedObjectModel(), logger)
     }
 
     private fun reconnectProbe(): Oid =
         context.snmpConfig.healthcheck.oid?.takeIf { it.isNotBlank() }?.let { Oid.parse(it) }
-            ?: SnmpAgentRequestScheduler.SYS_OBJECT_ID
+            ?: WellKnownOids.SYS_OBJECT_ID
 
     private fun restoreSubscriptions() {
         context.deviceContext.gatewayContext.executionManager.executeOnce {
