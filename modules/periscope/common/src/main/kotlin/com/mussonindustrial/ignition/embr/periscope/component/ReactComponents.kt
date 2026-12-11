@@ -32,6 +32,10 @@ object ReactComponents {
         return TYPE_PREFIX + id
     }
 
+    fun isType(type: String): Boolean {
+        return type.startsWith(TYPE_PREFIX)
+    }
+
     fun getId(type: String): String {
         return type.removePrefix(TYPE_PREFIX)
     }
