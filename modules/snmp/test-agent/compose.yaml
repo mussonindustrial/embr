@@ -1,0 +1,16 @@
+services:
+  snmp-test-agent:
+    build: .
+    ports:
+      - "1161:161/udp"
+
+  snmp-test-agent-wan:
+    image: python:3.12-alpine
+    command: ["python", "/proxy/delay_proxy.py"]
+    environment:
+      AGENT_HOST: snmp-test-agent
+      ONE_WAY_DELAY_MS: "25"
+    volumes:
+      - ./delay-proxy:/proxy:ro
+    ports:
+      - "1162:161/udp"

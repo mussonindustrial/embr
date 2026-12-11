@@ -9,5 +9,17 @@ dependencies {
     compileOnly(projects.libraries.core.common)
     modlImplementation(projects.libraries.core.gateway)
     compileOnly(projects.modules.snmp.common)
-    compileOnly(libs.snmp4j)
+    modlImplementation(libs.snmp4j)
+    testImplementation(libs.bundles.gateway)
+    testImplementation(projects.libraries.core.common)
+    testImplementation(projects.modules.snmp.common)
+    testImplementation(libs.snmp4j)
+    testImplementation(libs.kotest.junit)
+    testImplementation(libs.kotest.assertions.core)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    environment("EMBR_SNMP_TEST_AGENT", System.getenv("EMBR_SNMP_TEST_AGENT") ?: "")
+    environment("EMBR_SNMP_TEST_AGENT_WRITES", System.getenv("EMBR_SNMP_TEST_AGENT_WRITES") ?: "")
 }

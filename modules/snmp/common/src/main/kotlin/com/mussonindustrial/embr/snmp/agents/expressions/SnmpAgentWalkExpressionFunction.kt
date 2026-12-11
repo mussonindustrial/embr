@@ -21,7 +21,7 @@ class SnmpAgentWalkExpressionFunction(
     }
 
     override fun getType(): Class<*> {
-        return List::class.java
+        return Array<Any?>::class.java
     }
 
     override fun getArgDocString(): String {

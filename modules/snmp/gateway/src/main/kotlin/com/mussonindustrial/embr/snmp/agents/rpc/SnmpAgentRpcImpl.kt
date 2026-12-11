@@ -5,32 +5,33 @@ import com.inductiveautomation.ignition.common.project.ClientPermissionsConstant
 import com.inductiveautomation.ignition.gateway.clientcomm.MutabilityMode
 import com.inductiveautomation.ignition.gateway.rpc.RpcDelegate
 import com.mussonindustrial.embr.snmp.SnmpGatewayContext
-import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
+import com.mussonindustrial.embr.snmp.agents.values.SnmpResult
+import com.mussonindustrial.embr.snmp.model.BasicQualifiedOidValue
+import com.mussonindustrial.embr.snmp.model.Oid
+import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.model.QualifiedOidValue
-import com.mussonindustrial.embr.snmp.utils.toQualityCode
+import com.mussonindustrial.embr.snmp.opc.types.toDataValue
+import com.mussonindustrial.embr.snmp.opc.types.toStatusCode
+import java.util.Date
+import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
 import org.python.core.Py.ValueError
-import org.snmp4j.smi.OID
-import org.snmp4j.smi.OctetString
-import org.snmp4j.smi.VariableBinding
 
 @RpcDelegate.RunsOnClient(clientPermissionId = ClientPermissionsConstants.UNRESTRICTED)
 class SnmpAgentRpcImpl(val context: SnmpGatewayContext) : SnmpAgentRpc {
 
-    private fun requireAgent(name: String): SnmpAgentDevice {
-        return context.agentRegistry.get(name)
+    private fun requireAgent(name: String): SnmpAgentClient =
+        context.agentRegistry.get(name)?.client
             ?: throw IllegalArgumentException("SNMP agent '$name' not found.")
-    }
 
     @RpcDelegate.RequiredMutabilityMode(value = MutabilityMode.READ_ONLY)
     override fun read(agent: String, oids: List<String>): List<QualifiedOidValue> {
         val snmpAgent = requireAgent(agent)
-        return snmpAgent.read(oids.map { oid -> VariableBinding(OID(oid)) }).map {
-            it.toQualifiedValue()
-        }
+        return snmpAgent.read(oids.map { Oid.parse(it) }).join().map { it.toQualifiedValue() }
     }
 
     @RpcDelegate.RequiredMutabilityMode(value = MutabilityMode.READ_WRITE)
-    override fun write(agent: String, oids: List<String>, values: List<String>): List<QualityCode> {
+    override fun write(agent: String, oids: List<String>, values: List<Any?>): List<QualityCode> {
         val snmpAgent = requireAgent(agent)
 
         if (oids.size != values.size) {
@@ -38,18 +39,15 @@ class SnmpAgentRpcImpl(val context: SnmpGatewayContext) : SnmpAgentRpc {
         }
 
         return snmpAgent
-            .write(
-                oids.zip(values).map { (oid, value) ->
-                    VariableBinding(OID(oid), OctetString(value))
-                },
-            )
-            .map { it.statusCode.toQualityCode() }
+            .write(oids.zip(values).map { (oid, value) -> Oid.parse(oid) to value })
+            .join()
+            .map { it.value.toStatusCode().toQualityCode() }
     }
 
     @RpcDelegate.RequiredMutabilityMode(value = MutabilityMode.READ_ONLY)
     override fun walk(agent: String, oids: List<String>): List<QualifiedOidValue> {
         val snmpAgent = requireAgent(agent)
-        return snmpAgent.walk(oids.map { OID(it) }).map { it.toQualifiedValue() }
+        return snmpAgent.walk(oids.map { Oid.parse(it) }).join().map { it.toQualifiedValue() }
     }
 
     @RpcDelegate.RequiredMutabilityMode(value = MutabilityMode.READ_ONLY)
@@ -62,17 +60,24 @@ class SnmpAgentRpcImpl(val context: SnmpGatewayContext) : SnmpAgentRpc {
         val snmpAgent = requireAgent(agent)
         return snmpAgent
             .readTable(
-                columns.map { OID(it) },
-                lowerBoundIndex.nullOrOid(),
-                upperBoundIndex.nullOrOid(),
+                columns.map { Oid.parse(it) },
+                lowerBoundIndex?.let { Oid.parse(it) },
+                upperBoundIndex?.let { Oid.parse(it) },
             )
-            .map { it.map { binding -> binding.toQualifiedValue() } }
+            .join()
+            .map { results -> results.map { it.toQualifiedValue() } }
     }
 
-    private fun String?.nullOrOid(): OID? {
-        this?.let {
-            return OID(it)
-        }
-        return null
+    private fun OidValue<SnmpResult>.toQualifiedValue(): QualifiedOidValue {
+        val dataValue = value.toDataValue()
+        return BasicQualifiedOidValue(
+            oid,
+            dataValue.value.value,
+            dataValue.statusCode.toQualityCode(),
+            dataValue.serverTime?.javaDate ?: Date(),
+        )
     }
+
+    private fun StatusCode.toQualityCode(): QualityCode =
+        if (isGood) QualityCode.Good else QualityCode.Bad
 }
