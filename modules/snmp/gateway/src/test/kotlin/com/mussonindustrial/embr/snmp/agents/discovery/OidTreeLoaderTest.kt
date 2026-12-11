@@ -1,6 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.client
 import com.mussonindustrial.embr.snmp.testing.withSystemGroup
@@ -22,14 +23,18 @@ class OidTreeLoaderTest :
                     val agent = FakeAgent().withSystemGroup().withVendorSubtree()
                     agent.mib[OID("1.3.6.1.1.1.0")] = OctetString("directory")
                     val tree = OidTree(Clock.systemUTC())
-                    tree.insertLeaves(listOf(OID("1.3.6.1.4.1.248.11.2.1.0")))
+                    tree.insertLeaves(listOf(Oid.parse("1.3.6.1.4.1.248.11.2.1.0")))
 
                     OidTreeLoader(agent.client(), tree)
-                        .listChildren(OID("1.3.6.1"), RequestPriority.INTERACTIVE)
+                        .listChildren(Oid.parse("1.3.6.1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 
-                    tree.presentedChildren(OID("1.3.6.1")).map { it.oid } shouldContainExactly
-                        listOf(OID("1.3.6.1.1"), OID("1.3.6.1.2"), OID("1.3.6.1.4"))
+                    tree.presentedChildren(Oid.parse("1.3.6.1")).map { it.oid } shouldContainExactly
+                        listOf(
+                            Oid.parse("1.3.6.1.1"),
+                            Oid.parse("1.3.6.1.2"),
+                            Oid.parse("1.3.6.1.4"),
+                        )
                 }
 
                 it("lists every top-level arc the agent serves") {
@@ -40,22 +45,22 @@ class OidTreeLoaderTest :
                     val loader = OidTreeLoader(agent.client(), tree)
 
                     loader
-                        .listChildren(OID(), RequestPriority.INTERACTIVE)
+                        .listChildren(Oid.ROOT, RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
                     loader
-                        .listChildren(OID("1"), RequestPriority.INTERACTIVE)
+                        .listChildren(Oid.parse("1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 
                     loader.failedLoadCount shouldBe 0
-                    tree.snapshot(OID())?.areChildrenKnown shouldBe true
-                    tree.snapshot(OID("1"))?.areChildrenKnown shouldBe true
+                    tree.snapshot(Oid.ROOT)?.areChildrenKnown shouldBe true
+                    tree.snapshot(Oid.parse("1"))?.areChildrenKnown shouldBe true
                 }
 
                 it("never asks for arcs an agent could read as negative") {
                     val agent = FakeAgent().withSystemGroup().withVendorSubtree()
 
                     OidTreeLoader(agent.client(), OidTree(Clock.systemUTC()))
-                        .listChildren(OID("1.3.6.1"), RequestPriority.INTERACTIVE)
+                        .listChildren(Oid.parse("1.3.6.1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 
                     agent.requests

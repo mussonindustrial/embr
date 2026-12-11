@@ -16,7 +16,6 @@ import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.LiveAgentSession
 import com.mussonindustrial.embr.snmp.testing.client
-import com.mussonindustrial.embr.snmp.util.toOid
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -27,7 +26,6 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger
-import org.snmp4j.smi.OID
 
 class LiveAgentTest :
     DescribeSpec(
@@ -76,19 +74,20 @@ class LiveAgentTest :
 
                     discovery.warmUp().get(120, TimeUnit.SECONDS)
 
-                    discovery.browse(OID()).shouldNotBeEmpty()
-                    discovery.tree.snapshot(OID("1.3.6.1"))?.areChildrenKnown shouldBe true
-                    discovery.browse(OID("1.3.6.1.2.1")).map {
+                    discovery.browse(Oid.ROOT).shouldNotBeEmpty()
+                    discovery.tree.snapshot(Oid.parse("1.3.6.1"))?.areChildrenKnown shouldBe true
+                    discovery.browse(Oid.parse("1.3.6.1.2.1")).map {
                         it.displayName
                     } shouldContain "1"
                 }
 
                 it("reads every interface description at once") {
                     val client = client()
-                    val walk = SubtreeWalker.Request(OID(IF_DESCR), RequestPriority.INTERACTIVE)
+                    val walk =
+                        SubtreeWalker.Request(Oid.parse(IF_DESCR), RequestPriority.INTERACTIVE)
                     val oids =
                         SubtreeWalker(client).walk(walk).get(30, TimeUnit.SECONDS).leaves.map {
-                            it.oid.toOid()
+                            it.oid
                         }
 
                     val results = SnmpReader(client).get(oids).get(30, TimeUnit.SECONDS)

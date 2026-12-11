@@ -12,7 +12,6 @@ import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.util.concurrent.TimeUnit
-import org.snmp4j.smi.OctetString
 
 class SnmpReaderTest :
     DescribeSpec(
@@ -30,8 +29,8 @@ class SnmpReaderTest :
                     results.forEach {
                         it.value
                             .shouldBeInstanceOf<SnmpResult.Value>()
-                            .variable
-                            .shouldBeInstanceOf<OctetString>()
+                            .value
+                            .shouldBeInstanceOf<SnmpValue.OctetString>()
                     }
                     client.profile.maxResponsePduSize shouldBeLessThan
                         SnmpAgentProfile.DEFAULT_MAX_PDU_SIZE
@@ -49,8 +48,8 @@ class SnmpReaderTest :
                     results.forEach {
                         it.value
                             .shouldBeInstanceOf<SnmpResult.Value>()
-                            .variable
-                            .shouldBeInstanceOf<OctetString>()
+                            .value
+                            .shouldBeInstanceOf<SnmpValue.OctetString>()
                     }
                     client.connection.isAdmittingRequests shouldBe true
                 }

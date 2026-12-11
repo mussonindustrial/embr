@@ -4,54 +4,53 @@ import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.requests.ChildWalker
 import com.mussonindustrial.embr.snmp.agents.requests.OidTraverser
 import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
-import com.mussonindustrial.embr.snmp.agents.requests.toOidResult
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
-import org.snmp4j.smi.OID
 
 class OidTreeLoader(private val client: SnmpAgentClient, private val tree: OidTree) {
 
     private val walker = SubtreeWalker(client)
     private val childWalker = ChildWalker(client)
-    private val loading = ConcurrentHashMap<OID, CompletableFuture<Unit>>()
+    private val loading = ConcurrentHashMap<Oid, CompletableFuture<Unit>>()
     private val failedLoads = AtomicLong()
 
     val failedLoadCount: Long
         get() = failedLoads.get()
 
-    fun load(oid: OID, priority: RequestPriority, leafLimit: Int): CompletableFuture<Unit> =
+    fun load(oid: Oid, priority: RequestPriority, leafLimit: Int): CompletableFuture<Unit> =
         startOnce(oid) {
-            if (oid.size() < MINIMUM_WALKABLE_ARCS) listChildren(oid, priority)
+            if (oid.size < MINIMUM_WALKABLE_ARCS) listChildren(oid, priority)
             else walkThenList(oid, priority, leafLimit)
         }
 
-    fun listChildren(oid: OID, priority: RequestPriority): CompletableFuture<Unit> =
+    fun listChildren(oid: Oid, priority: RequestPriority): CompletableFuture<Unit> =
         walkChildren(oid, priority, afterChildArc = null)
 
     private fun walkChildren(
-        oid: OID,
+        oid: Oid,
         priority: RequestPriority,
         afterChildArc: Int?,
     ): CompletableFuture<Unit> {
         val limit = MAX_CHILDREN - tree.childCount(oid)
         return childWalker.walk(oid, priority, limit, afterChildArc).thenApply { result ->
             tree.insertLeaves(result.children.map { it.oid })
-            result.children.forEach { client.model.observe(it.toOidResult()) }
+            result.children.forEach { client.model.observe(it) }
             finishListing(oid, result.end)
         }
     }
 
     private fun walkThenList(
-        oid: OID,
+        oid: Oid,
         priority: RequestPriority,
         leafLimit: Int,
     ): CompletableFuture<Unit> =
         walker.walk(SubtreeWalker.Request(oid, priority, leafLimit = leafLimit)).thenCompose {
             result ->
-            result.leaves.forEach { client.model.observe(it.toOidResult()) }
+            result.leaves.forEach { client.model.observe(it) }
             val leafOids = result.leaves.map { it.oid }
             when (result.end) {
                 OidTraverser.End.EXHAUSTED -> {
@@ -72,17 +71,17 @@ class OidTreeLoader(private val client: SnmpAgentClient, private val tree: OidTr
             }
         }
 
-    private fun finishListing(oid: OID, end: OidTraverser.End) {
+    private fun finishListing(oid: Oid, end: OidTraverser.End) {
         if (!end.isFailure) tree.markChildrenKnown(oid)
         recordOutcome(oid, hasFailed = end.isFailure)
     }
 
-    private fun recordOutcome(oid: OID, hasFailed: Boolean) {
+    private fun recordOutcome(oid: Oid, hasFailed: Boolean) {
         if (hasFailed) failedLoads.incrementAndGet() else tree.markLoaded(oid)
     }
 
     private fun startOnce(
-        oid: OID,
+        oid: Oid,
         start: () -> CompletableFuture<Unit>,
     ): CompletableFuture<Unit> {
         val pending = CompletableFuture<Unit>()

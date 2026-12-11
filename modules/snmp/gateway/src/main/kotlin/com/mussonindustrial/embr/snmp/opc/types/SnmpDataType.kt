@@ -1,127 +1,95 @@
 package com.mussonindustrial.embr.snmp.opc.types
 
 import com.inductiveautomation.ignition.common.TypeUtilities
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpValue
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
 import org.eclipse.milo.opcua.stack.core.NodeIds
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
 import org.eclipse.milo.opcua.stack.core.types.builtin.Variant
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.uint
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.Unsigned.ulong
-import org.snmp4j.smi.Counter32 as SmiCounter32
-import org.snmp4j.smi.Counter64 as SmiCounter64
-import org.snmp4j.smi.Gauge32 as SmiGauge32
-import org.snmp4j.smi.Integer32
-import org.snmp4j.smi.IpAddress as SmiIpAddress
-import org.snmp4j.smi.Null as SmiNull
-import org.snmp4j.smi.OID
-import org.snmp4j.smi.OctetString as SmiOctetString
-import org.snmp4j.smi.TimeTicks as SmiTimeTicks
-import org.snmp4j.smi.UnsignedInteger32
-import org.snmp4j.smi.Variable
 
 enum class SnmpDataType(
     val displayName: String,
     val nodeIdentifier: Int,
     val parentType: NodeId,
-    val variableClass: Class<out Variable>,
-    private val variantOf: (Variable) -> Variant,
-    private val variableOf: (Any?) -> Variable,
+    private val variantOf: (SnmpValue) -> Variant,
+    private val valueOf: (Any?) -> SnmpValue,
 ) {
-    NULL(
-        "Null",
-        0,
-        NodeIds.BaseDataType,
-        SmiNull::class.java,
-        { Variant.NULL_VALUE },
-        { SmiNull() },
-    ),
+    NULL("Null", 0, NodeIds.BaseDataType, { Variant.NULL_VALUE }, { SnmpValue.Null }),
     INT32(
         "Int32",
         1,
         NodeIds.Int32,
-        Integer32::class.java,
-        { Variant(it.toInt()) },
-        { Integer32(TypeUtilities.toInteger(it)) },
+        { Variant((it as SnmpValue.Integer32).value) },
+        { SnmpValue.Integer32(TypeUtilities.toInteger(it)) },
     ),
     UINT32(
         "UInt32",
         2,
         NodeIds.UInt32,
-        UnsignedInteger32::class.java,
-        Variable::toUInt32Variant,
-        { UnsignedInteger32(TypeUtilities.toLong(it)) },
+        SnmpValue::toUInt32Variant,
+        { SnmpValue.Unsigned32(UINT32, TypeUtilities.toLong(it)) },
     ),
     OCTET_STRING(
         "OctetString",
         3,
         NodeIds.String,
-        SmiOctetString::class.java,
-        Variable::toStringVariant,
-        { SmiOctetString(TypeUtilities.toString(it)) },
+        { Variant.ofString((it as SnmpValue.OctetString).text) },
+        { SnmpValue.OctetString(TypeUtilities.toString(it).orEmpty().toByteArray()) },
     ),
     OBJECT_IDENTIFIER(
         "Oid",
         4,
         NodeIds.String,
-        OID::class.java,
-        Variable::toStringVariant,
-        { OID(TypeUtilities.toString(it)) },
+        { Variant.ofString((it as SnmpValue.ObjectIdentifier).value.numeric) },
+        { SnmpValue.ObjectIdentifier(Oid.parse(TypeUtilities.toString(it).orEmpty())) },
     ),
     IP_ADDRESS(
         "IpAddress",
         5,
         NodeIds.String,
-        SmiIpAddress::class.java,
-        Variable::toStringVariant,
-        { SmiIpAddress(TypeUtilities.toString(it)) },
+        { Variant.ofString((it as SnmpValue.IpAddress).address) },
+        { SnmpValue.IpAddress(ipv4Address(TypeUtilities.toString(it).orEmpty())) },
     ),
     COUNTER32(
         "Counter32",
         6,
         NodeIds.UInt32,
-        SmiCounter32::class.java,
-        Variable::toUInt32Variant,
-        { SmiCounter32(TypeUtilities.toLong(it)) },
+        SnmpValue::toUInt32Variant,
+        { SnmpValue.Unsigned32(COUNTER32, TypeUtilities.toLong(it)) },
     ),
     COUNTER64(
         "Counter64",
         7,
         NodeIds.UInt64,
-        SmiCounter64::class.java,
-        { Variant.ofUInt64(ulong(it.toLong())) },
-        { SmiCounter64(TypeUtilities.toLong(it)) },
+        { Variant.ofUInt64(ulong((it as SnmpValue.Counter64).value.toLong())) },
+        { SnmpValue.Counter64(TypeUtilities.toLong(it).toULong()) },
     ),
     GAUGE32(
         "Gauge32",
         8,
         NodeIds.UInt32,
-        SmiGauge32::class.java,
-        Variable::toUInt32Variant,
-        { SmiGauge32(TypeUtilities.toLong(it)) },
+        SnmpValue::toUInt32Variant,
+        { SnmpValue.Unsigned32(GAUGE32, TypeUtilities.toLong(it)) },
     ),
     TIME_TICKS(
         "TimeTicks",
         9,
         NodeIds.UInt32,
-        SmiTimeTicks::class.java,
-        Variable::toUInt32Variant,
-        { SmiTimeTicks(TypeUtilities.toLong(it)) },
+        SnmpValue::toUInt32Variant,
+        { SnmpValue.Unsigned32(TIME_TICKS, TypeUtilities.toLong(it)) },
     );
 
     val nodeId: NodeId
         get() = SnmpNamespace.nodeId(nodeIdentifier)
 
-    fun toVariant(variable: Variable): Variant = variantOf(variable)
+    fun toVariant(value: SnmpValue): Variant = variantOf(value)
 
-    fun toVariable(value: Any?): Variable = variableOf(value)
+    fun valueOf(raw: Any?): SnmpValue = valueOf.invoke(raw)
 
     companion object {
-        private val byVariableClass = entries.associateBy { it.variableClass }
-
-        fun of(variable: Variable): SnmpDataType? =
-            byVariableClass[variable.javaClass]
-                ?: entries.firstOrNull { it.variableClass.isInstance(variable) }
-
         fun inferFrom(value: Any?): SnmpDataType =
             when (value) {
                 is Int,
@@ -132,6 +100,13 @@ enum class SnmpDataType(
     }
 }
 
-private fun Variable.toUInt32Variant(): Variant = Variant.ofUInt32(uint(toLong()))
+private fun SnmpValue.toUInt32Variant(): Variant =
+    Variant.ofUInt32(uint((this as SnmpValue.Unsigned32).value))
 
-private fun Variable.toStringVariant(): Variant = Variant.ofString(toString())
+private fun ipv4Address(text: String): String {
+    val octets = text.trim().split(".")
+    require(octets.size == 4 && octets.all { it.toIntOrNull() in 0..255 }) {
+        "'$text' is not an IPv4 address."
+    }
+    return octets.joinToString(".") { it.toInt().toString() }
+}

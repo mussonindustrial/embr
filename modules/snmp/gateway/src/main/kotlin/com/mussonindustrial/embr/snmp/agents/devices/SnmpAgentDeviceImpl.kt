@@ -13,11 +13,10 @@ import com.mussonindustrial.embr.snmp.agents.opc.browse.OidAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.browse.OidTreeRootAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.diagnostics.DiagnosticAddressSpace
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
+import com.mussonindustrial.embr.snmp.model.Oid
 import java.time.Clock
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.LifecycleManager
-import org.snmp4j.mp.SnmpConstants
-import org.snmp4j.smi.OID
 
 class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentContext<T>) :
     AddressSpaceComposite(context.deviceContext.server), SnmpAgentDevice {
@@ -91,9 +90,9 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
         return SnmpAgentClient(context, scheduler, profile, BoundedObjectModel(), logger)
     }
 
-    private fun reconnectProbe(): OID =
-        context.snmpConfig.healthcheck.oid?.takeIf { it.isNotBlank() }?.let { OID(it) }
-            ?: SnmpConstants.sysObjectID
+    private fun reconnectProbe(): Oid =
+        context.snmpConfig.healthcheck.oid?.takeIf { it.isNotBlank() }?.let { Oid.parse(it) }
+            ?: SnmpAgentRequestScheduler.SYS_OBJECT_ID
 
     private fun restoreSubscriptions() {
         context.deviceContext.gatewayContext.executionManager.executeOnce {

@@ -2,6 +2,7 @@ package com.mussonindustrial.embr.snmp.agents.objects
 
 import com.mussonindustrial.embr.common.cache.LruCache
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpValue
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
@@ -9,8 +10,6 @@ import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import java.util.EnumSet
 import kotlin.math.max
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
-import org.snmp4j.smi.Null
-import org.snmp4j.smi.Variable
 
 class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
 
@@ -24,8 +23,8 @@ class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
 
     override fun observe(result: OidValue<SnmpResult>): OidValue<DataValue> {
         val observed = result.value
-        if (observed is SnmpResult.Value && observed.variable.revealsDataType()) {
-            learn(result.oid.numeric, observed.variable)
+        if (observed is SnmpResult.Value && observed.value != SnmpValue.Null) {
+            learn(result.oid.numeric, observed)
         }
         return BasicOidValue(result.oid, observed.toDataValue())
     }
@@ -58,11 +57,11 @@ class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
     }
 
     @Synchronized
-    private fun learn(key: String, variable: Variable) {
-        val dataType = SnmpDataType.of(variable) ?: return
+    private fun learn(key: String, observed: SnmpResult.Value) {
+        val dataType = observed.value.dataType
         val known = descriptorOf(key)?.takeIf { it.dataType == dataType }
         val descriptor =
-            ObjectModel.Descriptor(dataType, max(variable.berLength, known?.expectedSize ?: 0))
+            ObjectModel.Descriptor(dataType, max(observed.encodedSize, known?.expectedSize ?: 0))
 
         if (key in pinnedOids) pinned[key] = descriptor else recent[key] = descriptor
         childDataTypes.getOrPut(key.parentKey()) { EnumSet.noneOf(SnmpDataType::class.java) } +=
@@ -72,8 +71,6 @@ class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
     private fun descriptorOf(key: String): ObjectModel.Descriptor? = pinned[key] ?: recent[key]
 
     private fun String.parentKey(): String = substringBeforeLast('.')
-
-    private fun Variable.revealsDataType(): Boolean = this !is Null
 
     companion object {
         const val DEFAULT_CAPACITY = 10_000

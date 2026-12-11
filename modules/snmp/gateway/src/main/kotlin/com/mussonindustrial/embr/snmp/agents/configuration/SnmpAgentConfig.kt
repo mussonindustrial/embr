@@ -4,10 +4,10 @@ import com.inductiveautomation.ignition.gateway.config.ValidationErrors
 import com.inductiveautomation.ignition.gateway.dataroutes.openapi.annotations.*
 import com.inductiveautomation.ignition.gateway.secrets.SecretConfig
 import com.inductiveautomation.ignition.gateway.web.nav.FormFieldType
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.protocols.AuthenticationProtocol
 import com.mussonindustrial.embr.snmp.protocols.PrivacyProtocol
 import org.snmp4j.smi.GenericAddress
-import org.snmp4j.smi.OID
 
 interface SnmpAgentConfig {
     val connectivity: SnmpConnectivityConfig
@@ -65,11 +65,7 @@ data class SnmpHealthcheckConfig(
         }
 
         oid?.let {
-            try {
-                OID(oid)
-            } catch (_: Exception) {
-                checkField(false, "healthcheck.oid", "Healthcheck OID must be a valid OID")
-            }
+            checkField(Oid.isOid(it), "healthcheck.oid", "Healthcheck OID must be a valid OID")
         }
     }
 }

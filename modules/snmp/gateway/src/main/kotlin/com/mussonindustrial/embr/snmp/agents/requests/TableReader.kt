@@ -5,14 +5,7 @@ import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.util.allOf
-import com.mussonindustrial.embr.snmp.util.arcsAfter
-import com.mussonindustrial.embr.snmp.util.extendedBy
-import com.mussonindustrial.embr.snmp.util.toOid
-import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import java.util.concurrent.CompletableFuture
-import org.snmp4j.smi.Null
-import org.snmp4j.smi.OID
-import org.snmp4j.smi.Variable
 
 class TableReader(private val walker: SubtreeWalker) {
 
@@ -20,38 +13,34 @@ class TableReader(private val walker: SubtreeWalker) {
         columns: List<Oid>,
         lowerBoundIndex: Oid?,
         upperBoundIndex: Oid?,
-    ): CompletableFuture<List<List<OidValue<SnmpResult>>>> {
-        val columnOids = columns.map { it.toSnmp4j() }
-        return columnOids
-            .map { walkColumn(it, lowerBoundIndex?.toSnmp4j()) }
+    ): CompletableFuture<List<List<OidValue<SnmpResult>>>> =
+        columns
+            .map { walkColumn(it, lowerBoundIndex) }
             .allOf()
             .thenApply { cells ->
-                val cellsByColumn = columnOids.zip(cells).toMap()
-                rowIndexes(cells, upperBoundIndex?.toSnmp4j()).map { index ->
-                    columnOids.map { column -> cell(column, index, cellsByColumn.getValue(column)) }
+                val cellsByColumn = columns.zip(cells).toMap()
+                rowIndexes(cells, upperBoundIndex).map { index ->
+                    columns.map { column -> cell(column, index, cellsByColumn.getValue(column)) }
                 }
             }
-    }
 
     private fun walkColumn(
-        column: OID,
-        lowerBoundIndex: OID?,
-    ): CompletableFuture<Map<OID, Variable>> {
+        column: Oid,
+        lowerBoundIndex: Oid?,
+    ): CompletableFuture<Map<Oid, SnmpResult>> {
         val startAfter = lowerBoundIndex?.let { column.extendedBy(it) } ?: column
         val request = SubtreeWalker.Request(column, RequestPriority.INTERACTIVE, startAfter)
         return walker.walk(request).thenApply { result ->
-            result.leaves.associate { it.oid.arcsAfter(column) to it.variable }
+            result.leaves.associate { it.oid.arcsAfter(column) to it.value }
         }
     }
 
-    private fun rowIndexes(cells: List<Map<OID, Variable>>, upperBoundIndex: OID?): List<OID> =
+    private fun rowIndexes(cells: List<Map<Oid, SnmpResult>>, upperBoundIndex: Oid?): List<Oid> =
         cells
             .flatMap { it.keys }
             .toSortedSet()
             .filter { upperBoundIndex == null || it <= upperBoundIndex }
 
-    private fun cell(column: OID, index: OID, cells: Map<OID, Variable>): OidValue<SnmpResult> {
-        val variable = cells[index] ?: Null.noSuchInstance
-        return BasicOidValue(column.extendedBy(index).toOid(), SnmpResult.Value(variable))
-    }
+    private fun cell(column: Oid, index: Oid, cells: Map<Oid, SnmpResult>): OidValue<SnmpResult> =
+        BasicOidValue(column.extendedBy(index), cells[index] ?: SnmpResult.NotFound)
 }

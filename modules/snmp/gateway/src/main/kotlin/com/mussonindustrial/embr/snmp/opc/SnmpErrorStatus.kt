@@ -1,61 +1,33 @@
 package com.mussonindustrial.embr.snmp.opc
 
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpError
 import org.eclipse.milo.opcua.stack.core.StatusCodes
 import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
-import org.snmp4j.PDU
 
 object SnmpErrorStatus {
 
-    fun toStatusCode(errorStatus: Int): StatusCode = StatusCode(toStatusCodeValue(errorStatus))
+    fun toStatusCode(error: SnmpError): StatusCode = StatusCode(toStatusCodeValue(error))
 
-    fun isRejectedBeforeApplying(errorStatus: Int): Boolean =
-        errorStatus in REJECTED_BEFORE_APPLYING
-
-    private val REJECTED_BEFORE_APPLYING =
-        setOf(
-            PDU.noSuchName,
-            PDU.badValue,
-            PDU.readOnly,
-            PDU.noAccess,
-            PDU.wrongType,
-            PDU.wrongLength,
-            PDU.wrongEncoding,
-            PDU.wrongValue,
-            PDU.noCreation,
-            PDU.inconsistentValue,
-            PDU.resourceUnavailable,
-            PDU.authorizationError,
-            PDU.notWritable,
-            PDU.inconsistentName,
-        )
-
-    private fun toStatusCodeValue(errorStatus: Int): Long =
-        when (errorStatus) {
-            PDU.noError -> StatusCodes.Good
-
-            PDU.tooBig -> StatusCodes.Bad_ResponseTooLarge
-
-            PDU.noSuchName -> StatusCodes.Bad_NotFound
-
-            PDU.noCreation,
-            PDU.inconsistentName -> StatusCodes.Bad_NodeIdUnknown
-
-            PDU.readOnly,
-            PDU.notWritable -> StatusCodes.Bad_NotWritable
-
-            PDU.noAccess,
-            PDU.authorizationError -> StatusCodes.Bad_UserAccessDenied
-
-            PDU.wrongType,
-            PDU.wrongLength,
-            PDU.wrongEncoding -> StatusCodes.Bad_TypeMismatch
-
-            PDU.badValue,
-            PDU.wrongValue,
-            PDU.inconsistentValue -> StatusCodes.Bad_OutOfRange
-
-            PDU.resourceUnavailable -> StatusCodes.Bad_ResourceUnavailable
-
-            else -> StatusCodes.Bad_InternalError
+    private fun toStatusCodeValue(error: SnmpError): Long =
+        when (error) {
+            SnmpError.NO_ERROR -> StatusCodes.Good
+            SnmpError.TOO_BIG -> StatusCodes.Bad_ResponseTooLarge
+            SnmpError.NO_SUCH_NAME -> StatusCodes.Bad_NotFound
+            SnmpError.NO_CREATION,
+            SnmpError.INCONSISTENT_NAME -> StatusCodes.Bad_NodeIdUnknown
+            SnmpError.READ_ONLY,
+            SnmpError.NOT_WRITABLE -> StatusCodes.Bad_NotWritable
+            SnmpError.NO_ACCESS,
+            SnmpError.AUTHORIZATION_ERROR -> StatusCodes.Bad_UserAccessDenied
+            SnmpError.WRONG_TYPE,
+            SnmpError.WRONG_LENGTH,
+            SnmpError.WRONG_ENCODING -> StatusCodes.Bad_TypeMismatch
+            SnmpError.BAD_VALUE,
+            SnmpError.WRONG_VALUE,
+            SnmpError.INCONSISTENT_VALUE -> StatusCodes.Bad_OutOfRange
+            SnmpError.RESOURCE_UNAVAILABLE -> StatusCodes.Bad_ResourceUnavailable
+            SnmpError.GEN_ERR,
+            SnmpError.COMMIT_FAILED,
+            SnmpError.UNDO_FAILED -> StatusCodes.Bad_InternalError
         }
 }

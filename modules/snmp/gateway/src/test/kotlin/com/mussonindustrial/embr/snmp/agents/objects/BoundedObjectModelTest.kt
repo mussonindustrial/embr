@@ -4,6 +4,7 @@ import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
+import com.mussonindustrial.embr.snmp.util.toResult
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -18,7 +19,7 @@ class BoundedObjectModelTest :
     DescribeSpec(
         {
             fun BoundedObjectModel.observeValue(oid: String, variable: Variable) =
-                observe(BasicOidValue(Oid.parse(oid), SnmpResult.Value(variable)))
+                observe(BasicOidValue(Oid.parse(oid), variable.toResult()))
 
             describe("BoundedObjectModel") {
                 it("learns the data type and size of observed values") {

@@ -4,6 +4,7 @@ import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.client
+import com.mussonindustrial.embr.snmp.util.toResult
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -87,7 +88,7 @@ class SnmpWriterTest :
                     listOf("1.3.6.1.4.1.8072.9999.9999.4.1.1", "1.3.6.1.4.1.8072.9999.9999.4.1.2")
                         .forEach {
                             client.model.observe(
-                                BasicOidValue(Oid.parse(it), SnmpResult.Value(Gauge32(5))),
+                                BasicOidValue(Oid.parse(it), Gauge32(5).toResult()),
                             )
                         }
 

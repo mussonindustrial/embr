@@ -1,5 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.TEST_LOGGER
 import com.mussonindustrial.embr.snmp.util.allOf
@@ -124,7 +125,7 @@ class SnmpAgentRequestSchedulerTest :
                             SnmpAgentRequestScheduler.Limits(
                                 initialReconnectWait = Duration.ofMillis(50),
                             ),
-                            reconnectProbe = OID("1.3.6.1.2.0"),
+                            reconnectProbe = Oid.parse("1.3.6.1.2.0"),
                         )
                     List(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_WAIT) {
                             scheduler.send(

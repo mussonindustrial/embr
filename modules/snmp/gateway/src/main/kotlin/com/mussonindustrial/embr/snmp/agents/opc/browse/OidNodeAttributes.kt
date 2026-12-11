@@ -2,9 +2,7 @@ package com.mussonindustrial.embr.snmp.agents.opc.browse
 
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
-import com.mussonindustrial.embr.snmp.model.ExtendedOid
 import com.mussonindustrial.embr.snmp.model.Oid
-import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import org.eclipse.milo.opcua.sdk.core.AccessLevel
 import org.eclipse.milo.opcua.sdk.core.ValueRank
 import org.eclipse.milo.opcua.stack.core.AttributeId
@@ -24,21 +22,20 @@ class OidNodeAttributes(
     private val device: SnmpAgentDevice,
     private val deviceContext: DeviceContext,
 ) {
-    fun isFolder(oid: Oid): Boolean =
-        device.discovery.tree.snapshot(oid.toSnmp4j())?.isFolder == true
+    fun isFolder(oid: Oid): Boolean = device.discovery.tree.snapshot(oid)?.isFolder == true
 
-    fun read(nodeId: NodeId, oid: ExtendedOid, attributeId: AttributeId?): DataValue =
+    fun read(nodeId: NodeId, path: OidNodePath, attributeId: AttributeId?): DataValue =
         try {
             val value =
-                if (oid.hasSuffix) resolveSuffix(nodeId, oid, attributeId)
-                else resolve(nodeId, oid, attributeId)
+                if (path.hasProperty) resolveProperty(nodeId, path, attributeId)
+                else resolve(nodeId, path.oid, attributeId)
             DataValue(Variant(value))
         } catch (e: UaException) {
             DataValue(e.statusCode)
         }
 
     private fun resolve(nodeId: NodeId, oid: Oid, attributeId: AttributeId?): Any? {
-        val snapshot = device.discovery.tree.snapshot(oid.toSnmp4j())
+        val snapshot = device.discovery.tree.snapshot(oid)
         val isFolder = snapshot?.isFolder == true
         val displayName = snapshot?.displayName ?: oid.numeric
         return when (attributeId) {
@@ -71,10 +68,14 @@ class OidNodeAttributes(
             else -> throw invalidAttribute(attributeId)
         }
 
-    private fun resolveSuffix(nodeId: NodeId, oid: ExtendedOid, attributeId: AttributeId?): Any? {
-        val suffix = oid.suffix!!
-        OidPropertyNode.from(suffix)?.let {
-            val context = OidPropertyNode.Context(nodeId, device, device.client.model.describe(oid))
+    private fun resolveProperty(
+        nodeId: NodeId,
+        path: OidNodePath,
+        attributeId: AttributeId?,
+    ): Any? {
+        OidPropertyNode.from(path.property!!)?.let {
+            val context =
+                OidPropertyNode.Context(nodeId, device, device.client.model.describe(path.oid))
             return it.readAttribute(context, attributeId)
         }
         throw UaException(StatusCode(StatusCodes.Bad_NodeIdUnknown))

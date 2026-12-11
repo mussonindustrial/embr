@@ -6,6 +6,7 @@ import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.util.allOf
+import com.mussonindustrial.embr.snmp.util.toResult
 import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.PDU
@@ -43,12 +44,12 @@ class SnmpReader(client: SnmpAgentClient) :
         val bindings = response.variableBindings
         return items.mapIndexed { index, oid ->
             val binding = bindings.getOrNull(index)
-            oid to (binding?.let { SnmpResult.Value(it.variable) } ?: SnmpResult.NoResponse)
+            oid to (binding?.variable?.toResult() ?: SnmpResult.NoResponse)
         }
     }
 
-    override fun failed(items: List<Oid>, errorStatus: Int?): List<Pair<Oid, SnmpResult>> {
-        val result = errorStatus?.let { SnmpResult.AgentError(it) } ?: SnmpResult.NoResponse
+    override fun failed(items: List<Oid>, error: SnmpError?): List<Pair<Oid, SnmpResult>> {
+        val result = error?.let { SnmpResult.AgentError(it) } ?: SnmpResult.NoResponse
         return items.map { it to result }
     }
 

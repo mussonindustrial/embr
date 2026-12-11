@@ -1,36 +1,35 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.common.cache.LruCache
-import com.mussonindustrial.embr.snmp.util.extendedBy
+import com.mussonindustrial.embr.snmp.model.Oid
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import org.snmp4j.smi.OID
 
 class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPACITY) {
 
-    private val root = OidTreeNode(OID(), null)
-    private val loadedNodes = LruCache<OID, OidTreeNode>(capacity = Int.MAX_VALUE)
+    private val root = OidTreeNode(Oid.ROOT, null)
+    private val loadedNodes = LruCache<Oid, OidTreeNode>(capacity = Int.MAX_VALUE)
 
     var size = 0
         @Synchronized get
         private set
 
-    @Synchronized fun snapshot(oid: OID): Snapshot? = find(oid)?.snapshot()
+    @Synchronized fun snapshot(oid: Oid): Snapshot? = find(oid)?.snapshot()
 
-    @Synchronized fun childCount(oid: OID): Int = find(oid)?.children?.size ?: 0
+    @Synchronized fun childCount(oid: Oid): Int = find(oid)?.children?.size ?: 0
 
-    @Synchronized fun lastChildArc(oid: OID): Int? = find(oid)?.children?.lastEntry()?.key
+    @Synchronized fun lastChildArc(oid: Oid): Int? = find(oid)?.children?.lastEntry()?.key
 
     @Synchronized
-    fun presentedChildren(oid: OID): List<Snapshot> {
+    fun presentedChildren(oid: Oid): List<Snapshot> {
         val node = find(oid) ?: return emptyList()
         recordBrowse(node)
         return node.children.values.map { it.presentedDescendant().snapshot() }
     }
 
     @Synchronized
-    fun childrenAwaitingChildren(oid: OID): List<OID> {
+    fun childrenAwaitingChildren(oid: Oid): List<Oid> {
         val node = find(oid) ?: return emptyList()
         return node.children.values
             .map { it.expectedPresentedDescendant() }
@@ -39,12 +38,12 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
     }
 
     @Synchronized
-    fun insertLeaves(leaves: List<OID>) {
+    fun insertLeaves(leaves: List<Oid>) {
         leaves.forEach { nodeAt(it).isLeaf = true }
     }
 
     @Synchronized
-    fun replaceSubtree(subtreeRoot: OID, leaves: List<OID>) {
+    fun replaceSubtree(subtreeRoot: Oid, leaves: List<Oid>) {
         val node = (if (leaves.isEmpty()) find(subtreeRoot) else nodeAt(subtreeRoot)) ?: return
         val mergeDecisions = node.descendants().associate { it.oid to it.isMergedIntoChild }
         forgetChildren(node)
@@ -54,17 +53,17 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
     }
 
     @Synchronized
-    fun markKnownBefore(subtreeRoot: OID, lastLeaf: OID) {
+    fun markKnownBefore(subtreeRoot: Oid, lastLeaf: Oid) {
         find(subtreeRoot)?.let { markKnownBefore(it, lastLeaf) }
     }
 
     @Synchronized
-    fun markChildrenKnown(oid: OID) {
+    fun markChildrenKnown(oid: Oid) {
         find(oid)?.areChildrenKnown = true
     }
 
     @Synchronized
-    fun markLoaded(oid: OID) {
+    fun markLoaded(oid: Oid) {
         val node = find(oid) ?: return
         node.loadedAt = clock.instant()
         loadedNodes[oid] = node
@@ -73,7 +72,7 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
     }
 
     @Synchronized
-    fun markWarm(oid: OID) {
+    fun markWarm(oid: Oid) {
         find(oid)?.isWarm = true
     }
 
@@ -111,7 +110,7 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
         loadedNodes.remove(node.oid)
     }
 
-    private fun markKnownBefore(node: OidTreeNode, lastLeaf: OID) {
+    private fun markKnownBefore(node: OidTreeNode, lastLeaf: Oid) {
         for (child in node.children.values) {
             when {
                 lastLeaf.startsWith(child.oid) -> return markKnownBefore(child, lastLeaf)
@@ -122,20 +121,20 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
         }
     }
 
-    private fun find(oid: OID): OidTreeNode? {
+    private fun find(oid: Oid): OidTreeNode? {
         var node = root
-        for (arc in oid.value) node = node.children[arc] ?: return null
+        for (arc in oid.toIntArray()) node = node.children[arc] ?: return null
         return node
     }
 
-    private fun nodeAt(oid: OID): OidTreeNode {
+    private fun nodeAt(oid: Oid): OidTreeNode {
         var node = root
-        for (arc in oid.value) {
+        for (arc in oid.toIntArray()) {
             val parent = node
             node =
                 parent.children.getOrPut(arc) {
                     size++
-                    OidTreeNode(parent.oid.extendedBy(arc), parent)
+                    OidTreeNode(parent.oid.child(arc), parent)
                 }
         }
         return node
@@ -146,11 +145,11 @@ class OidTree(private val clock: Clock, private val capacity: Int = DEFAULT_CAPA
     }
 
     data class Snapshot(
-        val oid: OID,
+        val oid: Oid,
         val isFolder: Boolean,
         val areChildrenKnown: Boolean,
         val loadedAt: Instant?,
         val displayName: String,
-        val presentedParent: OID?,
+        val presentedParent: Oid?,
     )
 }

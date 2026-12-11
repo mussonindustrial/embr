@@ -1,5 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.SYSTEM
@@ -32,7 +33,7 @@ class OidDiscoveryTest :
                 return OidDiscovery(client, Clock.systemUTC())
             }
 
-            fun OidDiscovery.childNames(oid: String) = browse(OID(oid)).map { it.displayName }
+            fun OidDiscovery.childNames(oid: String) = browse(Oid.parse(oid)).map { it.displayName }
 
             describe("OidDiscovery") {
                 it("warms the top of the tree so the first browse is already known") {
@@ -43,7 +44,7 @@ class OidDiscoveryTest :
                     discovery.childNames("") shouldContainExactly listOf("1.3.6.1")
                     discovery.childNames("1.3.6.1") shouldContainExactly listOf("2.1", "4.1.248")
                     discovery.childNames("1.3.6.1.2.1") shouldContainExactly listOf("1", "2.2.1")
-                    discovery.tree.snapshot(OID(VENDOR))?.areChildrenKnown shouldBe true
+                    discovery.tree.snapshot(Oid.parse(VENDOR))?.areChildrenKnown shouldBe true
                 }
 
                 it("warms the top of any tree, not only the internet subtree") {
@@ -87,7 +88,7 @@ class OidDiscoveryTest :
                 it("lists at most the maximum number of children") {
                     val discovery = FakeAgent().withInterfaceTable(rows = 600).discovery()
 
-                    discovery.browse(OID(IF_DESCR)) shouldHaveSize OidTreeLoader.MAX_CHILDREN
+                    discovery.browse(Oid.parse(IF_DESCR)) shouldHaveSize OidTreeLoader.MAX_CHILDREN
                 }
 
                 it("waits for a slow agent instead of answering without children") {
@@ -115,7 +116,7 @@ class OidDiscoveryTest :
                 it("prepares every folder of one browse at the same time") {
                     val agent = switchAgent()
                     agent.responseDelay = Duration.ofMillis(500)
-                    val folders = listOf(OID(SYSTEM), OID(VENDOR))
+                    val folders = listOf(Oid.parse(SYSTEM), Oid.parse(VENDOR))
 
                     val oneFolder = timeToPrepare(agent.discovery(), folders.take(1))
                     val twoFolders = timeToPrepare(agent.discovery(), folders)
@@ -128,22 +129,22 @@ class OidDiscoveryTest :
                     agent.isReachable = false
                     val discovery = agent.discovery()
 
-                    discovery.browse(OID(SYSTEM)) shouldHaveSize 0
+                    discovery.browse(Oid.parse(SYSTEM)) shouldHaveSize 0
                     discovery.failedLoadCount shouldBe 1
                 }
 
                 it("does not turn a value into a folder when it is browsed") {
                     val discovery = switchAgent().discovery()
 
-                    discovery.browse(OID("$SYSTEM.5.0")) shouldHaveSize 0
+                    discovery.browse(Oid.parse("$SYSTEM.5.0")) shouldHaveSize 0
 
-                    discovery.tree.snapshot(OID("$SYSTEM.5.0")).shouldBeNull()
+                    discovery.tree.snapshot(Oid.parse("$SYSTEM.5.0")).shouldBeNull()
                 }
             }
         },
     )
 
-private fun timeToPrepare(discovery: OidDiscovery, folders: List<OID>): Duration {
+private fun timeToPrepare(discovery: OidDiscovery, folders: List<Oid>): Duration {
     val started = System.nanoTime()
     discovery.prepareToBrowse(folders)
     return Duration.ofNanos(System.nanoTime() - started)

@@ -2,6 +2,8 @@ package com.mussonindustrial.embr.snmp.agents.scheduling
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
 import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
+import com.mussonindustrial.embr.snmp.model.Oid
+import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -11,9 +13,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import org.snmp4j.PDU
 import org.snmp4j.Target
-import org.snmp4j.mp.SnmpConstants
 import org.snmp4j.smi.Address
-import org.snmp4j.smi.OID
 import org.snmp4j.smi.VariableBinding
 
 class SnmpAgentRequestScheduler(
@@ -22,7 +22,7 @@ class SnmpAgentRequestScheduler(
     private val clock: Clock,
     logger: LoggerEx,
     private val limits: Limits = Limits(),
-    private val reconnectProbe: OID = SnmpConstants.sysObjectID,
+    private val reconnectProbe: Oid = SYS_OBJECT_ID,
 ) {
     val connection =
         SnmpAgentConnection(clock, limits.initialReconnectWait, limits.maximumReconnectWait)
@@ -144,7 +144,7 @@ class SnmpAgentRequestScheduler(
 
         val probe =
             session.createPdu(session.readTarget, PDU.GET).apply {
-                add(VariableBinding(reconnectProbe))
+                add(VariableBinding(reconnectProbe.toSnmp4j()))
             }
         sendThroughSession(probe, session.readTarget).whenComplete { response, _ ->
             if (response != null) {
@@ -182,4 +182,8 @@ class SnmpAgentRequestScheduler(
         val initialReconnectWait: Duration = Duration.ofSeconds(5),
         val maximumReconnectWait: Duration = Duration.ofSeconds(60),
     )
+
+    companion object {
+        val SYS_OBJECT_ID: Oid = Oid.parse("1.3.6.1.2.1.1.2.0")
+    }
 }

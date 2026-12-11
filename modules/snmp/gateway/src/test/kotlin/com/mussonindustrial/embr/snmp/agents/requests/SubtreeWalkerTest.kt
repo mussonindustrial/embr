@@ -1,6 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.requests
 
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.SYSTEM
@@ -15,7 +16,6 @@ import io.kotest.matchers.shouldBe
 import java.util.concurrent.TimeUnit
 import org.snmp4j.PDU
 import org.snmp4j.mp.SnmpConstants
-import org.snmp4j.smi.OID
 
 class SubtreeWalkerTest :
     DescribeSpec(
@@ -29,7 +29,7 @@ class SubtreeWalkerTest :
 
                     val result =
                         agent.walk(
-                            SubtreeWalker.Request(OID(IF_DESCR), RequestPriority.INTERACTIVE),
+                            SubtreeWalker.Request(Oid.parse(IF_DESCR), RequestPriority.INTERACTIVE),
                         )
 
                     result.leaves.map { it.oid.toDottedString() } shouldContainExactly
@@ -43,7 +43,7 @@ class SubtreeWalkerTest :
                     val result =
                         agent.walk(
                             SubtreeWalker.Request(
-                                OID(IF_DESCR),
+                                Oid.parse(IF_DESCR),
                                 RequestPriority.INTERACTIVE,
                                 leafLimit = 25,
                             ),
@@ -57,7 +57,9 @@ class SubtreeWalkerTest :
                     val agent = FakeAgent(SnmpConstants.version1).withSystemGroup()
 
                     val result =
-                        agent.walk(SubtreeWalker.Request(OID(SYSTEM), RequestPriority.INTERACTIVE))
+                        agent.walk(
+                            SubtreeWalker.Request(Oid.parse(SYSTEM), RequestPriority.INTERACTIVE),
+                        )
 
                     result.leaves shouldHaveSize 4
                     agent.requests.map { it.type }.toSet() shouldBe setOf(PDU.GETNEXT)
@@ -68,7 +70,9 @@ class SubtreeWalkerTest :
                     agent.isReachable = false
 
                     val result =
-                        agent.walk(SubtreeWalker.Request(OID(SYSTEM), RequestPriority.INTERACTIVE))
+                        agent.walk(
+                            SubtreeWalker.Request(Oid.parse(SYSTEM), RequestPriority.INTERACTIVE),
+                        )
 
                     result.end shouldBe OidTraverser.End.NO_RESPONSE
                 }
@@ -80,7 +84,12 @@ class SubtreeWalkerTest :
 
                     val result =
                         SubtreeWalker(client)
-                            .walk(SubtreeWalker.Request(OID(IF_DESCR), RequestPriority.INTERACTIVE))
+                            .walk(
+                                SubtreeWalker.Request(
+                                    Oid.parse(IF_DESCR),
+                                    RequestPriority.INTERACTIVE,
+                                ),
+                            )
                             .get(10, TimeUnit.SECONDS)
 
                     result.leaves shouldHaveSize 40

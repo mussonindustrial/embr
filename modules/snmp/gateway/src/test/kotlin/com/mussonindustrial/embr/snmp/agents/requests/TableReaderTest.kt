@@ -10,7 +10,6 @@ import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import java.util.concurrent.TimeUnit
-import org.snmp4j.smi.Null
 import org.snmp4j.smi.OID
 
 class TableReaderTest :
@@ -46,7 +45,7 @@ class TableReaderTest :
 
                     val rows = agent.readTable()
 
-                    rows[1][1].value shouldBe SnmpResult.Value(Null.noSuchInstance)
+                    rows[1][1].value shouldBe SnmpResult.NotFound
                 }
             }
         },

@@ -14,9 +14,9 @@ abstract class BatchedRequestSender<T, R, O>(protected val client: SnmpAgentClie
 
     protected abstract fun answered(items: List<T>, response: PDU): List<Pair<T, R>>
 
-    protected abstract fun failed(items: List<T>, errorStatus: Int?): List<Pair<T, R>>
+    protected abstract fun failed(items: List<T>, error: SnmpError?): List<Pair<T, R>>
 
-    protected open fun mayRetryWithout(errorStatus: Int): Boolean = true
+    protected open fun mayRetryWithout(error: SnmpError): Boolean = true
 
     protected open fun mayRetryUnanswered(items: List<T>): Boolean = false
 
@@ -33,7 +33,7 @@ abstract class BatchedRequestSender<T, R, O>(protected val client: SnmpAgentClie
                 response.errorStatus == PDU.noError -> completed(answered(items, response))
                 response.errorStatus == PDU.tooBig -> executeAfterTooBig(items, options)
                 response.rejectsOneOf(items) -> executeWithoutRejected(items, response, options)
-                else -> completed(failed(items, response.errorStatus))
+                else -> completed(failed(items, SnmpError.of(response.errorStatus)))
             }
         }
     }
@@ -43,7 +43,7 @@ abstract class BatchedRequestSender<T, R, O>(protected val client: SnmpAgentClie
         options: O,
     ): CompletableFuture<List<Pair<T, R>>> {
         onTooBig(items)
-        if (items.size == 1) return completed(failed(items, PDU.tooBig))
+        if (items.size == 1) return completed(failed(items, SnmpError.TOO_BIG))
         return executeInHalves(items, options)
     }
 
@@ -68,10 +68,10 @@ abstract class BatchedRequestSender<T, R, O>(protected val client: SnmpAgentClie
         val rejected = items[response.errorIndex - 1]
         onRejected(rejected, response)
         return execute(items - rejected, options).thenApply {
-            failed(listOf(rejected), response.errorStatus) + it
+            failed(listOf(rejected), SnmpError.of(response.errorStatus)) + it
         }
     }
 
     private fun PDU.rejectsOneOf(items: List<T>): Boolean =
-        errorIndex in 1..items.size && mayRetryWithout(errorStatus)
+        errorIndex in 1..items.size && mayRetryWithout(SnmpError.of(errorStatus))
 }

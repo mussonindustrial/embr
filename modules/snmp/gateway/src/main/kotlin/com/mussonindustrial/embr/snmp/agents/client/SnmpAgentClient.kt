@@ -8,14 +8,12 @@ import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
 import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.requests.TableReader
-import com.mussonindustrial.embr.snmp.agents.requests.toOidResult
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.util.allOf
-import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ScheduledExecutorService
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
@@ -63,10 +61,10 @@ class SnmpAgentClient(
 
     fun walk(roots: List<Oid>): CompletableFuture<List<OidValue<DataValue>>> =
         roots
-            .map { walker.walk(SubtreeWalker.Request(it.toSnmp4j(), RequestPriority.INTERACTIVE)) }
+            .map { walker.walk(SubtreeWalker.Request(it, RequestPriority.INTERACTIVE)) }
             .allOf()
             .thenApply { walks ->
-                walks.flatMap { it.leaves }.map { model.observe(it.toOidResult()) }
+                walks.flatMap { it.leaves }.map { model.observe(it) }
             }
 
     fun readTable(

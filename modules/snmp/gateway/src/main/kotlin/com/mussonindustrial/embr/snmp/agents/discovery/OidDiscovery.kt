@@ -2,21 +2,19 @@ package com.mussonindustrial.embr.snmp.agents.discovery
 
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.requests.SnmpValue
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.awaitAtMost
 import com.mussonindustrial.embr.snmp.util.completed
-import com.mussonindustrial.embr.snmp.util.extendedBy
-import com.mussonindustrial.embr.snmp.util.toOid
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import org.eclipse.milo.opcua.sdk.server.Lifecycle
-import org.snmp4j.mp.SnmpConstants
-import org.snmp4j.smi.OID
 
 class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock) : Lifecycle {
 
@@ -45,11 +43,11 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
     }
 
     fun warmUp(): CompletableFuture<Unit> =
-        warmLevel(listOf(OID()), WARM_UP_FOLDER_BUDGET)
+        warmLevel(listOf(Oid.ROOT), WARM_UP_FOLDER_BUDGET)
             .thenCompose { vendorSubtree() }
             .thenCompose { vendor -> vendor?.let { prepareWarmFolder(it) } ?: completed(Unit) }
 
-    private fun warmLevel(folders: List<OID>, budget: Int): CompletableFuture<Unit> {
+    private fun warmLevel(folders: List<Oid>, budget: Int): CompletableFuture<Unit> {
         val level = folders.take(budget)
         if (level.isEmpty()) return completed(Unit)
         return level
@@ -73,16 +71,16 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
         override fun onReconnected() = prepare()
     }
 
-    fun browse(oid: OID): List<OidTree.Snapshot> {
+    fun browse(oid: Oid): List<OidTree.Snapshot> {
         prepareToBrowse(listOf(oid))
         return tree.presentedChildren(oid)
     }
 
-    fun prepareToBrowse(oids: List<OID>) {
+    fun prepareToBrowse(oids: List<Oid>) {
         oids.map { prepareFolder(it, RequestPriority.BROWSE) }.allOf().awaitAtMost(BROWSE_WAIT)
     }
 
-    private fun prepareFolder(oid: OID, priority: RequestPriority): CompletableFuture<Unit> {
+    private fun prepareFolder(oid: Oid, priority: RequestPriority): CompletableFuture<Unit> {
         val snapshot = tree.snapshot(oid)
         if (snapshot != null && !snapshot.isFolder) return completed(Unit)
         if (snapshot?.areChildrenKnown == true) {
@@ -95,7 +93,7 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
     }
 
     private fun loadChildrenNeededToPresent(
-        oid: OID,
+        oid: Oid,
         priority: RequestPriority,
         roundsLeft: Int,
     ): CompletableFuture<Unit> {
@@ -107,19 +105,19 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
             .thenCompose { loadChildrenNeededToPresent(oid, priority, roundsLeft - 1) }
     }
 
-    private fun prepareWarmFolder(oid: OID): CompletableFuture<Unit> =
+    private fun prepareWarmFolder(oid: Oid): CompletableFuture<Unit> =
         prepareFolder(oid, WARM_UP_PRIORITY).thenApply { tree.markWarm(oid) }
 
-    private fun presentedFolders(oid: OID): List<OID> =
+    private fun presentedFolders(oid: Oid): List<Oid> =
         tree.presentedChildren(oid).filter { it.isFolder }.map { it.oid }
 
-    private fun vendorSubtree(): CompletableFuture<OID?> =
-        client.reader.get(listOf(SnmpConstants.sysObjectID.toOid()), WARM_UP_PRIORITY).thenApply {
-            results ->
-            val sysObjectId = (results.single().value as? SnmpResult.Value)?.variable as? OID
+    private fun vendorSubtree(): CompletableFuture<Oid?> =
+        client.reader.get(listOf(SYS_OBJECT_ID), WARM_UP_PRIORITY).thenApply { results ->
+            val observed = results.single().value as? SnmpResult.Value
+            val sysObjectId = (observed?.value as? SnmpValue.ObjectIdentifier)?.value
             sysObjectId
-                ?.takeIf { it.startsWith(ENTERPRISES) && it.size() > ENTERPRISES.size() }
-                ?.let { ENTERPRISES.extendedBy(it[ENTERPRISES.size()]) }
+                ?.takeIf { it.startsWith(ENTERPRISES) && it.size > ENTERPRISES.size }
+                ?.let { ENTERPRISES.child(it[ENTERPRISES.size]) }
         }
 
     private fun OidTree.Snapshot.isStale(): Boolean {
@@ -131,7 +129,8 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
         const val BROWSE_LEAF_LIMIT = 256
         val WARM_UP_PRIORITY = RequestPriority.BACKGROUND
         const val WARM_UP_FOLDER_BUDGET = 24
-        val ENTERPRISES = OID("1.3.6.1.4.1")
+        val ENTERPRISES = Oid.parse("1.3.6.1.4.1")
+        val SYS_OBJECT_ID = Oid.parse("1.3.6.1.2.1.1.2.0")
         const val CHILD_LEAF_LIMIT = 64
         const val CHILDREN_LOADED_PER_ROUND = 32
         const val MAX_CHAIN_LOADING_ROUNDS = 3

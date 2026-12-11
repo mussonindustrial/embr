@@ -10,6 +10,7 @@ import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import com.mussonindustrial.embr.snmp.util.allOf
 import com.mussonindustrial.embr.snmp.util.completed
 import com.mussonindustrial.embr.snmp.util.toSnmp4j
+import com.mussonindustrial.embr.snmp.util.toVariable
 import java.util.concurrent.CompletableFuture
 import org.eclipse.milo.opcua.stack.core.StatusCodes
 import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
@@ -57,16 +58,15 @@ class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
 
     override fun failed(
         items: List<VariableBinding>,
-        errorStatus: Int?,
+        error: SnmpError?,
     ): List<Pair<VariableBinding, StatusCode>> {
         val status =
-            errorStatus?.let { SnmpErrorStatus.toStatusCode(it) }
+            error?.let { SnmpErrorStatus.toStatusCode(it) }
                 ?: StatusCode(StatusCodes.Bad_CommunicationError)
         return items.map { it to status }
     }
 
-    override fun mayRetryWithout(errorStatus: Int): Boolean =
-        SnmpErrorStatus.isRejectedBeforeApplying(errorStatus)
+    override fun mayRetryWithout(error: SnmpError): Boolean = error.isRejectedBeforeApplying
 
     override fun onRejected(item: VariableBinding, response: PDU) {
         logger.warn("SET of ${item.oid} failed: ${response.errorStatusText}")
@@ -88,7 +88,11 @@ class SnmpWriter(client: SnmpAgentClient, reader: SnmpReader) :
 
     private fun convert(oid: Oid, value: Any?, dataType: SnmpDataType): Conversion =
         try {
-            Conversion(oid, VariableBinding(oid.toSnmp4j(), dataType.toVariable(value)), null)
+            Conversion(
+                oid,
+                VariableBinding(oid.toSnmp4j(), dataType.valueOf(value).toVariable()),
+                null,
+            )
         } catch (e: RuntimeException) {
             logger.warn("SET of $oid failed: cannot convert '$value' to $dataType.", e)
             Conversion(oid, null, StatusCode(StatusCodes.Bad_TypeMismatch))

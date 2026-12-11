@@ -1,11 +1,10 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.util.arcsAfter
+import com.mussonindustrial.embr.snmp.model.Oid
 import java.time.Instant
 import java.util.TreeMap
-import org.snmp4j.smi.OID
 
-class OidTreeNode internal constructor(val oid: OID, val parent: OidTreeNode?) {
+class OidTreeNode internal constructor(val oid: Oid, val parent: OidTreeNode?) {
     internal val children = TreeMap<Int, OidTreeNode>(Integer::compareUnsigned)
     internal var isLeaf = false
     internal var areChildrenKnown = false
@@ -62,8 +61,8 @@ class OidTreeNode internal constructor(val oid: OID, val parent: OidTreeNode?) {
     private fun onlyChild(): OidTreeNode = children.firstEntry().value
 
     internal fun displayName(): String {
-        val presentedParent = presentedParent() ?: return oid.toDottedString()
-        return oid.arcsAfter(presentedParent.oid).toDottedString()
+        val presentedParent = presentedParent() ?: return oid.numeric
+        return oid.arcsAfter(presentedParent.oid).numeric
     }
 
     internal fun descendants(): Sequence<OidTreeNode> =

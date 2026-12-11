@@ -2,17 +2,15 @@ package com.mussonindustrial.embr.snmp.agents.opc.browse
 
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
-import com.mussonindustrial.embr.snmp.model.ExtendedOid
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.opc.hasProperty
 import com.mussonindustrial.embr.snmp.opc.hasTypeDefinition
 import com.mussonindustrial.embr.snmp.opc.organizedBy
 import com.mussonindustrial.embr.snmp.opc.organizes
 import com.mussonindustrial.embr.snmp.opc.propertyOf
-import com.mussonindustrial.embr.snmp.util.toSnmp4j
 import org.eclipse.milo.opcua.sdk.core.Reference
 import org.eclipse.milo.opcua.stack.core.NodeIds
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
-import org.snmp4j.smi.OID
 
 class OidNodeReferences(
     private val device: SnmpAgentDevice,
@@ -20,28 +18,29 @@ class OidNodeReferences(
 ) {
     private val tree = device.discovery.tree
 
-    fun browse(nodeId: NodeId, oid: ExtendedOid): List<Reference> =
-        if (oid.hasSuffix) suffixReferences(nodeId, oid) else oidReferences(nodeId, oid.toSnmp4j())
+    fun browse(nodeId: NodeId, path: OidNodePath): List<Reference> =
+        if (path.hasProperty) propertyReferences(nodeId, path.oid)
+        else oidReferences(nodeId, path.oid)
 
-    fun typeDefinition(nodeId: NodeId, oid: ExtendedOid): List<Reference> =
-        listOf(nodeId.hasTypeDefinition(typeDefinitionOf(oid).expanded()))
+    fun typeDefinition(nodeId: NodeId, path: OidNodePath): List<Reference> =
+        listOf(nodeId.hasTypeDefinition(typeDefinitionOf(path).expanded()))
 
-    private fun typeDefinitionOf(oid: ExtendedOid): NodeId =
+    private fun typeDefinitionOf(path: OidNodePath): NodeId =
         when {
-            oid.hasSuffix -> NodeIds.PropertyType
-            tree.snapshot(oid.toSnmp4j())?.isFolder == true -> NodeIds.FolderType
+            path.hasProperty -> NodeIds.PropertyType
+            tree.snapshot(path.oid)?.isFolder == true -> NodeIds.FolderType
             else -> NodeIds.BaseDataVariableType
         }
 
-    private fun oidNodeId(oid: OID): NodeId =
-        if (oid.size() == 0) treeRootNodeId() else deviceContext.nodeId(oid.toDottedString())
+    private fun oidNodeId(oid: Oid): NodeId =
+        if (oid.isRoot) treeRootNodeId() else deviceContext.nodeId(oid.numeric)
 
     private fun treeRootNodeId(): NodeId = deviceContext.nodeId(OidTreeRootAddressSpace.ROOT)
 
-    private fun oidReferences(nodeId: NodeId, oid: OID): List<Reference> {
+    private fun oidReferences(nodeId: NodeId, oid: Oid): List<Reference> {
         val children = tree.presentedChildren(oid)
         val snapshot = tree.snapshot(oid)
-        val parent = snapshot?.presentedParent ?: OID()
+        val parent = snapshot?.presentedParent ?: Oid.ROOT
 
         return buildList {
             add(nodeId.organizedBy(oidNodeId(parent).expanded()))
@@ -55,12 +54,12 @@ class OidNodeReferences(
         }
     }
 
-    private fun suffixReferences(nodeId: NodeId, oid: ExtendedOid): List<Reference> =
+    private fun propertyReferences(nodeId: NodeId, oid: Oid): List<Reference> =
         listOf(
             nodeId.hasTypeDefinition(NodeIds.PropertyType.expanded()),
-            nodeId.propertyOf(oidNodeId(oid.toSnmp4j()).expanded()),
+            nodeId.propertyOf(oidNodeId(oid).expanded()),
         )
 
-    private fun dataTypeNodeId(oid: OID): NodeId =
-        deviceContext.nodeId("${oid.toDottedString()}/${OidPropertyNode.DataType.name}")
+    private fun dataTypeNodeId(oid: Oid): NodeId =
+        deviceContext.nodeId(OidNodePath(oid, OidPropertyNode.DataType.name).toIdentifier())
 }

@@ -8,7 +8,6 @@ import com.mussonindustrial.embr.snmp.SnmpGatewayContext
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.QualifiedOidValue
-import com.mussonindustrial.embr.snmp.model.nullOrExtendedOid
 import com.mussonindustrial.embr.snmp.opc.toQualifiedValue
 import com.mussonindustrial.embr.snmp.opc.toQualityCode
 import org.python.core.Py.ValueError
@@ -57,8 +56,8 @@ class SnmpAgentRpcImpl(val context: SnmpGatewayContext) : SnmpAgentRpc {
         return snmpAgent
             .readTable(
                 columns.map { Oid.parse(it) },
-                lowerBoundIndex.nullOrExtendedOid(),
-                upperBoundIndex.nullOrExtendedOid(),
+                lowerBoundIndex?.let { Oid.parse(it) },
+                upperBoundIndex?.let { Oid.parse(it) },
             )
             .join()
             .map { results -> results.map { it.toQualifiedValue() } }

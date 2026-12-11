@@ -1,6 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.opc.browse
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
+import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.opc.StaticAddressSpace
 import com.mussonindustrial.embr.snmp.opc.addComponentOf
 import com.mussonindustrial.embr.snmp.opc.addNode
@@ -11,7 +12,6 @@ import org.eclipse.milo.opcua.sdk.server.nodes.UaFolderNode
 import org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
 import org.eclipse.milo.opcua.stack.core.types.structured.ViewDescription
-import org.snmp4j.smi.OID
 
 class OidTreeRootAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceComposite) :
     StaticAddressSpace(device.context.deviceContext, composite) {
@@ -33,8 +33,8 @@ class OidTreeRootAddressSpace(val device: SnmpAgentDevice, composite: AddressSpa
     ): List<AddressSpace.ReferenceResult> = nodeIds.map { nodeId ->
         val references = nodeManager.getReferences(nodeId).toMutableList()
         if (nodeId == rootNodeId) {
-            device.discovery.browse(OID()).forEach {
-                references += nodeId.organizes(nodeId(it.oid.toDottedString()).expanded())
+            device.discovery.browse(Oid.ROOT).forEach {
+                references += nodeId.organizes(nodeId(it.oid.numeric).expanded())
             }
         }
         AddressSpace.ReferenceResult.of(references)

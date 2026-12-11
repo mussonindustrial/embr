@@ -1,7 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.opc.methods
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
-import com.mussonindustrial.embr.snmp.model.asExtendedOid
+import com.mussonindustrial.embr.snmp.model.Oid
 import org.eclipse.milo.opcua.sdk.server.nodes.UaNodeContext
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
 import org.eclipse.milo.opcua.stack.core.types.builtin.Variant
@@ -28,7 +28,7 @@ class WalkMethodNode(
 
     override fun invoke(inputs: List<Variant>): Variant? {
         val roots = inputs.firstOrNull()?.value as? Array<*> ?: return null
-        val values = device.client.walk(roots.map { (it as String).asExtendedOid() }).join()
+        val values = device.client.walk(roots.map { Oid.parse(it as String) }).join()
         return Variant(values.map { it.encoded() }.toTypedArray())
     }
 }

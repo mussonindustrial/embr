@@ -1,8 +1,7 @@
 package com.mussonindustrial.embr.snmp.agents.opc.methods
 
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
-import com.mussonindustrial.embr.snmp.model.asExtendedOid
-import com.mussonindustrial.embr.snmp.model.nullOrExtendedOid
+import com.mussonindustrial.embr.snmp.model.Oid
 import org.eclipse.milo.opcua.sdk.server.nodes.UaNodeContext
 import org.eclipse.milo.opcua.stack.core.types.builtin.Matrix
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
@@ -37,7 +36,7 @@ class ReadTableMethodNode(
         val rows =
             device.client
                 .readTable(
-                    columns.map { (it as String).asExtendedOid() },
+                    columns.map { Oid.parse(it as String) },
                     inputs.optionalIndex(1),
                     inputs.optionalIndex(2),
                 )
@@ -48,5 +47,5 @@ class ReadTableMethodNode(
     }
 
     private fun List<Variant>.optionalIndex(position: Int) =
-        (getOrNull(position)?.value as? String)?.ifEmpty { null }.nullOrExtendedOid()
+        (getOrNull(position)?.value as? String)?.ifEmpty { null }?.let { Oid.parse(it) }
 }
