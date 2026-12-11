@@ -1,6 +1,12 @@
 import { replaceEqualDeep } from '@embr-js/utils'
 
-import { DefinedComponent, PropSource, rootWrite, UnknownObject } from '@/api'
+import {
+  DefinedComponent,
+  fillDefaults,
+  PropSource,
+  rootWrite,
+  UnknownObject,
+} from '@/api'
 
 export function createComponentPropSource(
   component: DefinedComponent,
@@ -16,7 +22,10 @@ export function createComponentPropSource(
       const componentProps = componentPropSource.read()
 
       if (componentProps !== lastComponentProps) {
-        const next = { ...defaults, ...componentProps, ...fireEventFunctions }
+        const next = {
+          ...fillDefaults(defaults, componentProps),
+          ...fireEventFunctions,
+        }
         delete next.events
         delete next.style
 
