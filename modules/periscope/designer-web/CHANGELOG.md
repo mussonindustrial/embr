@@ -1,5 +1,11 @@
 # @embr-modules/periscope-designer-web
 
+## 0.18.1
+
+### Patch Changes
+
+- @embr-modules/periscope-web@0.18.1
+
 ## 0.18.0
 
 ### Minor Changes
