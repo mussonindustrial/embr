@@ -26,6 +26,7 @@ import {
   Child,
   ChildSlotComponent,
   ChildSlotProps,
+  fillDefaults,
   slotChildren,
   useComponentContext,
   UnknownObject,
@@ -153,8 +154,7 @@ function updateEntry(
   const position = replaceEqualDeep(
     isSameStore ? previous?.position : undefined,
     {
-      ...defaults,
-      ...(store.position.read() as UnknownObject),
+      ...fillDefaults(defaults, store.position.read() as UnknownObject),
       ...findPreviewPosition(store),
     }
   )
