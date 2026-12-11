@@ -1,5 +1,12 @@
 # @embr-modules/periscope
 
+## 0.17.1
+
+### Patch Changes
+
+- 16cfccd: (React Component) Fix props added to a component's definition not reaching its existing instances when they belong to an object prop the instance already sets, or when the instance's view was already running.
+  - @embr-modules/periscope-web@0.17.1
+
 ## 0.17.0
 
 ### Minor Changes
