@@ -16,14 +16,21 @@ import org.eclipse.milo.opcua.stack.core.types.structured.ViewDescription
 class OidTreeRootAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceComposite) :
     StaticAddressSpace(device.context.deviceContext, composite) {
 
-    private val rootNodeId = nodeId(ROOT)
+    private val roots = OidNaming.entries.associateBy { nodeId(it.folderName) }
 
     override fun addNodes() {
-        UaFolderNode(nodeContext, rootNodeId, qualifiedName(ROOT), LocalizedText.english(ROOT))
-            .apply {
-                addNode(nodeManager)
-                addComponentOf(deviceNodeId.expanded())
-            }
+        roots.forEach { (nodeId, naming) ->
+            UaFolderNode(
+                    nodeContext,
+                    nodeId,
+                    qualifiedName(naming.folderName),
+                    LocalizedText.english(naming.folderName),
+                )
+                .apply {
+                    addNode(nodeManager)
+                    addComponentOf(deviceNodeId.expanded())
+                }
+        }
     }
 
     override fun browse(
@@ -32,15 +39,12 @@ class OidTreeRootAddressSpace(val device: SnmpAgentDevice, composite: AddressSpa
         nodeIds: List<NodeId>,
     ): List<AddressSpace.ReferenceResult> = nodeIds.map { nodeId ->
         val references = nodeManager.getReferences(nodeId).toMutableList()
-        if (nodeId == rootNodeId) {
+        roots[nodeId]?.let { naming ->
             device.discovery.browse(Oid.ROOT).forEach {
-                references += nodeId.organizes(nodeId(it.oid.numeric).expanded())
+                references +=
+                    nodeId.organizes(nodeId(naming.nameOf(it.oid, device.mibs)).expanded())
             }
         }
         AddressSpace.ReferenceResult.of(references)
-    }
-
-    companion object {
-        const val ROOT = "Numeric"
     }
 }

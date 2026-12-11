@@ -1,5 +1,6 @@
 package com.mussonindustrial.embr.snmp.agents.opc.types
 
+import com.mussonindustrial.embr.snmp.agents.opc.browse.OidNaming
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
 import com.mussonindustrial.embr.snmp.opc.SnmpNodeIds
 import com.mussonindustrial.embr.snmp.opc.addComponentOf
@@ -60,18 +61,20 @@ object SnmpAgentDeviceType {
                     accessRestrictions = AccessRestrictionType.of()
                 }
 
-        UaFolderNode(
-                nodeContext,
-                SnmpNamespace.nodeId("${BROWSE_NAME}.Numeric"),
-                SnmpNamespace.qualifiedName("Numeric"),
-                LocalizedText.english(""),
-            )
-            .apply {
-                addNode(nodeContext.nodeManager)
-                addOrganizedBy(type.nodeId.expanded())
+        OidNaming.entries.forEach { naming ->
+            UaFolderNode(
+                    nodeContext,
+                    SnmpNamespace.nodeId("${BROWSE_NAME}.${naming.folderName}"),
+                    SnmpNamespace.qualifiedName(naming.folderName),
+                    LocalizedText.english(""),
+                )
+                .apply {
+                    addNode(nodeContext.nodeManager)
+                    addOrganizedBy(type.nodeId.expanded())
 
-                accessRestrictions = AccessRestrictionType.of()
-            }
+                    accessRestrictions = AccessRestrictionType.of()
+                }
+        }
 
         method(SnmpNodeIds.SNMP_AGENT_DEVICE_TYPE_WALK, "Walk", type.nodeId)
         method(

@@ -6,6 +6,7 @@ import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
 import com.mussonindustrial.embr.snmp.opc.DeviceContextManagedAddressSpaceFragment
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.jvm.optionals.getOrNull
 import org.eclipse.milo.opcua.sdk.server.AddressSpace
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
@@ -26,9 +27,11 @@ import org.eclipse.milo.opcua.stack.core.types.structured.WriteValue
 class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceComposite) :
     DeviceContextManagedAddressSpaceFragment(device.context.deviceContext, composite) {
 
-    private val filter = SimpleAddressSpaceFilter.create { OidNodePath.parse(it.getPath()) != null }
+    private val filter = SimpleAddressSpaceFilter.create { OidNodePath.isOidPath(it.getPath()) }
+    private val logger = device.client.logger.createSubLogger(OidAddressSpace::class.java)
+    private val reportedPaths = ConcurrentHashMap.newKeySet<String>()
     private val attributes = OidNodeAttributes(device, deviceContext)
-    private val references by lazy { OidNodeReferences(device, deviceContext) }
+    private val references by lazy { OidNodeReferences(device, deviceContext, attributes) }
     private val pollingCreation = lazy { OidPolling(this, device.client) }
     private val polling by pollingCreation
 
@@ -51,8 +54,11 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     ): CompletableFuture<List<DataValue>> {
         val requests = readValueIds.map { ReadRequest(it) }
         val (agentValueReads, attributeReads) = requests.partition { it.isAgentValueRead() }
-        attributeReads.forEach {
-            it.value = attributes.read(it.readValueId.nodeId, it.path, it.attributeId)
+        attributeReads.forEach { request ->
+            val nodeId = request.readValueId.nodeId
+            request.value =
+                request.path?.let { attributes.read(nodeId, it, request.attributeId) }
+                    ?: attributes.readUnresolved(nodeId, nodeId.getPath(), request.attributeId)
         }
         return device.client.read(agentValueReads.map { it.oid }, urgency).thenApply { results ->
             results.zip(agentValueReads).forEach { (result, request) ->
@@ -84,15 +90,19 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
         view: ViewDescription,
         nodeIds: List<NodeId>,
     ): List<AddressSpace.ReferenceResult> {
-        val paths = nodeIds.map { OidNodePath.parse(it.getPath())!! }
+        val paths = nodeIds.map { resolve(it.getPath()) }
         if (!context.isClientBrowse()) {
             return nodeIds.zip(paths).map { (nodeId, path) ->
-                AddressSpace.ReferenceResult.of(references.typeDefinition(nodeId, path))
+                AddressSpace.ReferenceResult.of(
+                    path?.let { references.typeDefinition(nodeId, it) }.orEmpty(),
+                )
             }
         }
-        device.discovery.prepareToBrowse(paths.filter { !it.hasProperty }.map { it.oid })
+        device.discovery.prepareToBrowse(
+            paths.filterNotNull().filter { !it.hasProperty }.map { it.oid },
+        )
         return nodeIds.zip(paths).map { (nodeId, path) ->
-            AddressSpace.ReferenceResult.of(references.browse(nodeId, path))
+            AddressSpace.ReferenceResult.of(path?.let { references.browse(nodeId, it) }.orEmpty())
         }
     }
 
@@ -115,31 +125,48 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     private fun List<DataItem>.subscribedOids(): List<Oid> = map {
         it.readValueId.nodeId.getPath()
     }
-        .mapNotNull { OidNodePath.parse(it) }
+        .mapNotNull { resolve(it) }
         .filter { !it.hasProperty }
         .map { it.oid }
 
     private fun NodeId.getPath(): String = device.stripDeviceName(this)
 
+    private fun resolve(path: String): OidNodePath? {
+        val resolved = OidNodePath.parse(path, device.mibs)
+        if (resolved == null && reportedPaths.add(path)) {
+            logger.info(
+                "'$path' does not name an OID: ${OidNodePath.unresolvedReason(path, device.mibs)}",
+            )
+        }
+        if (resolved != null) reportedPaths.remove(path)
+        return resolved
+    }
+
+    private fun unknownNode(): StatusCode = StatusCode(StatusCodes.Bad_NodeIdUnknown)
+
     private fun AddressSpace.BrowseContext.isClientBrowse(): Boolean = session.isPresent
 
     private inner class ReadRequest(val readValueId: ReadValueId) : OidValue<DataValue?> {
-        val path = OidNodePath.parse(readValueId.nodeId.getPath())!!
-        override val oid = path.oid
+        val path = resolve(readValueId.nodeId.getPath())
+        override val oid = path?.oid ?: Oid.ROOT
         override var value: DataValue? = null
         val attributeId: AttributeId? = AttributeId.from(readValueId.attributeId).getOrNull()
 
         fun isAgentValueRead(): Boolean =
-            attributeId == AttributeId.Value && !path.hasProperty && !attributes.isFolder(oid)
+            path != null &&
+                attributeId == AttributeId.Value &&
+                !path.hasProperty &&
+                !attributes.isFolder(oid)
     }
 
     private inner class WriteRequest(val writeValue: WriteValue) : OidValue<StatusCode?> {
-        val path = OidNodePath.parse(writeValue.nodeId.getPath())!!
-        override val oid = path.oid
+        val path = resolve(writeValue.nodeId.getPath())
+        override val oid = path?.oid ?: Oid.ROOT
         override var value: StatusCode? = null
 
         fun rejection(): StatusCode? =
             when {
+                path == null -> unknownNode()
                 AttributeId.from(writeValue.attributeId).getOrNull() != AttributeId.Value ->
                     StatusCode(StatusCodes.Bad_NotImplemented)
                 !writeValue.indexRange.isNullOrEmpty() -> StatusCode(StatusCodes.Bad_NotImplemented)

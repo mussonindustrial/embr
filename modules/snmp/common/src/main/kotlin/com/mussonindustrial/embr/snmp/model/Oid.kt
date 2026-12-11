@@ -8,7 +8,8 @@ class Oid private constructor(private val arcs: IntArray) : Comparable<Oid> {
     val isRoot: Boolean
         get() = arcs.isEmpty()
 
-    val numeric: String = arcs.joinToString(".") { it.toUInt().toString() }
+    val numeric: String
+        get() = arcs.joinToString(".") { it.toUInt().toString() }
 
     val dottedString: String
         get() = numeric

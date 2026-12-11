@@ -13,6 +13,7 @@ import com.mussonindustrial.embr.snmp.agents.opc.browse.OidAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.browse.OidTreeRootAddressSpace
 import com.mussonindustrial.embr.snmp.agents.opc.diagnostics.DiagnosticAddressSpace
 import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
+import com.mussonindustrial.embr.snmp.mibs.MibIndex
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.WellKnownOids
 import java.time.Clock
@@ -35,6 +36,9 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
 
     override val client = createClient()
     override val discovery = OidDiscovery(client, Clock.systemUTC())
+
+    override val mibs: MibIndex
+        get() = SnmpGatewayContext.instance.mibs.index
 
     private val healthcheck = SnmpAgentHealthcheck(this)
     private val deviceAddressSpace = DeviceAddressSpace(this, this)

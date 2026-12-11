@@ -10,6 +10,7 @@ import com.mussonindustrial.embr.gateway.EmbrGatewayContext
 import com.mussonindustrial.embr.gateway.EmbrGatewayContextImpl
 import com.mussonindustrial.embr.snmp.agents.SnmpAgentRegistry
 import com.mussonindustrial.embr.snmp.agents.rpc.SnmpAgentRpcImpl
+import com.mussonindustrial.embr.snmp.mibs.MibLibrary
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
 import java.util.concurrent.ThreadFactory
 import java.util.concurrent.atomic.AtomicInteger
@@ -27,11 +28,19 @@ class SnmpGatewayContext(private val context: GatewayContext) :
         lateinit var instance: SnmpGatewayContext
 
         const val PRIVATE_ENTERPRISE_NUMBER = 63707
+        const val MIB_FOLDER = "embr-snmp/mibs"
+        const val MIB_CATALOG_FOLDER = "var/embr-snmp"
     }
 
     val logger = this.getLoggerEx()
     val agentRegistry = SnmpAgentRegistry()
     val agentRpc = SnmpAgentRpcImpl(this)
+    val mibs =
+        MibLibrary(
+            context.systemManager.dataDir.toPath().resolve(MIB_FOLDER),
+            context.systemManager.dataDir.toPath().resolve(MIB_CATALOG_FOLDER),
+            logger,
+        )
     lateinit var opcUaServer: OpcUaServer
 
     init {

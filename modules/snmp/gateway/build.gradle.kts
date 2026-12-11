@@ -20,6 +20,7 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    maxHeapSize = System.getenv("EMBR_SNMP_TEST_HEAP")?.takeIf { it.isNotBlank() } ?: "4g"
     environment("EMBR_SNMP_TEST_AGENT", System.getenv("EMBR_SNMP_TEST_AGENT") ?: "")
     environment("EMBR_SNMP_TEST_AGENT_WRITES", System.getenv("EMBR_SNMP_TEST_AGENT_WRITES") ?: "")
 }

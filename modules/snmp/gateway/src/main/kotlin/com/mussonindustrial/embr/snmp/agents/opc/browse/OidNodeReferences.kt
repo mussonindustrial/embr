@@ -15,12 +15,12 @@ import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
 class OidNodeReferences(
     private val device: SnmpAgentDevice,
     private val deviceContext: DeviceContext,
+    private val attributes: OidNodeAttributes,
 ) {
     private val tree = device.discovery.tree
 
     fun browse(nodeId: NodeId, path: OidNodePath): List<Reference> =
-        if (path.hasProperty) propertyReferences(nodeId, path.oid)
-        else oidReferences(nodeId, path.oid)
+        if (path.hasProperty) propertyReferences(nodeId, path) else oidReferences(nodeId, path)
 
     fun typeDefinition(nodeId: NodeId, path: OidNodePath): List<Reference> =
         listOf(nodeId.hasTypeDefinition(typeDefinitionOf(path).expanded()))
@@ -32,34 +32,38 @@ class OidNodeReferences(
             else -> NodeIds.BaseDataVariableType
         }
 
-    private fun oidNodeId(oid: Oid): NodeId =
-        if (oid.isRoot) treeRootNodeId() else deviceContext.nodeId(oid.numeric)
+    private fun oidNodeId(oid: Oid, naming: OidNaming): NodeId =
+        if (oid.isRoot) deviceContext.nodeId(naming.folderName)
+        else deviceContext.nodeId(naming.nameOf(oid, device.mibs))
 
-    private fun treeRootNodeId(): NodeId = deviceContext.nodeId(OidTreeRootAddressSpace.ROOT)
-
-    private fun oidReferences(nodeId: NodeId, oid: Oid): List<Reference> {
+    private fun oidReferences(nodeId: NodeId, path: OidNodePath): List<Reference> {
+        val oid = path.oid
         val children = tree.presentedChildren(oid)
         val snapshot = tree.snapshot(oid)
         val parent = snapshot?.presentedParent ?: Oid.ROOT
 
         return buildList {
-            add(nodeId.organizedBy(oidNodeId(parent).expanded()))
+            add(nodeId.organizedBy(oidNodeId(parent, path.naming).expanded()))
             if (snapshot?.isFolder == true) {
                 add(nodeId.hasTypeDefinition(NodeIds.FolderType.expanded()))
-                children.forEach { add(nodeId.organizes(oidNodeId(it.oid).expanded())) }
+                children.forEach {
+                    add(nodeId.organizes(oidNodeId(it.oid, path.naming).expanded()))
+                }
             } else {
                 add(nodeId.hasTypeDefinition(NodeIds.BaseDataVariableType.expanded()))
-                add(nodeId.hasProperty(dataTypeNodeId(oid).expanded()))
+                attributes.propertiesOf(oid).forEach {
+                    add(nodeId.hasProperty(propertyNodeId(path, it).expanded()))
+                }
             }
         }
     }
 
-    private fun propertyReferences(nodeId: NodeId, oid: Oid): List<Reference> =
+    private fun propertyReferences(nodeId: NodeId, path: OidNodePath): List<Reference> =
         listOf(
             nodeId.hasTypeDefinition(NodeIds.PropertyType.expanded()),
-            nodeId.propertyOf(oidNodeId(oid).expanded()),
+            nodeId.propertyOf(oidNodeId(path.oid, path.naming).expanded()),
         )
 
-    private fun dataTypeNodeId(oid: Oid): NodeId =
-        deviceContext.nodeId(OidNodePath(oid, OidProperty.DATA_TYPE.nodeName).toIdentifier())
+    private fun propertyNodeId(path: OidNodePath, property: OidProperty): NodeId =
+        deviceContext.nodeId(path.copy(property = property.nodeName).toIdentifier(device.mibs))
 }

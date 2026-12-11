@@ -43,12 +43,14 @@ class SnmpGatewayHook : AbstractDeviceModuleHook() {
 
     override fun startup(activationState: LicenseState) {
         logger.debug("Embr-SNMP module startup.")
+        snmpContext.mibs.startup()
         super.startup(activationState)
     }
 
     override fun shutdown() {
         logger.debug("Embr-SNMP module shutdown.")
         BundleUtil.get().removeBundle("Snmp")
+        snmpContext.mibs.shutdown()
 
         super.shutdown()
     }
