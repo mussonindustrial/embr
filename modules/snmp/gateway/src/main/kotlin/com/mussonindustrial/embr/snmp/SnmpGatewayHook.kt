@@ -13,9 +13,9 @@ import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceExtension
 import com.inductiveautomation.ignition.gateway.rpc.GatewayRpcImplementation
 import com.mussonindustrial.embr.common.Embr
 import com.mussonindustrial.embr.common.scripting.asPyScriptExecutor
-import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV1ExtensionPoint
-import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV2cExtensionPoint
-import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV3ExtensionPoint
+import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV1
+import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV2c
+import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV3
 import com.mussonindustrial.embr.snmp.agents.expressions.SnmpAgentExpressionFunctions
 import com.mussonindustrial.embr.snmp.agents.rpc.SnmpAgentRpc
 import com.mussonindustrial.embr.snmp.agents.scripting.SnmpAgentGatewayScriptModule
@@ -55,17 +55,17 @@ class SnmpGatewayHook : AbstractDeviceModuleHook() {
 
     override fun getDeviceExtensionPoints(): List<DeviceExtensionPoint<*>> {
         return listOf(
-            SnmpAgentV1ExtensionPoint,
-            SnmpAgentV2cExtensionPoint,
-            SnmpAgentV3ExtensionPoint,
+            SnmpAgentV1.extensionPoint,
+            SnmpAgentV2c.extensionPoint,
+            SnmpAgentV3.extensionPoint,
         )
     }
 
     override fun getRecordMigrationStrategies(): List<IdbMigrationStrategy> {
         return listOf(
-            SnmpAgentV1ExtensionPoint.recordMigrationStrategy,
-            SnmpAgentV2cExtensionPoint.recordMigrationStrategy,
-            SnmpAgentV3ExtensionPoint.recordMigrationStrategy,
+            SnmpAgentV1.recordMigrationStrategy,
+            SnmpAgentV2c.recordMigrationStrategy,
+            SnmpAgentV3.recordMigrationStrategy,
         )
     }
 

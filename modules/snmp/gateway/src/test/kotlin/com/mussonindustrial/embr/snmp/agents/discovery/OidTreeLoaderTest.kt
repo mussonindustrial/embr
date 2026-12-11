@@ -25,7 +25,9 @@ class OidTreeLoaderTest :
                     val tree = OidTree(Clock.systemUTC())
                     tree.insertLeaves(listOf(Oid.parse("1.3.6.1.4.1.248.11.2.1.0")))
 
-                    OidTreeLoader(agent.client(), tree)
+                    agent
+                        .client()
+                        .let { OidTreeLoader(it.walker, it.childWalker, tree) }
                         .listChildren(Oid.parse("1.3.6.1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 
@@ -42,7 +44,8 @@ class OidTreeLoaderTest :
                     agent.mib[OID("1.0.8802.1.1.2.1.1.1.0")] = OctetString("lldp")
                     agent.mib[OID("2.5.4.3.0")] = OctetString("joint")
                     val tree = OidTree(Clock.systemUTC())
-                    val loader = OidTreeLoader(agent.client(), tree)
+                    val loader =
+                        agent.client().let { OidTreeLoader(it.walker, it.childWalker, tree) }
 
                     loader
                         .listChildren(Oid.ROOT, RequestPriority.INTERACTIVE)
@@ -59,7 +62,11 @@ class OidTreeLoaderTest :
                 it("never asks for arcs an agent could read as negative") {
                     val agent = FakeAgent().withSystemGroup().withVendorSubtree()
 
-                    OidTreeLoader(agent.client(), OidTree(Clock.systemUTC()))
+                    agent
+                        .client()
+                        .let {
+                            OidTreeLoader(it.walker, it.childWalker, OidTree(Clock.systemUTC()))
+                        }
                         .listChildren(Oid.parse("1.3.6.1"), RequestPriority.INTERACTIVE)
                         .get(10, TimeUnit.SECONDS)
 

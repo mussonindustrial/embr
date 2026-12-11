@@ -35,7 +35,7 @@ class OidNodeReferences(
     private fun oidNodeId(oid: Oid): NodeId =
         if (oid.isRoot) treeRootNodeId() else deviceContext.nodeId(oid.numeric)
 
-    private fun treeRootNodeId(): NodeId = deviceContext.nodeId(OidTreeRootAddressSpace.ROOT)
+    private fun treeRootNodeId(): NodeId = deviceContext.nodeId(SnmpAgentNumericRootNodes.ROOT)
 
     private fun oidReferences(nodeId: NodeId, oid: Oid): List<Reference> {
         val children = tree.presentedChildren(oid)

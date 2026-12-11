@@ -1,16 +1,12 @@
 package com.mussonindustrial.embr.snmp.agents.objects
 
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentStateOwner
+import com.mussonindustrial.embr.snmp.agents.values.SnmpDataType
 import com.mussonindustrial.embr.snmp.model.Oid
-import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
-import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 
-interface ObjectModel {
+interface ObjectModel : SnmpAgentStateOwner {
 
     val size: Int
-
-    fun observe(result: OidValue<SnmpResult>): OidValue<DataValue>
 
     fun describe(oid: Oid): Descriptor?
 

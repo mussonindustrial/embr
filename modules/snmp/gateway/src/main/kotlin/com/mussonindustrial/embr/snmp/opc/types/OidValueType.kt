@@ -2,6 +2,7 @@ package com.mussonindustrial.embr.snmp.opc.types
 
 import com.google.common.base.MoreObjects
 import com.google.common.base.Objects
+import com.mussonindustrial.embr.snmp.agents.values.SnmpDataType
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
 import com.mussonindustrial.embr.snmp.opc.SnmpNodeIds
 import com.mussonindustrial.embr.snmp.opc.addHasEncoding

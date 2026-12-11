@@ -1,19 +1,29 @@
 package com.mussonindustrial.embr.snmp.agents.opc.browse
 
-import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
+import com.inductiveautomation.ignition.common.util.LoggerEx
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEvent
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEventBus
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestUrgency
+import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import org.eclipse.milo.opcua.sdk.server.items.DataItem
 import org.eclipse.milo.opcua.stack.core.AttributeId
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 
-class OidPolling(private val space: OidAddressSpace, private val client: SnmpAgentClient) {
+class OidPolling(
+    private val space: OidAddressSpace,
+    private val events: SnmpAgentEventBus,
+    private val executor: ScheduledExecutorService,
+    private val clock: Clock,
+    logger: LoggerEx,
+) {
 
-    private val logger = client.logger.createSubLogger(OidPolling::class.java)
+    private val logger = logger.createSubLogger(OidPolling::class.java)
     private val items = LinkedHashSet<DataItem>()
     private val groups = HashMap<Long, PollGroup>()
 
@@ -55,7 +65,7 @@ class OidPolling(private val space: OidAddressSpace, private val client: SnmpAge
 
         private val cycle = PollCycle(Duration.ofMillis(intervalMillis))
         private val schedule: ScheduledFuture<*> =
-            client.executor.scheduleAtFixedRate(
+            executor.scheduleAtFixedRate(
                 ::poll,
                 0,
                 intervalMillis,
@@ -65,9 +75,9 @@ class OidPolling(private val space: OidAddressSpace, private val client: SnmpAge
         fun cancel() = schedule.cancel(false)
 
         private fun poll() {
-            val deadline = cycle.start(client.scheduler.clock.instant())
+            val deadline = cycle.start(clock.instant())
             if (deadline == null) {
-                client.scheduler.load.recordPoll(isOverloaded = true)
+                events.publish(SnmpAgentEvent.PollCompleted(isOverloaded = true))
                 return
             }
             val polled = items
@@ -89,8 +99,8 @@ class OidPolling(private val space: OidAddressSpace, private val client: SnmpAge
         }
 
         private fun finish() {
-            val isOnTime = cycle.finish(client.scheduler.clock.instant())
-            client.scheduler.load.recordPoll(isOverloaded = !isOnTime)
+            val isOnTime = cycle.finish(clock.instant())
+            events.publish(SnmpAgentEvent.PollCompleted(isOverloaded = !isOnTime))
         }
     }
 

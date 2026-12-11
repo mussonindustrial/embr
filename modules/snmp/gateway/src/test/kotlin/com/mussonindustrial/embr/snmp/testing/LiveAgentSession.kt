@@ -1,6 +1,6 @@
 package com.mussonindustrial.embr.snmp.testing
 
-import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
+import com.mussonindustrial.embr.snmp.agents.transport.SnmpAgentSession
 import com.mussonindustrial.embr.snmp.util.sendAsync
 import java.util.concurrent.CompletableFuture
 import org.snmp4j.CommunityTarget

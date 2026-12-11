@@ -1,11 +1,17 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpValue
+import com.inductiveautomation.ignition.common.util.LoggerEx
+import com.mussonindustrial.embr.snmp.agents.capabilities.SnmpAgentCapabilityDiscovery
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEvent.AgentReconnected
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEventHandler
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentHandlers.Companion.handlers
+import com.mussonindustrial.embr.snmp.agents.reading.SnmpReader
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestUrgency
-import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentConnection
+import com.mussonindustrial.embr.snmp.agents.values.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.values.SnmpValue
+import com.mussonindustrial.embr.snmp.agents.walking.ChildWalker
+import com.mussonindustrial.embr.snmp.agents.walking.SubtreeWalker
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.WellKnownOids
 import com.mussonindustrial.embr.snmp.util.allOf
@@ -14,30 +20,44 @@ import com.mussonindustrial.embr.snmp.util.completed
 import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import org.eclipse.milo.opcua.sdk.server.Lifecycle
 
-class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock) : Lifecycle {
+class OidDiscovery
+internal constructor(
+    private val capabilities: SnmpAgentCapabilityDiscovery,
+    private val reader: SnmpReader,
+    walker: SubtreeWalker,
+    childWalker: ChildWalker,
+    private val executor: ScheduledExecutorService,
+    private val clock: Clock,
+    logger: LoggerEx,
+) : SnmpAgentEventHandler, Lifecycle {
 
     val tree = OidTree(clock)
-    private val loader = OidTreeLoader(client, tree)
-    private val logger = client.logger.createSubLogger(OidDiscovery::class.java)
+    private val loader = OidTreeLoader(walker, childWalker, tree)
+    private val logger = logger.createSubLogger(OidDiscovery::class.java)
     private var idleEviction: ScheduledFuture<*>? = null
+
+    override val handlers =
+        handlers(this) {
+            on<AgentReconnected> { warmUpAfter(capabilities.discover()) }
+        }
 
     val failedLoadCount: Long
         get() = loader.failedLoadCount
 
     override fun startup() {
-        client.connection.addReconnectListener(WarmUpOnReconnect())
         idleEviction =
-            client.executor.scheduleAtFixedRate(
+            executor.scheduleAtFixedRate(
                 { tree.evictIdle(IDLE_EXPIRY) },
                 IDLE_EVICTION_INTERVAL.toMinutes(),
                 IDLE_EVICTION_INTERVAL.toMinutes(),
                 TimeUnit.MINUTES,
             )
-        warmUpAfter(client.capabilities.discover())
+        warmUpAfter(capabilities.discover())
     }
 
     override fun shutdown() {
@@ -66,10 +86,6 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
             .whenComplete { _, error ->
                 error?.let { logger.warn("Preparing the agent for browsing failed.", it) }
             }
-    }
-
-    private inner class WarmUpOnReconnect : SnmpAgentConnection.ReconnectListener {
-        override fun onReconnected() = warmUpAfter(client.capabilities.discover())
     }
 
     fun browse(oid: Oid): List<OidTree.Snapshot> {
@@ -113,7 +129,7 @@ class OidDiscovery(private val client: SnmpAgentClient, private val clock: Clock
         tree.presentedChildren(oid).filter { it.isFolder }.map { it.oid }
 
     private fun vendorSubtree(): CompletableFuture<Oid?> =
-        client.reader
+        reader
             .get(listOf(WellKnownOids.SYS_OBJECT_ID), RequestUrgency(WARM_UP_PRIORITY))
             .thenApply { results ->
                 val observed = results.single().value as? SnmpResult.Value

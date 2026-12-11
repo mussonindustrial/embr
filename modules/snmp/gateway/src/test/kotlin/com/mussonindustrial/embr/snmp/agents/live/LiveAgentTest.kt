@@ -1,17 +1,13 @@
 package com.mussonindustrial.embr.snmp.agents.live
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
-import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
-import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
-import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpReader
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpWriter
-import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClientImpl
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
-import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
+import com.mussonindustrial.embr.snmp.agents.values.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.values.SnmpWriteResult
+import com.mussonindustrial.embr.snmp.agents.walking.SubtreeWalker
 import com.mussonindustrial.embr.snmp.model.Oid
+import com.mussonindustrial.embr.snmp.opc.types.toDataValue
 import com.mussonindustrial.embr.snmp.testing.IF_DESCR
 import com.mussonindustrial.embr.snmp.testing.LiveAgentSession
 import com.mussonindustrial.embr.snmp.testing.client
@@ -23,7 +19,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import java.time.Clock
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
 import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UInteger
 
 class LiveAgentTest :
@@ -32,16 +27,10 @@ class LiveAgentTest :
             val address = LiveAgentSession.configuredAddress
             val executor = Executors.newScheduledThreadPool(2)
 
-            fun client(): SnmpAgentClient {
+            fun client(): SnmpAgentClientImpl {
                 val session = LiveAgentSession(address!!)
                 val logger = LoggerEx.newBuilder().build("live-agent")
-                return SnmpAgentClient(
-                    session,
-                    SnmpAgentRequestScheduler(session, executor, Clock.systemUTC(), logger),
-                    SnmpAgentProfile(),
-                    BoundedObjectModel(),
-                    logger,
-                )
+                return SnmpAgentClientImpl(session, executor, Clock.systemUTC(), logger)
             }
 
             describe("A live SNMP agent at $address").config(enabled = address != null) {
@@ -49,14 +38,9 @@ class LiveAgentTest :
                     val client = client()
                     val sysUpTime = Oid.parse("1.3.6.1.2.1.1.3.0")
 
-                    val result = SnmpReader(client).get(listOf(sysUpTime)).get(10, TimeUnit.SECONDS)
+                    val result = client.reader.get(listOf(sysUpTime)).get(10, TimeUnit.SECONDS)
 
-                    client.model
-                        .observe(result.single())
-                        .value
-                        .value
-                        .value
-                        .shouldBeInstanceOf<UInteger>()
+                    result.single().value.toDataValue().value.value.shouldBeInstanceOf<UInteger>()
                 }
 
                 it("discovers its capabilities") {
@@ -70,7 +54,7 @@ class LiveAgentTest :
 
                 it("browses mib-2 as a tree after warming up") {
                     val client = client()
-                    val discovery = OidDiscovery(client, Clock.systemUTC())
+                    val discovery = client.discovery
 
                     client.capabilities
                         .discover()
@@ -90,14 +74,14 @@ class LiveAgentTest :
                     val walk =
                         SubtreeWalker.Request(Oid.parse(IF_DESCR), RequestPriority.INTERACTIVE)
                     val oids =
-                        SubtreeWalker(client).walk(walk).get(30, TimeUnit.SECONDS).leaves.map {
+                        client.walker.walk(walk).get(30, TimeUnit.SECONDS).leaves.map {
                             it.oid
                         }
 
-                    val results = SnmpReader(client).get(oids).get(30, TimeUnit.SECONDS)
+                    val results = client.reader.get(oids).get(30, TimeUnit.SECONDS)
 
                     val alone = oids.map {
-                        SnmpReader(client).get(listOf(it)).get(30, TimeUnit.SECONDS)
+                        client.reader.get(listOf(it)).get(30, TimeUnit.SECONDS)
                     }
 
                     oids.shouldNotBeEmpty()
@@ -109,12 +93,11 @@ class LiveAgentTest :
                     enabled = LiveAgentSession.allowsWrites,
                 ) {
                     val client = client()
-                    val writer = SnmpWriter(client, SnmpReader(client))
                     val playpen = "1.3.6.1.4.1.8072.9999.9999"
 
                     val statuses =
-                        writer
-                            .set(
+                        client
+                            .write(
                                 listOf(
                                     Oid.parse("$playpen.2.1.0") to 11,
                                     Oid.parse("$playpen.2.2.0") to "embr",
@@ -122,7 +105,8 @@ class LiveAgentTest :
                             )
                             .get(10, TimeUnit.SECONDS)
 
-                    statuses.map { it.value } shouldBe listOf(StatusCode.GOOD, StatusCode.GOOD)
+                    statuses.map { it.value } shouldBe
+                        listOf(SnmpWriteResult.Written, SnmpWriteResult.Written)
                 }
             }
         },

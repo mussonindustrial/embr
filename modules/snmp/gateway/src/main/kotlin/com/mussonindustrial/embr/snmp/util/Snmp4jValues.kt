@@ -1,10 +1,10 @@
 package com.mussonindustrial.embr.snmp.util
 
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpValue
+import com.mussonindustrial.embr.snmp.agents.values.SnmpDataType
+import com.mussonindustrial.embr.snmp.agents.values.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.values.SnmpValue
 import com.mussonindustrial.embr.snmp.model.BasicOidValue
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import org.snmp4j.smi.Counter32
 import org.snmp4j.smi.Counter64
 import org.snmp4j.smi.Gauge32

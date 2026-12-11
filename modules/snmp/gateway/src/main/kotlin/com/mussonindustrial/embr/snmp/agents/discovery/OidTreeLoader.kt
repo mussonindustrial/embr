@@ -1,20 +1,20 @@
 package com.mussonindustrial.embr.snmp.agents.discovery
 
-import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
-import com.mussonindustrial.embr.snmp.agents.requests.ChildWalker
-import com.mussonindustrial.embr.snmp.agents.requests.OidTraverser
-import com.mussonindustrial.embr.snmp.agents.requests.SubtreeWalker
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestPriority
+import com.mussonindustrial.embr.snmp.agents.walking.ChildWalker
+import com.mussonindustrial.embr.snmp.agents.walking.OidTraverser
+import com.mussonindustrial.embr.snmp.agents.walking.SubtreeWalker
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.util.completed
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
-class OidTreeLoader(private val client: SnmpAgentClient, private val tree: OidTree) {
-
-    private val walker = SubtreeWalker(client)
-    private val childWalker = ChildWalker(client)
+class OidTreeLoader(
+    private val walker: SubtreeWalker,
+    private val childWalker: ChildWalker,
+    private val tree: OidTree,
+) {
     private val loading = ConcurrentHashMap<Oid, CompletableFuture<Unit>>()
     private val failedLoads = AtomicLong()
 
@@ -38,7 +38,6 @@ class OidTreeLoader(private val client: SnmpAgentClient, private val tree: OidTr
         val limit = MAX_CHILDREN - tree.childCount(oid)
         return childWalker.walk(oid, priority, limit, afterChildArc).thenApply { result ->
             tree.insertLeaves(result.children.map { it.oid })
-            result.children.forEach { client.model.observe(it) }
             finishListing(oid, result.end)
         }
     }
@@ -50,7 +49,6 @@ class OidTreeLoader(private val client: SnmpAgentClient, private val tree: OidTr
     ): CompletableFuture<Unit> =
         walker.walk(SubtreeWalker.Request(oid, priority, leafLimit = leafLimit)).thenCompose {
             result ->
-            result.leaves.forEach { client.model.observe(it) }
             val leafOids = result.leaves.map { it.oid }
             when (result.end) {
                 OidTraverser.End.EXHAUSTED -> {

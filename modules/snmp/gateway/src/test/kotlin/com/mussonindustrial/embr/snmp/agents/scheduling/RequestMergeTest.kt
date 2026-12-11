@@ -1,11 +1,11 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentTuning
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
-import com.mussonindustrial.embr.snmp.testing.TEST_LOGGER
+import com.mussonindustrial.embr.snmp.testing.scheduler
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import java.time.Clock
 import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
@@ -34,15 +34,8 @@ class RequestMergeTest :
                     responseDelay = Duration.ofMillis(30)
                 }
 
-            fun FakeAgent.scheduler(policy: RequestMergePolicy) =
-                SnmpAgentRequestScheduler(
-                        this,
-                        executor,
-                        Clock.systemUTC(),
-                        TEST_LOGGER,
-                        SnmpAgentRequestScheduler.Limits(maxInFlight = 1),
-                    )
-                    .apply { mergePolicy = policy }
+            fun FakeAgent.merging(policy: RequestMergePolicy) =
+                scheduler(SnmpAgentTuning(maxInFlight = 1), mergePolicy = policy)
 
             fun get(oid: String) =
                 PDU().apply {
@@ -67,7 +60,7 @@ class RequestMergeTest :
             describe("Request merging") {
                 it("merges queued GETs into one request and answers each caller") {
                     val agent = agent()
-                    val scheduler = agent.scheduler(mergesAnything)
+                    val scheduler = agent.merging(mergesAnything)
 
                     val reads = listOf(1, 2, 3, 4).map { scheduler.read(agent, "1.3.6.1.$it.0") }
 
@@ -78,7 +71,7 @@ class RequestMergeTest :
 
                 it("asks for an OID once when several callers want it") {
                     val agent = agent()
-                    val scheduler = agent.scheduler(mergesAnything)
+                    val scheduler = agent.merging(mergesAnything)
 
                     val reads =
                         listOf("1.3.6.1.1.0", "1.3.6.1.2.0", "1.3.6.1.2.0").map {
@@ -91,7 +84,7 @@ class RequestMergeTest :
 
                 it("does not merge requests of different priorities") {
                     val agent = agent()
-                    val scheduler = agent.scheduler(mergesAnything)
+                    val scheduler = agent.merging(mergesAnything)
 
                     val reads =
                         listOf(
@@ -110,7 +103,7 @@ class RequestMergeTest :
 
                 it("does not merge what the policy refuses") {
                     val agent = agent()
-                    val scheduler = agent.scheduler(mergesNothing)
+                    val scheduler = agent.merging(mergesNothing)
 
                     val reads = listOf(1, 2, 3).map { scheduler.read(agent, "1.3.6.1.$it.0") }
 
@@ -121,7 +114,7 @@ class RequestMergeTest :
                 it("sends the requests again separately when the merged request fails") {
                     val agent = agent()
                     agent.failingOids += OID("1.3.6.1.3.0")
-                    val scheduler = agent.scheduler(mergesAnything)
+                    val scheduler = agent.merging(mergesAnything)
 
                     val reads = listOf(1, 2, 3).map { scheduler.read(agent, "1.3.6.1.$it.0") }
 

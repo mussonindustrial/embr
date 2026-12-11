@@ -1,9 +1,9 @@
 package com.mussonindustrial.embr.snmp.util
 
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpValue
+import com.mussonindustrial.embr.snmp.agents.values.SnmpDataType
+import com.mussonindustrial.embr.snmp.agents.values.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.values.SnmpValue
 import com.mussonindustrial.embr.snmp.model.Oid
-import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe

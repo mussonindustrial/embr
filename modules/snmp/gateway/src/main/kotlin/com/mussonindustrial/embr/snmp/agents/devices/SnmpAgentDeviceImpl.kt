@@ -3,18 +3,20 @@ package com.mussonindustrial.embr.snmp.agents.devices
 import com.inductiveautomation.ignition.common.util.LoggerEx
 import com.mussonindustrial.embr.snmp.SnmpGatewayContext
 import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClient
-import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentClientImpl
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentDiagnostics
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentTuning
 import com.mussonindustrial.embr.snmp.agents.configuration.SnmpAgentConfig
-import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
 import com.mussonindustrial.embr.snmp.agents.discovery.OidDiscovery
-import com.mussonindustrial.embr.snmp.agents.objects.BoundedObjectModel
-import com.mussonindustrial.embr.snmp.agents.opc.DeviceAddressSpace
+import com.mussonindustrial.embr.snmp.agents.opc.SnmpAgentDeviceNodes
 import com.mussonindustrial.embr.snmp.agents.opc.browse.OidAddressSpace
-import com.mussonindustrial.embr.snmp.agents.opc.browse.OidTreeRootAddressSpace
-import com.mussonindustrial.embr.snmp.agents.opc.diagnostics.DiagnosticAddressSpace
-import com.mussonindustrial.embr.snmp.agents.scheduling.SnmpAgentRequestScheduler
+import com.mussonindustrial.embr.snmp.agents.opc.browse.SnmpAgentNumericRootNodes
+import com.mussonindustrial.embr.snmp.agents.opc.diagnostics.SnmpAgentDiagnosticNodes
+import com.mussonindustrial.embr.snmp.agents.transport.SnmpAgentContext
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.WellKnownOids
+import com.mussonindustrial.embr.snmp.opc.SnmpAgentStaticNodes
+import com.mussonindustrial.embr.snmp.opc.StaticAddressSpace
 import java.time.Clock
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.LifecycleManager
@@ -31,21 +33,24 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
     override val status: SnmpAgentDevice.Status
         get() =
             if (hasFaulted) SnmpAgentDevice.Status.FAULTED
-            else SnmpAgentDevice.Status.of(client.connection.state)
+            else SnmpAgentDevice.Status.of(agent.connectionState)
 
-    override val client = createClient()
-    override val discovery = OidDiscovery(client, Clock.systemUTC())
+    private val agent = createClient()
+    override val client: SnmpAgentClient = agent
+    override val diagnostics: SnmpAgentDiagnostics = agent
+    override val discovery: OidDiscovery = agent.discovery
 
     private val healthcheck = SnmpAgentHealthcheck(this)
-    private val deviceAddressSpace = DeviceAddressSpace(this, this)
-    private val diagnosticAddressSpace = DiagnosticAddressSpace(this, this)
-    private val oidTreeRootAddressSpace = OidTreeRootAddressSpace(this, this)
-    private val oidAddressSpace = OidAddressSpace(this, this)
+    private val deviceAddressSpace = staticSpace(SnmpAgentDeviceNodes(this))
+    private val diagnosticAddressSpace = staticSpace(SnmpAgentDiagnosticNodes(this))
+    private val oidTreeRootAddressSpace = staticSpace(SnmpAgentNumericRootNodes(this))
+    private val oidAddressSpace =
+        OidAddressSpace(this, this, agent.model, agent.events, agent.executor, agent.clock)
 
     init {
         lifecycleManager.addStartupTask { SnmpGatewayContext.instance.initOpcUaServer(server) }
         lifecycleManager.addLifecycle(context)
-        lifecycleManager.addLifecycle(client)
+        lifecycleManager.addLifecycle(agent)
         lifecycleManager.addLifecycle(deviceAddressSpace)
         lifecycleManager.addLifecycle(diagnosticAddressSpace)
         lifecycleManager.addLifecycle(oidTreeRootAddressSpace)
@@ -78,17 +83,17 @@ class SnmpAgentDeviceImpl<T : SnmpAgentConfig>(override val context: SnmpAgentCo
         }
     }
 
-    private fun createClient(): SnmpAgentClient {
-        val scheduler =
-            SnmpAgentRequestScheduler(
-                context,
-                server.scheduledExecutorService,
-                Clock.systemUTC(),
-                logger,
-                reconnectProbe = reconnectProbe(),
-            )
-        return SnmpAgentClient(context, scheduler, SnmpAgentProfile(), BoundedObjectModel(), logger)
-    }
+    private fun staticSpace(nodes: SnmpAgentStaticNodes) =
+        StaticAddressSpace(context.deviceContext, this, nodes)
+
+    private fun createClient(): SnmpAgentClientImpl =
+        SnmpAgentClientImpl(
+            context,
+            server.scheduledExecutorService,
+            Clock.systemUTC(),
+            logger,
+            tuning = SnmpAgentTuning(reconnectProbe = reconnectProbe()),
+        )
 
     private fun reconnectProbe(): Oid =
         context.snmpConfig.healthcheck.oid?.takeIf { it.isNotBlank() }?.let { Oid.parse(it) }

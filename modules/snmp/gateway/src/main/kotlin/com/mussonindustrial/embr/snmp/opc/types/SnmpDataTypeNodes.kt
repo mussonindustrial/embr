@@ -1,5 +1,6 @@
 package com.mussonindustrial.embr.snmp.opc.types
 
+import com.mussonindustrial.embr.snmp.agents.values.SnmpDataType
 import com.mussonindustrial.embr.snmp.opc.SnmpNamespace
 import com.mussonindustrial.embr.snmp.opc.addNode
 import com.mussonindustrial.embr.snmp.opc.addSubtypeOf

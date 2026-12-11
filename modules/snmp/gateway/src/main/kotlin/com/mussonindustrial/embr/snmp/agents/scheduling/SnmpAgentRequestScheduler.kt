@@ -1,11 +1,14 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
 import com.inductiveautomation.ignition.common.util.LoggerEx
-import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
-import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentSession
-import com.mussonindustrial.embr.snmp.model.Oid
-import com.mussonindustrial.embr.snmp.model.WellKnownOids
-import com.mussonindustrial.embr.snmp.util.Backoff
+import com.mussonindustrial.embr.snmp.agents.connection.SnmpAgentConnection
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEvent.AgentReconnected
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEvent.RequestCompleted
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEventBus
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEventHandler
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentHandlers.Companion.handlers
+import com.mussonindustrial.embr.snmp.agents.flow.SnmpAgentConcurrency
+import com.mussonindustrial.embr.snmp.agents.transport.SnmpAgentSession
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -23,16 +26,12 @@ class SnmpAgentRequestScheduler(
     val executor: ScheduledExecutorService,
     val clock: Clock,
     logger: LoggerEx,
-    private val limits: Limits = Limits(),
-    reconnectProbe: Oid = WellKnownOids.SYS_OBJECT_ID,
-) {
-    val connection = SnmpAgentConnection(clock, limits.reconnectBackoff)
-
-    private val reconnectProbe =
-        ReconnectProbe(session, executor, connection, reconnectProbe, logger)
-
-    val load = SnmpAgentLoad(clock)
-
+    private val events: SnmpAgentEventBus,
+    val connection: SnmpAgentConnection,
+    private val concurrency: SnmpAgentConcurrency,
+    private val mergePolicy: RequestMergePolicy?,
+    private val minBackgroundInterval: Duration = MIN_BACKGROUND_INTERVAL,
+) : SnmpAgentEventHandler {
     private val logger = logger.createSubLogger(SnmpAgentRequestScheduler::class.java)
 
     private val lock = Any()
@@ -47,16 +46,7 @@ class SnmpAgentRequestScheduler(
     private var nextSequence = 0L
     private var inFlight = 0
     private val active = mutableSetOf<QueuedRequest>()
-    private val concurrency =
-        ConcurrencyLimit(
-            clock,
-            limits.initialInFlight,
-            limits.maxInFlight,
-            limits.concurrencyProbeBackoff,
-        )
     private val merged = AtomicLong()
-
-    @Volatile var mergePolicy: RequestMergePolicy? = null
 
     val mergedRequests: Long
         get() = merged.get()
@@ -64,9 +54,10 @@ class SnmpAgentRequestScheduler(
     private var nextBackgroundStart = Instant.MIN
     private var isWakeUpScheduled = false
 
-    init {
-        connection.addReconnectListener(DispatchOnReconnect())
-    }
+    override val handlers =
+        handlers(this) {
+            on<AgentReconnected> { dispatch() }
+        }
 
     val queuedCount: Int
         get() = synchronized(lock) { queue.size }
@@ -164,18 +155,28 @@ class SnmpAgentRequestScheduler(
                 outcome.agentAnsweredMeanwhile &&
                 queued.overlapped &&
                 !queued.isAlone
-        synchronized(lock) {
-            inFlight--
-            active -= queued
-            concurrency.record(queued, outcome, roundTrip, isRequestWaiting())
-            if (queued.urgency.priority == RequestPriority.BACKGROUND) {
-                nextBackgroundStart =
-                    clock.instant().plus(maxOf(limits.minBackgroundInterval, roundTrip))
+        val completed =
+            synchronized(lock) {
+                inFlight--
+                active -= queued
+                if (queued.urgency.priority == RequestPriority.BACKGROUND) {
+                    nextBackgroundStart =
+                        clock.instant().plus(maxOf(minBackgroundInterval, roundTrip))
+                }
+                RequestCompleted(
+                    queued.request.type,
+                    outcome,
+                    roundTrip,
+                    queued.isTentative,
+                    queued.overlapped,
+                    isRequestWaiting(),
+                )
             }
+        events.publish(completed)
+        synchronized(lock) {
             if (retriesAlone) requeueAlone(queued)
             if (queued.isMerged && parts == null) requeueSeparately(queued)
         }
-        load.recordRequest(outcome, roundTrip)
         when {
             queued.isMerged -> completeMerged(queued, outcome, parts)
             retriesAlone -> logger.debug("Retrying an unanswered request alone.")
@@ -197,11 +198,7 @@ class SnmpAgentRequestScheduler(
         }
 
     private fun complete(queued: QueuedRequest, outcome: RequestOutcome) {
-        when (outcome) {
-            is RequestOutcome.Answered -> connection.recordResponse()
-            is RequestOutcome.Unanswered -> recordUnanswered(queued, outcome)
-            RequestOutcome.NotSent -> {}
-        }
+        if (outcome is RequestOutcome.Unanswered) logUnanswered(queued)
         queued.outcome.completeAsync({ outcome }, executor)
     }
 
@@ -210,7 +207,6 @@ class SnmpAgentRequestScheduler(
         outcome: RequestOutcome,
         parts: List<Pair<QueuedRequest, PDU>>?,
     ) {
-        if (outcome is RequestOutcome.Answered) connection.recordResponse()
         if (parts == null) return
         merged.addAndGet(merge.members.size - 1L)
         parts.forEach { (member, response) ->
@@ -221,13 +217,6 @@ class SnmpAgentRequestScheduler(
     private fun isRequestWaiting(): Boolean =
         queue.peek()?.let { it.urgency.priority != RequestPriority.BACKGROUND } == true
 
-    private fun recordUnanswered(queued: QueuedRequest, outcome: RequestOutcome.Unanswered) {
-        logUnanswered(queued)
-        if (queued.isTentative || outcome.agentAnsweredMeanwhile) return
-        connection.recordNoResponse()
-        reconnectProbe.scheduleWhenDue()
-    }
-
     private fun logUnanswered(queued: QueuedRequest) {
         logger.debug(
             "No answer to ${PDU.getTypeString(queued.request.type)} of " +
@@ -236,15 +225,7 @@ class SnmpAgentRequestScheduler(
         )
     }
 
-    private inner class DispatchOnReconnect : SnmpAgentConnection.ReconnectListener {
-        override fun onReconnected() = dispatch()
+    companion object {
+        val MIN_BACKGROUND_INTERVAL: Duration = Duration.ofMillis(100)
     }
-
-    data class Limits(
-        val initialInFlight: Int = SnmpAgentProfile.INITIAL_REQUESTS_IN_FLIGHT,
-        val maxInFlight: Int = SnmpAgentProfile.MAX_REQUESTS_IN_FLIGHT,
-        val concurrencyProbeBackoff: Backoff = SnmpAgentProfile.CONCURRENCY_PROBE_BACKOFF,
-        val minBackgroundInterval: Duration = SnmpAgentProfile.MIN_BACKGROUND_INTERVAL,
-        val reconnectBackoff: Backoff = SnmpAgentProfile.RECONNECT_BACKOFF,
-    )
 }

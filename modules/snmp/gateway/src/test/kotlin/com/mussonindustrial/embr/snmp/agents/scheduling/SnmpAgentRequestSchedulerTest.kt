@@ -1,9 +1,10 @@
 package com.mussonindustrial.embr.snmp.agents.scheduling
 
-import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentProfile
+import com.mussonindustrial.embr.snmp.agents.client.SnmpAgentTuning
+import com.mussonindustrial.embr.snmp.agents.connection.SnmpAgentConnection
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.testing.FakeAgent
-import com.mussonindustrial.embr.snmp.testing.TEST_LOGGER
+import com.mussonindustrial.embr.snmp.testing.scheduler
 import com.mussonindustrial.embr.snmp.util.Backoff
 import com.mussonindustrial.embr.snmp.util.allOf
 import io.kotest.core.spec.style.DescribeSpec
@@ -13,7 +14,6 @@ import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CompletableFuture
@@ -29,12 +29,10 @@ class SnmpAgentRequestSchedulerTest :
         {
             val executor = Executors.newScheduledThreadPool(2)
 
-            fun scheduler(
-                agent: FakeAgent,
-                limits: SnmpAgentRequestScheduler.Limits = SnmpAgentRequestScheduler.Limits(),
-            ) = SnmpAgentRequestScheduler(agent, executor, Clock.systemUTC(), TEST_LOGGER, limits)
+            fun scheduler(agent: FakeAgent, tuning: SnmpAgentTuning = SnmpAgentTuning()) =
+                agent.scheduler(tuning)
 
-            val concurrent = SnmpAgentRequestScheduler.Limits(initialInFlight = 2, maxInFlight = 2)
+            val concurrent = SnmpAgentTuning(initialInFlight = 2, maxInFlight = 2)
 
             fun getRequest(oid: String) =
                 PDU().apply {
@@ -108,8 +106,7 @@ class SnmpAgentRequestSchedulerTest :
                 it("sends queued interactive requests before background requests") {
                     val agent = FakeAgent().withValues("1.3.6.1.1.0", "1.3.6.1.2.0", "1.3.6.1.3.0")
                     agent.responseDelay = Duration.ofMillis(50)
-                    val scheduler =
-                        scheduler(agent, SnmpAgentRequestScheduler.Limits(maxInFlight = 1))
+                    val scheduler = scheduler(agent, SnmpAgentTuning(maxInFlight = 1))
 
                     listOf(
                             scheduler.send(
@@ -137,8 +134,7 @@ class SnmpAgentRequestSchedulerTest :
                 it("sends polls after interactive requests") {
                     val agent = FakeAgent().withValues("1.3.6.1.1.0", "1.3.6.1.2.0", "1.3.6.1.3.0")
                     agent.responseDelay = Duration.ofMillis(50)
-                    val scheduler =
-                        scheduler(agent, SnmpAgentRequestScheduler.Limits(maxInFlight = 1))
+                    val scheduler = scheduler(agent, SnmpAgentTuning(maxInFlight = 1))
 
                     listOf(
                             scheduler.send(
@@ -168,8 +164,7 @@ class SnmpAgentRequestSchedulerTest :
                         FakeAgent()
                             .withValues("1.3.6.1.1.0", "1.3.6.1.2.0", "1.3.6.1.3.0", "1.3.6.1.4.0")
                     agent.responseDelay = Duration.ofMillis(50)
-                    val scheduler =
-                        scheduler(agent, SnmpAgentRequestScheduler.Limits(maxInFlight = 1))
+                    val scheduler = scheduler(agent, SnmpAgentTuning(maxInFlight = 1))
                     val now = Instant.now()
 
                     fun poll(oid: String, deadlineSeconds: Long) =
@@ -197,7 +192,7 @@ class SnmpAgentRequestSchedulerTest :
                     val scheduler =
                         scheduler(
                             agent,
-                            SnmpAgentRequestScheduler.Limits(minBackgroundInterval = interval),
+                            SnmpAgentTuning(minBackgroundInterval = interval),
                         )
 
                     val started = System.nanoTime()
@@ -217,18 +212,14 @@ class SnmpAgentRequestSchedulerTest :
                     val agent = FakeAgent().withValues("1.3.6.1.1.0", "1.3.6.1.2.0")
                     agent.isReachable = false
                     val scheduler =
-                        SnmpAgentRequestScheduler(
-                            agent,
-                            executor,
-                            Clock.systemUTC(),
-                            TEST_LOGGER,
-                            SnmpAgentRequestScheduler.Limits(
+                        agent.scheduler(
+                            SnmpAgentTuning(
                                 reconnectBackoff =
                                     Backoff(Duration.ofMillis(50), Duration.ofSeconds(60)),
+                                reconnectProbe = Oid.parse("1.3.6.1.2.0"),
                             ),
-                            reconnectProbe = Oid.parse("1.3.6.1.2.0"),
                         )
-                    List(SnmpAgentProfile.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
+                    List(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
                             scheduler.send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
@@ -255,7 +246,7 @@ class SnmpAgentRequestSchedulerTest :
                     agent.isReachable = false
                     val scheduler = scheduler(agent)
 
-                    List(SnmpAgentProfile.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
+                    List(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
                             scheduler.send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,
@@ -275,13 +266,12 @@ class SnmpAgentRequestSchedulerTest :
                     rejected shouldBe RequestOutcome.NotSent
                     scheduler.connection.state shouldBe SnmpAgentConnection.State.RECONNECT_WAIT
                     agent.requests.size shouldBe
-                        SnmpAgentProfile.UNANSWERED_REQUESTS_BEFORE_RECONNECT
+                        SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_RECONNECT
                 }
 
                 it("frees the in-flight slot when the transport fails to send") {
                     val agent = FakeAgent().withValues("1.3.6.1.1.0")
-                    val scheduler =
-                        scheduler(agent, SnmpAgentRequestScheduler.Limits(maxInFlight = 1))
+                    val scheduler = scheduler(agent, SnmpAgentTuning(maxInFlight = 1))
                     agent.failsToSend = true
 
                     val failed =
@@ -350,7 +340,7 @@ class SnmpAgentRequestSchedulerTest :
                     agent.timeout = Duration.ofMillis(100)
                     val scheduler = scheduler(agent, concurrent)
 
-                    repeat(SnmpAgentProfile.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
+                    repeat(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
                         listOf(
                                 scheduler.send(
                                     getRequest("1.3.6.1.2.0"),
@@ -414,7 +404,7 @@ class SnmpAgentRequestSchedulerTest :
                     agent.isReachable = false
                     val scheduler = scheduler(agent)
 
-                    List(SnmpAgentProfile.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
+                    List(SnmpAgentConnection.UNANSWERED_REQUESTS_BEFORE_RECONNECT) {
                             scheduler.send(
                                 getRequest("1.3.6.1.1.0"),
                                 agent.readTarget,

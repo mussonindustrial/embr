@@ -1,15 +1,17 @@
 package com.mussonindustrial.embr.snmp.agents.objects
 
 import com.mussonindustrial.embr.common.cache.LruCache
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpResult
-import com.mussonindustrial.embr.snmp.agents.requests.SnmpValue
-import com.mussonindustrial.embr.snmp.model.BasicOidValue
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEvent.ValuesRead
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentHandlers.Companion.handlers
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentState
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentStateKey
+import com.mussonindustrial.embr.snmp.agents.values.SnmpDataType
+import com.mussonindustrial.embr.snmp.agents.values.SnmpResult
+import com.mussonindustrial.embr.snmp.agents.values.SnmpValue
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.opc.types.SnmpDataType
 import java.util.EnumSet
 import kotlin.math.max
-import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 
 class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
 
@@ -21,12 +23,22 @@ class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
     override val size: Int
         @Synchronized get() = pinned.size + recent.size
 
-    override fun observe(result: OidValue<SnmpResult>): OidValue<DataValue> {
-        val observed = result.value
-        if (observed is SnmpResult.Value && observed.value != SnmpValue.Null) {
-            learn(result.oid.numeric, observed)
+    private val learned = SnmpAgentState(SnmpAgentStateKey.DATA_TYPES, 0)
+
+    override val owns = listOf(learned)
+
+    override val handlers =
+        handlers(this) {
+            on<ValuesRead> { read ->
+                read.values.forEach { learnValue(it) }
+                update(learned, size)
+            }
         }
-        return BasicOidValue(result.oid, observed.toDataValue())
+
+    private fun learnValue(result: OidValue<SnmpResult>) {
+        val read = result.value
+        if (read is SnmpResult.Value && read.value != SnmpValue.Null)
+            learn(result.oid.numeric, read)
     }
 
     @Synchronized
@@ -56,7 +68,6 @@ class BoundedObjectModel(capacity: Int = DEFAULT_CAPACITY) : ObjectModel {
             }
     }
 
-    @Synchronized
     private fun learn(key: String, observed: SnmpResult.Value) {
         val dataType = observed.value.dataType
         val known = descriptorOf(key)?.takeIf { it.dataType == dataType }

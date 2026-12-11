@@ -11,36 +11,30 @@ import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceProfileCo
 import com.inductiveautomation.ignition.gateway.web.nav.ExtensionPointResourceForm
 import com.inductiveautomation.ignition.gateway.web.nav.WebUiComponent
 import com.mussonindustrial.embr.snmp.agents.configuration.SnmpAgentConfig
-import com.mussonindustrial.embr.snmp.agents.context.SnmpAgentContext
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDeviceImpl
+import com.mussonindustrial.embr.snmp.agents.transport.SnmpAgentContext
+import com.mussonindustrial.embr.snmp.agents.transport.SnmpAgentSecurity
 import java.util.Optional
 
-abstract class SnmpAgentExtensionPoint<C : SnmpAgentConfig>(
+class SnmpAgentExtensionPoint<C : SnmpAgentConfig>(
     typeId: String,
     nameKey: String,
     descriptionKey: String,
     private val settingsType: Class<C>,
+    private val security: SnmpAgentSecurity<C>,
 ) : DeviceExtensionPoint<C>(typeId, nameKey, descriptionKey, settingsType) {
-
-    protected abstract fun createContext(
-        context: DeviceContext,
-        deviceConfig: DeviceProfileConfig,
-        snmpConfig: C,
-    ): SnmpAgentContext<C>
-
-    protected open fun validateSecurity(settings: C, errors: ValidationErrors.Builder) {}
 
     override fun createDevice(
         context: DeviceContext,
         deviceConfig: DeviceProfileConfig,
         snmpConfig: C,
-    ): Device = SnmpAgentDeviceImpl(createContext(context, deviceConfig, snmpConfig))
+    ): Device = SnmpAgentDeviceImpl(SnmpAgentContext(context, deviceConfig, snmpConfig, security))
 
     override fun validate(settings: C?, errors: ValidationErrors.Builder) {
         if (settings == null) return
         settings.connectivity.validate(errors)
-        validateSecurity(settings, errors)
+        security.validate(settings, errors)
         settings.healthcheck.validate(errors)
     }
 

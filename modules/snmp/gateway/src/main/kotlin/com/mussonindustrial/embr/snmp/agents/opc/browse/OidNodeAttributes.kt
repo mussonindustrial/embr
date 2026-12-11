@@ -2,7 +2,9 @@ package com.mussonindustrial.embr.snmp.agents.opc.browse
 
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
+import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
 import com.mussonindustrial.embr.snmp.model.Oid
+import com.mussonindustrial.embr.snmp.opc.types.nodeId
 import org.eclipse.milo.opcua.sdk.core.AccessLevel
 import org.eclipse.milo.opcua.sdk.core.ValueRank
 import org.eclipse.milo.opcua.stack.core.AttributeId
@@ -22,6 +24,7 @@ import org.eclipse.milo.opcua.stack.core.types.enumerated.NodeClass
 class OidNodeAttributes(
     private val device: SnmpAgentDevice,
     private val deviceContext: DeviceContext,
+    private val model: ObjectModel,
 ) {
     fun isFolder(oid: Oid): Boolean = device.discovery.tree.snapshot(oid)?.isFolder == true
 
@@ -69,7 +72,7 @@ class OidNodeAttributes(
             AttributeId.BrowseName -> QualifiedName(0, property.nodeName)
             AttributeId.DisplayName -> LocalizedText.english(property.nodeName)
             AttributeId.Description -> LocalizedText.english("")
-            AttributeId.Value -> property.valueOf(device.client.model.describe(oid))
+            AttributeId.Value -> property.valueOf(model.describe(oid))
             else -> resolveVariable(attributeId, property.dataType, AccessLevel.READ_ONLY)
         }
 
@@ -89,7 +92,7 @@ class OidNodeAttributes(
         }
 
     private fun dataTypeOf(oid: Oid): NodeId =
-        device.client.model.describe(oid)?.dataType?.nodeId ?: OpcUaDataType.String.nodeId
+        model.describe(oid)?.dataType?.nodeId ?: OpcUaDataType.String.nodeId
 
     private fun invalidAttribute(attributeId: AttributeId?) =
         UaException(StatusCodes.Bad_AttributeIdInvalid, "attributeId: $attributeId")

@@ -1,15 +1,24 @@
 package com.mussonindustrial.embr.snmp.agents.opc.browse
 
+import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceContext
 import com.mussonindustrial.embr.snmp.agents.devices.SnmpAgentDevice
+import com.mussonindustrial.embr.snmp.agents.events.SnmpAgentEventBus
+import com.mussonindustrial.embr.snmp.agents.objects.ObjectModel
 import com.mussonindustrial.embr.snmp.agents.scheduling.RequestUrgency
 import com.mussonindustrial.embr.snmp.model.Oid
 import com.mussonindustrial.embr.snmp.model.OidValue
-import com.mussonindustrial.embr.snmp.opc.DeviceContextManagedAddressSpaceFragment
+import com.mussonindustrial.embr.snmp.opc.types.toDataValue
+import com.mussonindustrial.embr.snmp.opc.types.toStatusCode
+import java.time.Clock
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ScheduledExecutorService
 import kotlin.jvm.optionals.getOrNull
 import org.eclipse.milo.opcua.sdk.server.AddressSpace
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceComposite
 import org.eclipse.milo.opcua.sdk.server.AddressSpaceFilter
+import org.eclipse.milo.opcua.sdk.server.Lifecycle
+import org.eclipse.milo.opcua.sdk.server.ManagedAddressSpaceFragmentWithLifecycle
+import org.eclipse.milo.opcua.sdk.server.OpcUaServer
 import org.eclipse.milo.opcua.sdk.server.SimpleAddressSpaceFilter
 import org.eclipse.milo.opcua.sdk.server.items.DataItem
 import org.eclipse.milo.opcua.sdk.server.items.MonitoredItem
@@ -17,19 +26,32 @@ import org.eclipse.milo.opcua.stack.core.AttributeId
 import org.eclipse.milo.opcua.stack.core.StatusCodes
 import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue
 import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId
+import org.eclipse.milo.opcua.stack.core.types.builtin.QualifiedName
 import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode
 import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn
 import org.eclipse.milo.opcua.stack.core.types.structured.ReadValueId
 import org.eclipse.milo.opcua.stack.core.types.structured.ViewDescription
 import org.eclipse.milo.opcua.stack.core.types.structured.WriteValue
 
-class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceComposite) :
-    DeviceContextManagedAddressSpaceFragment(device.context.deviceContext, composite) {
+class OidAddressSpace(
+    val device: SnmpAgentDevice,
+    composite: AddressSpaceComposite,
+    private val model: ObjectModel,
+    private val events: SnmpAgentEventBus,
+    private val executor: ScheduledExecutorService,
+    private val clock: Clock,
+    val deviceContext: DeviceContext = device.context.deviceContext,
+) :
+    ManagedAddressSpaceFragmentWithLifecycle(deviceContext.server, composite),
+    Lifecycle,
+    DeviceContext by deviceContext {
 
     private val filter = SimpleAddressSpaceFilter.create { OidNodePath.parse(it.getPath()) != null }
-    private val attributes = OidNodeAttributes(device, deviceContext)
+    private val attributes = OidNodeAttributes(device, deviceContext, model)
     private val references by lazy { OidNodeReferences(device, deviceContext) }
-    private val pollingCreation = lazy { OidPolling(this, device.client) }
+    private val pollingCreation = lazy {
+        OidPolling(this, events, executor, clock, device.context.logger)
+    }
     private val polling by pollingCreation
 
     init {
@@ -56,7 +78,7 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
         }
         return device.client.read(agentValueReads.map { it.oid }, urgency).thenApply { results ->
             results.zip(agentValueReads).forEach { (result, request) ->
-                request.value = result.value
+                request.value = result.value.toDataValue()
             }
             requests.map { it.value!! }
         }
@@ -74,7 +96,7 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
             .write(valueWrites.map { it.oid to it.writeValue.value.value.value })
             .join()
             .zip(valueWrites)
-            .forEach { (result, request) -> request.value = result.value }
+            .forEach { (result, request) -> request.value = result.value.toStatusCode() }
 
         return requests.map { it.value }
     }
@@ -97,14 +119,14 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
     }
 
     override fun onDataItemsCreated(items: List<DataItem>) {
-        device.client.model.pin(items.subscribedOids())
+        model.pin(items.subscribedOids())
         polling.add(items)
     }
 
     override fun onDataItemsModified(items: List<DataItem>) = polling.refresh()
 
     override fun onDataItemsDeleted(items: List<DataItem>) {
-        device.client.model.unpin(items.subscribedOids())
+        model.unpin(items.subscribedOids())
         polling.remove(items)
     }
 
@@ -148,4 +170,12 @@ class OidAddressSpace(val device: SnmpAgentDevice, composite: AddressSpaceCompos
                 else -> null
             }
     }
+
+    override fun getDeviceNodeId(): NodeId = super.getDeviceNodeId()
+
+    override fun getServer(): OpcUaServer = super.getServer()
+
+    override fun nodeId(id: Any): NodeId = super.nodeId(id)
+
+    override fun qualifiedName(name: String): QualifiedName = super.qualifiedName(name)
 }
