@@ -73,7 +73,18 @@ describe('createComponentPropSource', () => {
     props.write('config.count', 2)
 
     expect(source.write).toHaveBeenCalledWith('config.count', 2)
-    expect(props.read()).toEqual({ config: { count: 2 } })
+    expect(props.read()).toEqual({ config: { count: 2, step: 1 } })
+  })
+
+  it('reads the defaults of an object prop under its given fields', () => {
+    const { source } = createSource({ behaviors: { focus: false } })
+    const props = createComponentPropSource(
+      createComponent({ behaviors: { focus: true, select: true } }),
+      source,
+      {}
+    )
+
+    expect(props.read()).toEqual({ behaviors: { focus: false, select: true } })
   })
 
   it('writes a prop its source does not have whole, from its default', () => {

@@ -21,6 +21,7 @@ import type {
   DefinedComponent,
   DefinedComponentEvent,
 } from './periscopeApi'
+import { fillDefaults } from './schema'
 import type { UnknownObject } from './types'
 import type { PropSource } from './useProp'
 
@@ -87,7 +88,7 @@ function createChildren(
     createElementChild(
       item.node,
       index,
-      { ...position.defaults, ...item.position },
+      fillDefaults(position.defaults, item.position),
       item.key ?? `placed-${index}`
     )
   )
@@ -128,11 +129,11 @@ export function useElement(
   )
 
   const props = useMemo(
-    () => ({
-      ...defaults,
-      ...silentEventFunctions,
-      ...withoutUndefined(stableGivenProps),
-    }),
+    () =>
+      fillDefaults(
+        { ...defaults, ...silentEventFunctions },
+        withoutUndefined(stableGivenProps)
+      ),
     [stableGivenProps, defaults, silentEventFunctions]
   )
 
