@@ -60,16 +60,16 @@ class ReactComponentDefaultsManager(private val perspectiveContext: PerspectiveC
         }
     }
 
-    fun fillProps(component: Component, notify: Boolean = false) {
+    fun fillProps(component: Component) {
         val defaults = findDefinition(component)?.defaults ?: return
-        component.getPropertyTreeOf(PropertyType.props)?.let { fillMissing(it, defaults, notify) }
+        component.getPropertyTreeOf(PropertyType.props)?.let { fillMissing(it, defaults) }
     }
 
-    fun fillPositions(component: Component, notify: Boolean = false) {
+    fun fillPositions(component: Component) {
         val defaults = findDefinition(component)?.positionDefaults ?: return
         component.children.forEach { child ->
             child.getPropertyTreeOf(PropertyType.position)?.let {
-                fillMissing(it, defaults, notify)
+                fillMissing(it, defaults)
             }
         }
     }
@@ -112,8 +112,8 @@ class ReactComponentDefaultsManager(private val perspectiveContext: PerspectiveC
     }
 
     private fun fillComponentTree(component: Component) {
-        fillProps(component, notify = true)
-        fillPositions(component, notify = true)
+        fillProps(component)
+        fillPositions(component)
         component.children.forEach(::fillComponentTree)
     }
 
@@ -134,10 +134,10 @@ class ReactComponentDefaultsManager(private val perspectiveContext: PerspectiveC
         return definitionsByPage[key]?.get(ReactComponents.getId(component.type))
     }
 
-    private fun fillMissing(tree: PropertyTree, defaults: JsonObject, notify: Boolean) {
+    private fun fillMissing(tree: PropertyTree, defaults: JsonObject) {
         val missing = missingFrom(tree, defaults, "")
         if (missing.size() > 0) {
-            tree.merge(missing, false, notify)
+            tree.merge(missing, false, true)
         }
     }
 
