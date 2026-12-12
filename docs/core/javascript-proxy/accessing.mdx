@@ -1,0 +1,43 @@
+# Get a JavaScriptProxy
+
+You can access a [JavaScriptProxy] from a component's `getJavaScriptProxy` method.
+
+```python
+proxy = component.getJavaScriptProxy()
+```
+
+### Parameters
+
+_None_
+
+### Returns
+__JavaScriptProxy__ - A proxy for the JavaScript `property`. 
+
+
+## Examples
+
+```python
+# Zoom the chart to the specified range.
+function = '(scale, range) => this.zoomScale(scale, range)'
+
+# The keys of the arguments dictionary are mapped to the function argument names.
+args = {
+    'scale': 'x',
+    'range': {
+        'min': 0,
+        'max': 10
+    },
+}
+
+# Get a proxy for an Embr-Charts Chart.js chart instance.
+chart = self.getJavaScriptProxy()
+chart.runAsync(function, args)
+```
+
+## Related
+- [proxy.runAsync](./methods/runAsync.mdx)
+- [proxy.runBlocking](./methods/runBlocking.mdx)
+- [system.perspective.runJavaScriptAsync](/embr/periscope/scripting/perspective/system-perspective-runJavaScriptAsync)
+- [system.perspective.runJavaScriptBlocking](/embr/periscope/scripting/perspective/system-perspective-runJavaScriptBlocking)
+
+[JavaScriptProxy]: ./index.mdx
