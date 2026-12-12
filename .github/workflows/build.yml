@@ -37,26 +37,28 @@ jobs:
       - name: Apply Changesets
         if: github.event_name == 'pull_request'
         run: |
-          yarn changeset status --since="origin/$GITHUB_BASE_REF" --output=release-plan.json || echo '{"releases":[]}' > release-plan.json
           yarn changeset version
           echo "SNAPSHOT=pr${{ github.event.pull_request.number }}-${HEAD_SHA::7}" >> $GITHUB_ENV
-          echo "IGNITION=${GITHUB_BASE_REF%%/*}" | tr -d . >> $GITHUB_ENV
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
-      - name: Build
-        run: ./gradlew --scan build ${SNAPSHOT:+collectSnapshots -Psnapshot=$SNAPSHOT}
+      - name: Name Build
+        run: |
+          echo "IGNITION=${LINE_BRANCH%%/*}" | tr -d . >> $GITHUB_ENV
+          echo "BUILD_NAME=${SNAPSHOT:-${GITHUB_SHA::7}}" >> $GITHUB_ENV
+        env:
+          LINE_BRANCH: ${{ github.base_ref || github.ref_name }}
 
-      - name: Attest Snapshot Provenance
-        if: github.event_name == 'pull_request' && hashFiles('build/snapshots/*.modl') != ''
+      - name: Build
+        run: ./gradlew --scan build ${SNAPSHOT:+-Psnapshot=$SNAPSHOT}
+
+      - name: Attest Module Provenance
         uses: actions/attest@v4
         with:
-          subject-path: 'build/snapshots/*.modl'
+          subject-path: 'build/modules/*.modl'
 
-      - name: Upload Snapshot Modules
-        if: github.event_name == 'pull_request'
+      - name: Upload Modules
         uses: actions/upload-artifact@v7
         with:
-          name: Embr-Ignition${{ env.IGNITION }}-${{ env.SNAPSHOT }}
-          path: build/snapshots/*.modl
-          if-no-files-found: ignore
+          name: Embr-Ignition${{ env.IGNITION }}-${{ env.BUILD_NAME }}
+          path: build/modules/*.modl

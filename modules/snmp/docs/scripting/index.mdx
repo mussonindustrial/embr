@@ -1,0 +1,26 @@
+---
+sidebar_position: 3
+---
+
+# Scripting
+
+The `system.snmp.agent` functions are available in all Ignition scopes.
+Each function takes the name of an SNMP device connection as `agent`.
+
+```python
+values = system.snmp.agent.readBlocking('MySwitch', ['1.3.6.1.2.1.1.5.0', '1.3.6.1.2.1.1.3.0'])
+for value in values:
+    print value.oid, value.value, value.quality
+```
+
+Reads and walks return qualified values, each with the OID, value, quality and timestamp.
+Every function has a blocking and an async form. The async forms return a future and do not hold up the calling thread.
+
+To call several functions on the same agent, get a proxy once:
+
+```python
+agent = system.snmp.agent.getAgent('MySwitch')
+interfaces = agent.readTableBlocking(['1.3.6.1.2.1.2.2.1.2', '1.3.6.1.2.1.2.2.1.10'])
+```
+
+<DocCardList />

@@ -10,21 +10,16 @@ import org.python.core.Py
 
 class IF97ExpressionFunction : AbstractFunction() {
 
-    companion object {
-        const val NAME = "if97"
-        const val CATEGORY = "Thermo"
-    }
-
     override fun getType(): Class<*> {
         return Double::class.java
     }
 
     override fun getArgDocString(): String {
-        return "property, [[parameter], [value]...]"
+        return ThermoExpressionFunctions.if97.arguments
     }
 
     override fun getFunctionDisplayName(): String {
-        return NAME
+        return ThermoExpressionFunctions.if97.name
     }
 
     override fun validateNumArgs(num: Int): Boolean {

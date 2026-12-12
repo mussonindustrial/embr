@@ -1,7 +1,6 @@
 import com.github.gradle.node.npm.task.NpxTask
 import com.github.gradle.node.yarn.task.YarnTask
 import groovy.json.JsonSlurper
-import org.jetbrains.kotlin.gradle.targets.js.npm.fromSrcPackageJson
 
 plugins {
     base
@@ -80,23 +79,6 @@ fun json(file: File) = JsonSlurper().parse(file) as Map<*, *>
 fun nodeVersion(): String {
     val devEngines = json(file("package.json"))["devEngines"] as Map<*, *>
     return (devEngines["runtime"] as Map<*, *>)["version"] as String
-}
-
-val collectSnapshots = tasks.register<Copy>("collectSnapshots") {
-    group = "ignition module"
-
-    val releases = json(file("release-plan.json"))["releases"] as List<*>
-    val releasedPackages = releases
-        .filterIsInstance<Map<*, *>>()
-        .filter { it["type"] != "none" }
-        .map { it["name"] }
-    val signModuleTasks = subprojects
-        .filter { it.file("package.json").exists() }
-        .filter { fromSrcPackageJson(it.file("package.json"))?.name in releasedPackages }
-        .flatMap { subproject -> subproject.tasks.named { it == "signModule" } }
-
-    from(signModuleTasks)
-    into("build/snapshots")
 }
 
 tasks.build {

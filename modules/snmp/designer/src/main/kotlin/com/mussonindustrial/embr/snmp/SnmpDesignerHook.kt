@@ -3,15 +3,16 @@ package com.mussonindustrial.embr.snmp
 import com.inductiveautomation.ignition.common.expressions.ExpressionFunctionManager
 import com.inductiveautomation.ignition.common.licensing.LicenseState
 import com.inductiveautomation.ignition.common.script.ScriptManager
-import com.inductiveautomation.ignition.common.script.hints.PropertiesFileDocProvider
 import com.inductiveautomation.ignition.designer.model.AbstractDesignerModuleHook
 import com.inductiveautomation.ignition.designer.model.DesignerContext
 import com.mussonindustrial.embr.common.Embr
+import com.mussonindustrial.embr.common.IgnitionScope
+import com.mussonindustrial.embr.common.scripting.addScriptModule
 import com.mussonindustrial.embr.common.scripting.asPyScriptExecutor
 import com.mussonindustrial.embr.snmp.agents.expressions.SnmpAgentExpressionFunctions
 import com.mussonindustrial.embr.snmp.agents.scripting.SnmpAgentClientScriptModule
-import com.mussonindustrial.embr.snmp.agents.scripting.SnmpAgentScriptModule
 import com.mussonindustrial.embr.snmp.agents.scripting.SnmpAgentScriptModule.RpcDelegateMethods
+import com.mussonindustrial.embr.snmp.agents.scripting.SnmpScriptModules
 import com.mussonindustrial.embr.snmp.scripting.SnmpClientScriptMethodExecutor
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -33,9 +34,9 @@ class SnmpDesignerHook : AbstractDesignerModuleHook() {
 
     override fun initializeScriptManager(scriptManager: ScriptManager) {
         scriptManager.addScriptModule(
-            SnmpAgentScriptModule.PATH,
+            SnmpScriptModules.agent,
             SnmpAgentClientScriptModule(context.agentRpc, scriptManager),
-            PropertiesFileDocProvider(),
+            IgnitionScope.DESIGNER,
         )
     }
 
@@ -44,7 +45,7 @@ class SnmpDesignerHook : AbstractDesignerModuleHook() {
                 RpcDelegateMethods(context.agentRpc),
                 SnmpClientScriptMethodExecutor(context.scriptManager.asPyScriptExecutor()),
             )
-            .configureFactory(factory)
+            .configureFactory(factory, IgnitionScope.DESIGNER)
         super.configureFunctionFactory(factory)
     }
 }

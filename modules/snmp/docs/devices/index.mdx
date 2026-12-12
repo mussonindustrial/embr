@@ -1,0 +1,40 @@
+---
+sidebar_position: 1
+---
+
+# Device Connections
+
+Each SNMP agent is configured as a device connection in the Gateway.
+
+1. In the Gateway web interface, open **Connections > Devices**.
+2. Create a new device connection and pick the driver that matches the agent's SNMP version:
+   - **SNMPv1 Agent Driver**
+   - **SNMPv2c Agent Driver**
+   - **SNMPv3 Agent Driver**
+3. Give the device a name. Scripts and expressions use this name to address the agent.
+4. Fill in the connection settings below and save.
+
+## Connectivity
+
+Every driver has these settings.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| Address | | Connection URL formatted as `type:address`. `type` is the transport: `udp`, `tcp`, `tls`, `dtls` or `unix`. `address` is the host name or IP address with an optional port, for example `udp:192.168.1.20/161`. |
+| Timeout | `1000` | Maximum time to wait for a response, in milliseconds. |
+
+## Healthcheck
+
+The driver reads a known OID on a fixed interval to decide whether the agent is connected.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| Healthcheck Frequency | `10000` | Time between checks, in milliseconds. Zero turns healthchecks off. |
+| Healthcheck OID | `1.3.6.1.2.1.1.2.0` | OID read on each check. `sysObjectID` by default. Leave it empty to turn healthchecks off. |
+
+## Version Settings
+
+The remaining settings depend on the SNMP version:
+
+- [SNMPv1 and SNMPv2c](./community.mdx) authenticate with community strings.
+- [SNMPv3](./snmpv3.mdx) authenticates with a user and optional encryption.

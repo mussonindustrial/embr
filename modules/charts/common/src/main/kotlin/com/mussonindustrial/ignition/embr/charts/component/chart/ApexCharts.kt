@@ -18,7 +18,7 @@ class ApexCharts {
                 id,
                 "base",
                 "ApexCharts",
-                "Modern & Interactive Open-source Charts",
+                "Interactive SVG charts, built on ApexCharts.",
             )
 
         private val VARIANT_AREA =

@@ -27,6 +27,8 @@ include(
     ":libraries:perspective:designer",
     ":libraries:perspective:gateway",
 
+    ":libraries:reference",
+
     ":modules:charts:common",
     ":modules:charts:designer",
     ":modules:charts:gateway",

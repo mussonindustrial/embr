@@ -768,7 +768,7 @@ object IF97PyArgOverloads {
             )
             .build()
 
-    private val functions =
+    val functions =
         listOf<PyArgOverload<*>>(
             compressibility,
             compressionFactor,

@@ -15,21 +15,16 @@ class SnmpAgentWalkExpressionFunction(
     val executor: SnmpScriptMethodExecutor,
 ) : AbstractFunction() {
 
-    companion object {
-        const val NAME = "snmpWalk"
-        const val CATEGORY = "SNMP"
-    }
-
     override fun getType(): Class<*> {
         return List::class.java
     }
 
     override fun getArgDocString(): String {
-        return "agent, oid1, [oid2, ...]"
+        return SnmpExpressionFunctions.walk.arguments
     }
 
     override fun getFunctionDisplayName(): String {
-        return NAME
+        return SnmpExpressionFunctions.walk.name
     }
 
     override fun validateNumArgs(num: Int): Boolean {

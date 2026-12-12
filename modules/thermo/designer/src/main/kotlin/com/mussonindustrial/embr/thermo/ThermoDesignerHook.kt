@@ -3,12 +3,16 @@ package com.mussonindustrial.embr.thermo
 import com.inductiveautomation.ignition.common.expressions.ExpressionFunctionManager
 import com.inductiveautomation.ignition.common.licensing.LicenseState
 import com.inductiveautomation.ignition.common.script.ScriptManager
-import com.inductiveautomation.ignition.common.script.hints.PropertiesFileDocProvider
 import com.inductiveautomation.ignition.designer.model.AbstractDesignerModuleHook
 import com.inductiveautomation.ignition.designer.model.DesignerContext
+import com.mussonindustrial.embr.common.IgnitionScope
+import com.mussonindustrial.embr.common.expressions.addFunction
 import com.mussonindustrial.embr.common.logging.getLogger
+import com.mussonindustrial.embr.common.scripting.addScriptModule
 import com.mussonindustrial.embr.thermo.expressions.IF97ExpressionFunction
+import com.mussonindustrial.embr.thermo.expressions.ThermoExpressionFunctions
 import com.mussonindustrial.embr.thermo.scripting.IF97ScriptModuleImpl
+import com.mussonindustrial.embr.thermo.scripting.ThermoScriptModules
 
 @Suppress("unused")
 class ThermoDesignerHook : AbstractDesignerModuleHook() {
@@ -26,18 +30,17 @@ class ThermoDesignerHook : AbstractDesignerModuleHook() {
 
     override fun initializeScriptManager(manager: ScriptManager) {
         manager.addScriptModule(
-            IF97ScriptModuleImpl.PATH,
+            ThermoScriptModules.if97,
             IF97ScriptModuleImpl(),
-            PropertiesFileDocProvider(),
+            IgnitionScope.DESIGNER,
         )
     }
 
     override fun configureFunctionFactory(factory: ExpressionFunctionManager) {
-        factory.categories.add(IF97ExpressionFunction.CATEGORY)
         factory.addFunction(
-            IF97ExpressionFunction.NAME,
-            IF97ExpressionFunction.CATEGORY,
+            ThermoExpressionFunctions.if97,
             IF97ExpressionFunction(),
+            IgnitionScope.DESIGNER,
         )
         super.configureFunctionFactory(factory)
     }

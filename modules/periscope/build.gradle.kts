@@ -34,3 +34,4 @@ ignitionModule {
         ),
     )
 }
+moduleReference { javascript.from(project(":modules:periscope:web").tasks.named("javascriptReference")) }

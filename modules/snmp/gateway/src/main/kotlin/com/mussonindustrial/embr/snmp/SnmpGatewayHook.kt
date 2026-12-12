@@ -5,13 +5,14 @@ import com.inductiveautomation.ignition.common.expressions.ExpressionFunctionMan
 import com.inductiveautomation.ignition.common.licensing.LicenseState
 import com.inductiveautomation.ignition.common.rpc.proto.ProtoRpcSerializer
 import com.inductiveautomation.ignition.common.script.ScriptManager
-import com.inductiveautomation.ignition.common.script.hints.PropertiesFileDocProvider
 import com.inductiveautomation.ignition.gateway.config.migration.IdbMigrationStrategy
 import com.inductiveautomation.ignition.gateway.model.GatewayContext
 import com.inductiveautomation.ignition.gateway.opcua.server.api.AbstractDeviceModuleHook
 import com.inductiveautomation.ignition.gateway.opcua.server.api.DeviceExtensionPoint
 import com.inductiveautomation.ignition.gateway.rpc.GatewayRpcImplementation
 import com.mussonindustrial.embr.common.Embr
+import com.mussonindustrial.embr.common.IgnitionScope
+import com.mussonindustrial.embr.common.scripting.addScriptModule
 import com.mussonindustrial.embr.common.scripting.asPyScriptExecutor
 import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV1ExtensionPoint
 import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV2cExtensionPoint
@@ -19,8 +20,8 @@ import com.mussonindustrial.embr.snmp.agents.configuration.extensions.SnmpAgentV
 import com.mussonindustrial.embr.snmp.agents.expressions.SnmpAgentExpressionFunctions
 import com.mussonindustrial.embr.snmp.agents.rpc.SnmpAgentRpc
 import com.mussonindustrial.embr.snmp.agents.scripting.SnmpAgentGatewayScriptModule
-import com.mussonindustrial.embr.snmp.agents.scripting.SnmpAgentScriptModule
 import com.mussonindustrial.embr.snmp.agents.scripting.SnmpAgentScriptModule.RpcDelegateMethods
+import com.mussonindustrial.embr.snmp.agents.scripting.SnmpScriptModules
 import com.mussonindustrial.embr.snmp.scripting.SnmpGatewayScriptMethodExecutor
 import java.util.Optional
 import org.slf4j.Logger
@@ -79,9 +80,9 @@ class SnmpGatewayHook : AbstractDeviceModuleHook() {
 
     override fun initializeScriptManager(scriptManager: ScriptManager) {
         scriptManager.addScriptModule(
-            SnmpAgentScriptModule.PATH,
+            SnmpScriptModules.agent,
             SnmpAgentGatewayScriptModule(snmpContext.agentRpc, scriptManager),
-            PropertiesFileDocProvider(),
+            IgnitionScope.GATEWAY,
         )
     }
 
@@ -90,7 +91,7 @@ class SnmpGatewayHook : AbstractDeviceModuleHook() {
                 RpcDelegateMethods(snmpContext.agentRpc),
                 SnmpGatewayScriptMethodExecutor(snmpContext.scriptManager.asPyScriptExecutor()),
             )
-            .configureFactory(factory)
+            .configureFactory(factory, IgnitionScope.GATEWAY)
         super.configureFunctionFactory(factory)
     }
 

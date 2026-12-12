@@ -28,7 +28,7 @@ class ApexChartsLegacy {
                 id,
                 "line",
                 "ApexChart Line",
-                "An ApexChart line component.",
+                "Line chart with two series.",
             )
         private val VARIANT_PIE =
             PaletteEntry(
@@ -36,7 +36,7 @@ class ApexChartsLegacy {
                 id,
                 "pie",
                 "ApexChart Pie",
-                "An ApexChart pie component.",
+                "Pie chart.",
             )
         private val VARIANT_RADAR =
             PaletteEntry(
@@ -44,7 +44,7 @@ class ApexChartsLegacy {
                 id,
                 "radar",
                 "ApexChart Radar",
-                "An ApexChart radar component.",
+                "Radar chart.",
             )
         private val VARIANT_TIMESERIES =
             PaletteEntry(
@@ -52,7 +52,7 @@ class ApexChartsLegacy {
                 id,
                 "timeseries",
                 "ApexChart Time Series",
-                "An ApexChart time series component.",
+                "Line chart with a datetime x-axis.",
             )
 
         fun eventDescriptor(

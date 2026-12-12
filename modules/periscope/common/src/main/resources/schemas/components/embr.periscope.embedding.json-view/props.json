@@ -40,10 +40,10 @@
         "view_config": {
             "type": "object",
             "properties": {
-                "custom": { "type": "object" },
-                "params": { "type": "object" },
-                "props": { "type": "object" },
-                "root": { "$ref": "#/definitions/component" }
+                "custom": { "type": "object", "description": "Custom properties of the view." },
+                "params": { "type": "object", "description": "Parameters of the view." },
+                "props": { "type": "object", "description": "Properties of the view." },
+                "root": { "$ref": "#/definitions/component", "description": "Root container of the view." }
             },
             "required": ["root"]
         }
@@ -62,6 +62,7 @@
         },
         "viewStyle": {
             "$ref": "urn:ignition-schema:schemas/style-properties.schema.json",
+            "description": "Styles applied to the view.",
             "default": {
                 "classes": ""
             }
@@ -76,7 +77,7 @@
         },
         "useDefaultMinWidth": {
             "type": "boolean",
-            "description": "Use default minimum view height."
+            "description": "Use default minimum view width."
         },
         "useDefaultWidth": {
             "type": "boolean",
@@ -84,6 +85,7 @@
         },
         "style": {
             "$ref": "urn:ignition-schema:schemas/style-properties.schema.json",
+            "description": "Styles applied to the component. Accepts any CSS property and a list of style classes.",
             "default": {
                 "classes": "",
                 "overflow": "auto"

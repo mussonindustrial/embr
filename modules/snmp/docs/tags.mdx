@@ -1,0 +1,36 @@
+---
+sidebar_position: 2
+---
+
+# Tags
+
+An SNMP device does not publish a browsable tree of OIDs, so you create OPC tags by entering the OID in the tag's OPC item path.
+
+## OPC Item Path
+
+Create an OPC tag on the Ignition OPC UA server and set its item path to the device name in brackets, followed by the numeric OID:
+
+```text
+ns=1;s=[MySwitch]1.3.6.1.2.1.1.5.0
+```
+
+This tag reads `sysName.0` from the device named `MySwitch`.
+
+- Use numeric OIDs. MIB names are not resolved.
+- Scalar objects end in `.0`. Table cells end in the row index, for example `1.3.6.1.2.1.2.2.1.10.3` for `ifInOctets` on interface 3.
+- Writes use the device's write community (SNMPv1 and SNMPv2c) or the SNMPv3 user. A device with no write community is read only.
+
+## Diagnostics
+
+Each device has a browsable `[Diagnostics]` folder:
+
+| Tag | Description |
+| --- | --- |
+| Address | The configured connection address. |
+| Status | The current connection status. |
+| Connected | `true` while the status is Connected. |
+
+## Tables and Walks
+
+Reading a whole table or subtree is easier from a script or expression than from individual tags.
+See [Scripting](./scripting/index.mdx) for `readTableBlocking` and `walkBlocking`, and [Expressions](./expressions/index.mdx) for `snmpReadTable` and `snmpWalk`.

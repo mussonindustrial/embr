@@ -4,9 +4,9 @@ import React from 'react'
 
 import { CallingContext } from '../stores'
 
-export type CreateView = (props: ViewProps) => void
+export type CreateView = (props: ViewProps) => React.ReactElement | undefined
 
-export function createViewFunction(context: CallingContext) {
+export function createViewFunction(context: CallingContext): CreateView {
   const createView = (props: ViewProps) => {
     if (context.client === undefined) {
       console.warn(

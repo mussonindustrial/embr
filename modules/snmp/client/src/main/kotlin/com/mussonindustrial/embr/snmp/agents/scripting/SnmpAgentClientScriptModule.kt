@@ -1,6 +1,5 @@
 package com.mussonindustrial.embr.snmp.agents.scripting
 
-import com.inductiveautomation.ignition.common.BundleUtil
 import com.inductiveautomation.ignition.common.script.ScriptManager
 import com.mussonindustrial.embr.common.scripting.asPyScriptExecutor
 import com.mussonindustrial.embr.snmp.agents.rpc.SnmpAgentRpc
@@ -11,16 +10,4 @@ class SnmpAgentClientScriptModule(rpc: SnmpAgentRpc, scriptManager: ScriptManage
         rpc,
         RpcDelegateMethods(rpc),
         SnmpClientScriptMethodExecutor(scriptManager.asPyScriptExecutor()),
-    ) {
-
-    companion object {
-        init {
-            BundleUtil.get()
-                .addBundle(
-                    SnmpAgentClientScriptModule::class.java.getSimpleName(),
-                    SnmpAgentClientScriptModule::class.java.getClassLoader(),
-                    SnmpAgentClientScriptModule::class.java.getName().replace('.', '/'),
-                )
-        }
-    }
-}
+    )

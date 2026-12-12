@@ -1,6 +1,8 @@
 package com.mussonindustrial.embr.snmp.agents.expressions
 
 import com.inductiveautomation.ignition.common.expressions.ExpressionFunctionManager
+import com.mussonindustrial.embr.common.IgnitionScope
+import com.mussonindustrial.embr.common.expressions.addFunction
 import com.mussonindustrial.embr.snmp.agents.scripting.SnmpAgentScriptModule
 import com.mussonindustrial.embr.snmp.scripting.SnmpScriptMethodExecutor
 
@@ -8,24 +10,21 @@ class SnmpAgentExpressionFunctions(
     val methods: SnmpAgentScriptModule.Methods,
     val executor: SnmpScriptMethodExecutor,
 ) {
-    fun configureFactory(factory: ExpressionFunctionManager) {
-
-        factory.categories.add(SnmpAgentWalkExpressionFunction.CATEGORY)
-
+    fun configureFactory(factory: ExpressionFunctionManager, scope: IgnitionScope) {
         factory.addFunction(
-            SnmpAgentReadExpressionFunction.NAME,
-            SnmpAgentReadExpressionFunction.CATEGORY,
+            SnmpExpressionFunctions.read,
             SnmpAgentReadExpressionFunction(methods.read, executor),
+            scope,
         )
         factory.addFunction(
-            SnmpAgentReadTableExpressionFunction.NAME,
-            SnmpAgentReadTableExpressionFunction.CATEGORY,
+            SnmpExpressionFunctions.readTable,
             SnmpAgentReadTableExpressionFunction(methods.readTable, executor),
+            scope,
         )
         factory.addFunction(
-            SnmpAgentWalkExpressionFunction.NAME,
-            SnmpAgentWalkExpressionFunction.CATEGORY,
+            SnmpExpressionFunctions.walk,
             SnmpAgentWalkExpressionFunction(methods.walk, executor),
+            scope,
         )
     }
 }
